@@ -15,13 +15,17 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { EASE_LUXURY, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
+import { createClient } from "@/lib/supabase/client";
 
 const FILTERS = ["All", "Mutual Swaps", "Hardware", "Design", "Engineering", "Growth"] as const;
 type FilterType = (typeof FILTERS)[number];
 
 export default function DiscoverPage() {
+  const supabase = useMemo(() => createClient(), []);
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterType>("All");
   const [selected, setSelected] = useState<MatchRecommendation | null>(null);
@@ -53,7 +57,7 @@ export default function DiscoverPage() {
     });
   }, [matches, query, filter]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selected) return;
     const result = exchangeRequestSchema.safeParse({
@@ -66,6 +70,22 @@ export default function DiscoverPage() {
       setFormError(result.error.issues[0]?.message ?? "Check your proposal details.");
       return;
     }
+
+    const isUuid = /^[0-9a-f-]{36}$/i.test(selected.candidate.id);
+    if (isUuid && supabase && user) {
+      const { error } = await supabase.from("exchange_requests").insert({
+        sender_id: user.id,
+        receiver_id: selected.candidate.id,
+        exchange_type: swapType,
+        description: note.trim(),
+        proposed_credits: swapType === "CREDIT" ? credits : null,
+      });
+      if (error) {
+        setFormError(error.message);
+        return;
+      }
+    }
+
     setFormError(null);
     setSentTo((prev) => [...prev, selected.candidate.id]);
     setSelected(null);

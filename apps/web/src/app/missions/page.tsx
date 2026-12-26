@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Mission, MissionTask, TaskStatus } from "@kinora/types";
-import { ArrowRight, Calendar, Coins, Plus, X } from "lucide-react";
+import { ArrowRight, Calendar, Coins, Database, Loader2, Plus, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { INITIAL_MISSIONS } from "@/lib/mock-data";
+import { createClient } from "@/lib/supabase/client";
 
 const COLUMNS: Array<{ id: TaskStatus; label: string; dot: string }> = [
   { id: "TODO", label: "To do", dot: "bg-slate-400" },
@@ -22,34 +24,191 @@ const NEXT_STATUS: Record<TaskStatus, TaskStatus> = {
   DONE: "TODO",
 };
 
+const isUuid = (val: string) => /^[0-9a-f-]{36}$/i.test(val);
+
 export default function MissionsPage() {
+  const supabase = useMemo(() => createClient(), []);
+  const { user, profile, openAuth } = useAuth();
   const [missions, setMissions] = useState<Mission[]>(INITIAL_MISSIONS);
   const [activeId, setActiveId] = useState(INITIAL_MISSIONS[0].id);
+  const [liveCount, setLiveCount] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newProblem, setNewProblem] = useState("");
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const loadLiveMissions = useCallback(async () => {
+    if (!supabase) return;
+    const { data } = await supabase
+      .from("missions")
+      .select("id, title, problem_statement, expected_outcome, required_skills, max_members, credit_pool, status, deadline, mission_tasks(id, title, status, deadline)")
+      .order("created_at", { ascending: false });
+
+    if (data && data.length > 0) {
+      const mapped: Mission[] = (data as Array<{
+        id: string;
+        title: string;
+        problem_statement: string;
+        expected_outcome: string | null;
+        required_skills: string[];
+        max_members: number;
+        credit_pool: number;
+        status: Mission["status"];
+        deadline: string | null;
+        mission_tasks: Array<{ id: string; title: string; status: TaskStatus; deadline: string | null }>;
+      }>).map((m) => ({
+        id: m.id,
+        title: m.title,
+        problemStatement: m.problem_statement,
+        outcome: m.expected_outcome ?? "Shared proof of work for all contributors.",
+        status: m.status,
+        deadlineLabel: m.deadline
+          ? new Date(m.deadline).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+          : "Flexible",
+        requiredSkills: m.required_skills ?? [],
+        maxMembers: m.max_members,
+        creditPool: Number(m.credit_pool),
+        members: [
+          {
+            name: profile?.full_name || "Creator",
+            initials: (profile?.full_name || "CR").slice(0, 2).toUpperCase(),
+            role: "Creator",
+            accent: "from-violet-500 to-sky-400",
+          },
+        ],
+        tasks: (m.mission_tasks ?? []).map((t) => ({
+          id: t.id,
+          missionId: m.id,
+          title: t.title,
+          assigneeName: "Team",
+          assigneeInitials: "TM",
+          status: t.status,
+          dueLabel: t.deadline
+            ? new Date(t.deadline).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+            : "Open",
+          tags: ["Live"],
+        })),
+      }));
+      setLiveCount(mapped.length);
+      setMissions([...mapped, ...INITIAL_MISSIONS]);
+      setActiveId((prev) => (isUuid(prev) ? prev : mapped[0].id));
+    } else {
+      setLiveCount(0);
+    }
+  }, [supabase, profile?.full_name]);
+
+  useEffect(() => {
+    loadLiveMissions();
+  }, [loadLiveMissions]);
 
   const activeMission = missions.find((m) => m.id === activeId) ?? missions[0];
   const doneCount = activeMission.tasks.filter((t) => t.status === "DONE").length;
   const pct = Math.round((doneCount / Math.max(1, activeMission.tasks.length)) * 100);
 
-  const cycleTask = (task: MissionTask) => {
+  const cycleTask = async (task: MissionTask) => {
+    const nextStatus = NEXT_STATUS[task.status];
     setMissions((prev) =>
-      prev.map((m) => {
-        if (m.id !== activeMission.id) return m;
-        return {
-          ...m,
-          tasks: m.tasks.map((t) =>
-            t.id === task.id ? { ...t, status: NEXT_STATUS[t.status] } : t,
-          ),
-        };
-      }),
+      prev.map((m) =>
+        m.id !== activeMission.id
+          ? m
+          : {
+              ...m,
+              tasks: m.tasks.map((t) => (t.id === task.id ? { ...t, status: nextStatus } : t)),
+            },
+      ),
     );
+    if (isUuid(task.id) && supabase && user) {
+      await supabase.from("mission_tasks").update({ status: nextStatus }).eq("id", task.id);
+    }
   };
 
-  const createMission = (e: React.FormEvent) => {
+  const addQuickTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTaskTitle.trim()) return;
+    if (isUuid(activeMission.id) && supabase && user) {
+      const { data, error } = await supabase
+        .from("mission_tasks")
+        .insert({
+          mission_id: activeMission.id,
+          assignee_id: user.id,
+          title: newTaskTitle.trim(),
+          status: "TODO",
+        })
+        .select("id, title, status")
+        .single();
+      if (!error && data) {
+        setNewTaskTitle("");
+        await loadLiveMissions();
+      } else if (error) {
+        setErrorMsg(error.message);
+      }
+      return;
+    }
+
+    const demoTask: MissionTask = {
+      id: `t-${Date.now()}`,
+      missionId: activeMission.id,
+      title: newTaskTitle.trim(),
+      assigneeName: "You",
+      assigneeInitials: "GS",
+      status: "TODO",
+      dueLabel: "Soon",
+      tags: ["New"],
+    };
+    setMissions((prev) =>
+      prev.map((m) => (m.id === activeMission.id ? { ...m, tasks: [...m.tasks, demoTask] } : m)),
+    );
+    setNewTaskTitle("");
+  };
+
+  const createMission = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newTitle.trim().length < 3) return;
+    setErrorMsg(null);
+
+    if (supabase && user) {
+      setCreating(true);
+      const { data: created, error } = await supabase
+        .from("missions")
+        .insert({
+          creator_id: user.id,
+          title: newTitle.trim(),
+          problem_statement: newProblem.trim() || "Collaborative build sprint with clear deliverables.",
+          expected_outcome: "Shared proof-of-work records for all contributors.",
+          required_skills: ["UI/UX Design", "Frontend Dev", "Backend APIs"],
+          max_members: 4,
+          credit_pool: 160,
+          status: "OPEN",
+          visibility: "PUBLIC",
+        })
+        .select("id")
+        .single();
+
+      if (error || !created) {
+        setCreating(false);
+        setErrorMsg(error?.message ?? "Could not create mission.");
+        return;
+      }
+
+      await supabase.from("mission_tasks").insert({
+        mission_id: created.id,
+        assignee_id: user.id,
+        title: "Scope MVP deliverables & team roles",
+        status: "TODO",
+      });
+
+      setCreating(false);
+      setNewTitle("");
+      setNewProblem("");
+      setModalOpen(false);
+      await loadLiveMissions();
+      setActiveId(created.id);
+      return;
+    }
+
+    // Signed-out preview mode
     const created: Mission = {
       id: `mis-${Date.now()}`,
       title: newTitle.trim(),
@@ -87,16 +246,29 @@ export default function MissionsPage() {
     <AppShell
       eyebrow="Missions Workspace"
       title="Build together, ship proof."
-      subtitle="Click any task card to advance it through the board and watch team progress animate live."
+      subtitle="Click any task card to advance its status. Sign in to persist missions & Kanban tasks straight to Supabase."
       action={
-        <button
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer"
-        >
-          <Plus className="h-3.5 w-3.5" /> New mission
-        </button>
+        <div className="flex items-center gap-2">
+          {liveCount > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+              <Database className="h-3.5 w-3.5" /> {liveCount} live
+            </span>
+          )}
+          <button
+            onClick={() => (user ? setModalOpen(true) : openAuth("signin"))}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" /> {user ? "New mission" : "Sign in to create"}
+          </button>
+        </div>
       }
     >
+      {errorMsg && (
+        <div className="mb-4 rounded-xl border border-rose-400/25 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">
+          {errorMsg}
+        </div>
+      )}
+
       {/* Mission switcher */}
       <div className="mb-6 flex flex-wrap gap-2">
         {missions.map((m) => {
@@ -111,6 +283,7 @@ export default function MissionsPage() {
                   : "border-white/10 bg-white/[0.03] text-slate-400 hover:text-white"
               }`}
             >
+              {isUuid(m.id) ? "● " : ""}
               {m.title}
             </button>
           );
@@ -118,7 +291,7 @@ export default function MissionsPage() {
       </div>
 
       {/* Mission overview banner */}
-      <SpotlightCard className="mb-8 p-6">
+      <SpotlightCard className="mb-6 p-6">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
@@ -161,6 +334,22 @@ export default function MissionsPage() {
           </div>
         </div>
       </SpotlightCard>
+
+      {/* Quick task adder */}
+      <form onSubmit={addQuickTask} className="mb-6 flex gap-2 max-w-md">
+        <input
+          value={newTaskTitle}
+          onChange={(e) => setNewTaskTitle(e.target.value)}
+          placeholder="Add a task to this mission..."
+          className="flex-1 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50"
+        />
+        <button
+          type="submit"
+          className="rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-xs font-medium text-white hover:bg-white/12 cursor-pointer"
+        >
+          Add task
+        </button>
+      </form>
 
       {/* Animated Kanban */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -265,8 +454,10 @@ export default function MissionsPage() {
               </div>
               <button
                 type="submit"
-                className="mt-5 w-full rounded-full bg-white py-2.5 text-sm font-semibold text-[#05070D] hover:bg-violet-100 cursor-pointer"
+                disabled={creating}
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-white py-2.5 text-sm font-semibold text-[#05070D] hover:bg-violet-100 disabled:opacity-60 cursor-pointer"
               >
+                {creating && <Loader2 className="h-4 w-4 animate-spin" />}
                 Create mission
               </button>
             </motion.form>

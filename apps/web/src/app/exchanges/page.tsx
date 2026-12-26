@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import type { Exchange } from "@kinora/types";
-import { CheckCircle2, Clock, Coins, RefreshCw, Repeat2 } from "lucide-react";
+import { CheckCircle2, Clock, Coins, Database, RefreshCw, Repeat2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { INITIAL_EXCHANGES } from "@/lib/mock-data";
+import { createClient } from "@/lib/supabase/client";
 
 const TABS = ["ALL", "ACTIVE", "PENDING", "COMPLETED"] as const;
 type Tab = (typeof TABS)[number];
@@ -18,17 +20,121 @@ const STATUS_STYLE: Record<string, string> = {
   COMPLETED: "bg-emerald-500/15 text-emerald-300 border-emerald-400/25",
 };
 
+interface PendingRequestRow {
+  id: string;
+  sender_id: string;
+  receiver_id: string;
+  exchange_type: "DIRECT" | "CREDIT" | "CIRCULAR" | "MISSION";
+  description: string;
+  proposed_credits: number | null;
+  status: string;
+  created_at: string;
+}
+
 export default function ExchangesPage() {
+  const supabase = useMemo(() => createClient(), []);
+  const { user, refreshProfile } = useAuth();
   const [tab, setTab] = useState<Tab>("ALL");
   const [exchanges, setExchanges] = useState<Exchange[]>(INITIAL_EXCHANGES);
+  const [liveRequests, setLiveRequests] = useState<PendingRequestRow[]>([]);
+  const [liveExchanges, setLiveExchanges] = useState<Exchange[]>([]);
+  const [hasLiveData, setHasLiveData] = useState(false);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
 
-  const visible = exchanges.filter((ex) => {
-    if (tab === "ALL") return true;
-    if (tab === "ACTIVE") return ex.status === "ACTIVE" || ex.status === "SUBMITTED";
-    return ex.status === tab;
-  });
+  const loadLive = useCallback(async () => {
+    if (!supabase || !user) {
+      setLiveRequests([]);
+      setLiveExchanges([]);
+      setHasLiveData(false);
+      return;
+    }
 
-  const confirmMyPart = (exchangeId: string) => {
+    const [{ data: reqs }, { data: exRows }] = await Promise.all([
+      supabase
+        .from("exchange_requests")
+        .select("id, sender_id, receiver_id, exchange_type, description, proposed_credits, status, created_at")
+        .eq("status", "PENDING")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("exchanges")
+        .select("id, exchange_type, status, title, agreed_credits, updated_at, exchange_participants(user_id, role, completion_confirmed_at)")
+        .order("updated_at", { ascending: false }),
+    ]);
+
+    const mappedReqs = (reqs ?? []) as PendingRequestRow[];
+    const mappedEx: Exchange[] = ((exRows ?? []) as Array<{
+      id: string;
+      exchange_type: Exchange["type"];
+      status: Exchange["status"];
+      title: string;
+      agreed_credits: number | null;
+      updated_at: string;
+      exchange_participants: Array<{
+        user_id: string;
+        role: string;
+        completion_confirmed_at: string | null;
+      }>;
+    }>).map((r) => ({
+      id: r.id,
+      type: r.exchange_type,
+      status: r.status,
+      title: r.title,
+      description: `Live ${r.exchange_type.toLowerCase()} exchange synced with Supabase.`,
+      creditAmount: r.agreed_credits ?? undefined,
+      scheduleLabel: "Live exchange",
+      updatedAt: new Date(r.updated_at).toLocaleDateString(),
+      participants: (r.exchange_participants ?? []).map((p) => ({
+        userId: p.user_id,
+        name: p.user_id === user.id ? "You" : "Partner",
+        initials: p.user_id === user.id ? "YOU" : "PT",
+        role: p.role,
+        offers: p.role,
+        completionConfirmed: Boolean(p.completion_confirmed_at),
+      })),
+    }));
+
+    setLiveRequests(mappedReqs);
+    setLiveExchanges(mappedEx);
+    setHasLiveData(mappedReqs.length > 0 || mappedEx.length > 0);
+  }, [supabase, user]);
+
+  useEffect(() => {
+    loadLive();
+  }, [loadLive]);
+
+  const handleAcceptRequest = async (requestId: string) => {
+    if (!supabase) return;
+    setActionMsg(null);
+    const { error } = await supabase.rpc("accept_exchange_request", { p_request_id: requestId });
+    if (error) setActionMsg(error.message);
+    else {
+      setActionMsg("Exchange accepted! Both participants can now confirm completion.");
+      await loadLive();
+    }
+  };
+
+  const confirmMyPart = async (exchangeId: string) => {
+    const isUuid = /^[0-9a-f-]{36}$/i.test(exchangeId);
+    if (isUuid && supabase && user) {
+      setActionMsg(null);
+      const { data, error } = await supabase.rpc("confirm_exchange_completion", {
+        p_exchange_id: exchangeId,
+      });
+      if (error) {
+        setActionMsg(error.message);
+      } else {
+        setActionMsg(
+          data === "COMPLETED"
+            ? "Both sides confirmed — exchange completed & ledger settled!"
+            : "Your completion is recorded. Waiting for your partner.",
+        );
+        await loadLive();
+        await refreshProfile();
+      }
+      return;
+    }
+
+    // Demo fallback state update
     setExchanges((prev) =>
       prev.map((ex) => {
         if (ex.id !== exchangeId) return ex;
@@ -46,12 +152,71 @@ export default function ExchangesPage() {
     );
   };
 
+  const listToDisplay = hasLiveData ? liveExchanges : exchanges;
+  const visible = listToDisplay.filter((ex) => {
+    if (tab === "ALL") return true;
+    if (tab === "ACTIVE") return ex.status === "ACTIVE" || ex.status === "SUBMITTED";
+    return ex.status === tab;
+  });
+
   return (
     <AppShell
       eyebrow="Exchange Hub"
       title="Direct, credit, and circular swaps."
-      subtitle="Every exchange requires mutual confirmation — credits and verified reputation only unlock once every participant signs off."
+      subtitle="Every exchange runs through atomic Postgres RPCs with mutual confirmation — credits only settle once everyone signs off."
+      action={
+        user ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+            <Database className="h-3.5 w-3.5" />
+            {hasLiveData ? "Live Supabase records" : "Connected (showing samples)"}
+          </span>
+        ) : undefined
+      }
     >
+      {actionMsg && (
+        <div className="mb-6 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
+          {actionMsg}
+        </div>
+      )}
+
+      {/* Incoming / pending live exchange requests */}
+      {liveRequests.length > 0 && (
+        <div className="mb-8 space-y-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-300">
+            Pending live requests ({liveRequests.length})
+          </p>
+          {liveRequests.map((req) => {
+            const isReceiver = user && req.receiver_id === user.id;
+            return (
+              <SpotlightCard key={req.id} className="p-5 border-amber-400/20">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <span className="rounded-full border border-amber-400/25 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-300">
+                      {req.exchange_type}
+                      {req.proposed_credits ? ` · ${req.proposed_credits} cr` : ""}
+                    </span>
+                    <p className="mt-2 text-sm text-white">{req.description}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      {isReceiver ? "Incoming request" : "Sent by you · awaiting response"}
+                    </p>
+                  </div>
+                  {isReceiver ? (
+                    <button
+                      onClick={() => handleAcceptRequest(req.id)}
+                      className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100 cursor-pointer shrink-0"
+                    >
+                      Accept request
+                    </button>
+                  ) : (
+                    <span className="text-xs text-slate-500 shrink-0">Pending</span>
+                  )}
+                </div>
+              </SpotlightCard>
+            );
+          })}
+        </div>
+      )}
+
       <div className="mb-7 inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/30 p-1">
         {TABS.map((t) => {
           const active = tab === t;
@@ -78,7 +243,9 @@ export default function ExchangesPage() {
 
       <div className="space-y-4">
         {visible.map((ex, i) => {
-          const myParticipant = ex.participants.find((p) => p.userId === "u-gaurav");
+          const myParticipant = ex.participants.find(
+            (p) => p.userId === (user?.id ?? "u-gaurav") || p.userId === "u-gaurav",
+          );
           const Icon =
             ex.type === "CIRCULAR" ? RefreshCw : ex.type === "CREDIT" ? Coins : Repeat2;
           return (
@@ -119,7 +286,6 @@ export default function ExchangesPage() {
                   </div>
                 </div>
 
-                {/* Participant confirmation rail */}
                 <div className="mt-5 flex flex-col gap-3 border-t border-white/[0.06] pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2.5">
                     {ex.participants.map((p) => (
