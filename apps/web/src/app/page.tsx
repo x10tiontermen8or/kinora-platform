@@ -1,0 +1,275 @@
+"use client";
+
+import React, { useMemo } from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { BRAND, PILLARS } from "@kinora/config";
+import { rankMatches } from "@kinora/matching";
+import {
+  ArrowRight,
+  Award,
+  Briefcase,
+  Compass,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { AmbientBackdrop, EASE_LUXURY, FadeIn, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
+import { Navbar } from "@/components/Navbar";
+import { OrbitalVisualizer } from "@/components/OrbitalVisualizer";
+import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
+
+const PILLAR_ICONS = [Users, Award, Briefcase];
+
+export default function LandingPage() {
+  const topMatches = useMemo(
+    () => rankMatches(CURRENT_USER, CANDIDATE_PROFILES).slice(0, 3),
+    [],
+  );
+
+  return (
+    <div className="relative min-h-screen overflow-hidden">
+      <AmbientBackdrop />
+      <Navbar />
+
+      {/* HERO */}
+      <section className="mx-auto max-w-6xl px-4 pb-24 pt-14 md:pt-24">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: EASE_LUXURY }}
+              className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-slate-300 backdrop-blur-md"
+            >
+              <Sparkles className="h-3 w-3 text-violet-300" />
+              <span>Foundation v1.0</span>
+              <span className="h-1 w-1 rounded-full bg-white/25" />
+              <span className="text-slate-400">Working codename: {BRAND.name}</span>
+            </motion.div>
+
+            <motion.h1
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.08, ease: EASE_LUXURY }}
+              className="text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-white sm:text-5xl md:text-6xl"
+            >
+              Skills connect.
+              <br />
+              <span className="text-shimmer">Possibilities grow.</span>
+            </motion.h1>
+
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.16, ease: EASE_LUXURY }}
+              className="mt-6 max-w-lg text-[15px] leading-relaxed text-slate-400 md:text-base"
+            >
+              Exchange skills directly, unlock 3-way circular swaps, earn non-cash credits, and
+              ship real missions that turn into verified proof of work.
+            </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.24, ease: EASE_LUXURY }}
+              className="mt-9 flex flex-wrap items-center gap-3"
+            >
+              <Link
+                href="/discover"
+                className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#05070D] transition-all hover:bg-violet-100 hover:shadow-[0_0_28px_rgba(139,92,246,0.5)]"
+              >
+                <Compass className="h-4 w-4" />
+                Explore SmartMatch
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <Link
+                href="/missions"
+                className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.03] px-5 py-3 text-sm font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/[0.06]"
+              >
+                Browse missions
+              </Link>
+            </motion.div>
+
+            {/* Restrained proof strip */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 0.36 }}
+              className="mt-10 flex flex-wrap items-center gap-6 text-xs text-slate-500"
+            >
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400/90" />
+                Mutual completion
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Lock className="h-3.5 w-3.5 text-violet-300/90" />
+                Immutable credit ledger
+              </span>
+              <span className="flex items-center gap-1.5">
+                <RefreshCw className="h-3.5 w-3.5 text-sky-300/90" />
+                3-way circular matching
+              </span>
+            </motion.div>
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.8, delay: 0.14, ease: EASE_LUXURY }}
+            className="lg:col-span-6"
+          >
+            <OrbitalVisualizer />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* THREE PILLARS */}
+      <section className="mx-auto max-w-6xl px-4 py-20">
+        <FadeIn className="mb-10 max-w-xl">
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-violet-300/90">
+            Ecosystem
+          </p>
+          <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.03em] text-white md:text-3xl">
+            Three connected layers. One clean experience.
+          </h2>
+        </FadeIn>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {PILLARS.map((pillar, i) => {
+            const Icon = PILLAR_ICONS[i];
+            const accent =
+              i === 0
+                ? "rgba(139,92,246,0.18)"
+                : i === 1
+                  ? "rgba(52,211,153,0.15)"
+                  : "rgba(56,189,248,0.16)";
+            return (
+              <FadeIn key={pillar.id} delay={i * 0.08}>
+                <SpotlightCard spotlightColor={accent} className="h-full p-6">
+                  <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+                    <Icon className="h-4.5 w-4.5 text-slate-100" strokeWidth={1.7} />
+                  </div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-500">
+                    0{i + 1} · {BRAND.name}
+                  </p>
+                  <h3 className="mt-1.5 text-lg font-semibold tracking-tight text-white">
+                    {pillar.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                    {pillar.summary}
+                  </p>
+                </SpotlightCard>
+              </FadeIn>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* LIVE SMARTMATCH PREVIEW */}
+      <section className="mx-auto max-w-6xl px-4 py-16">
+        <FadeIn className="mb-10 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-sky-300/90">
+              SmartMatch Engine
+            </p>
+            <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.03em] text-white md:text-3xl">
+              Ranked by complementarity, not guesswork.
+            </h2>
+          </div>
+          <Link
+            href="/discover"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-violet-300 hover:text-violet-200 transition-colors"
+          >
+            View all matches <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </FadeIn>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {topMatches.map((match, idx) => (
+            <FadeIn key={match.matchId} delay={idx * 0.08}>
+              <Link href="/discover" className="block h-full">
+                <SpotlightCard className="h-full p-5 cursor-pointer">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${match.candidate.accentGradient} text-xs font-semibold text-white`}
+                      >
+                        {match.candidate.initials}
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-white">
+                          {match.candidate.fullName}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {match.candidate.location}
+                        </p>
+                      </div>
+                    </div>
+                    <ScoreRing score={match.matchScore} size={46} strokeWidth={3.5} />
+                  </div>
+
+                  <p className="mt-4 text-xs leading-relaxed text-slate-300">
+                    {match.reason}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {match.candidate.skillsOffered.map((s) => (
+                      <span
+                        key={s.id}
+                        className="rounded-full border border-violet-400/20 bg-violet-500/10 px-2.5 py-0.5 text-[10px] font-medium text-violet-200"
+                      >
+                        {s.skillName}
+                      </span>
+                    ))}
+                  </div>
+                </SpotlightCard>
+              </Link>
+            </FadeIn>
+          ))}
+        </div>
+      </section>
+
+      {/* MINIMAL CTA */}
+      <section className="mx-auto max-w-6xl px-4 pb-24 pt-14">
+        <FadeIn>
+          <div className="glass-panel relative overflow-hidden rounded-3xl px-6 py-14 text-center md:px-14">
+            <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-96 -translate-x-1/2 rounded-full bg-violet-600/25 blur-3xl" />
+            <div className="relative z-10 mx-auto max-w-xl">
+              <h2 className="text-2xl font-semibold tracking-[-0.03em] text-white md:text-4xl">
+                Build your circle, one exchange at a time.
+              </h2>
+              <p className="mt-3 text-sm text-slate-400">
+                Sample data is live right now so you can explore every flow. Next step: plug in
+                Supabase and invite your first community.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  href="/discover"
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#05070D] transition-all hover:bg-violet-100"
+                >
+                  Start exploring <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/profile"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/12 px-5 py-3 text-sm font-medium text-slate-300 hover:border-white/25 hover:text-white transition-colors"
+                >
+                  View SkillGraph
+                </Link>
+              </div>
+            </div>
+          </div>
+        </FadeIn>
+
+        <footer className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/[0.06] pt-6 text-xs text-slate-500 sm:flex-row">
+          <span>
+            {BRAND.name} · Working codename · {BRAND.tagline}
+          </span>
+          <span>Web + Android (Expo) · Supabase PostgreSQL</span>
+        </footer>
+      </section>
+    </div>
+  );
+}

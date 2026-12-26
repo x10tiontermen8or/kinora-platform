@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "KINORA",
+    "slug": "kinora-app",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#05070D",
+    "android": {
+      "package": "app.kinora.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#05070D"
+      }
+    }
+  }
+}
