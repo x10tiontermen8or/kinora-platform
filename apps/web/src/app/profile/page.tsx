@@ -1,16 +1,115 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Award, CheckCircle2, MapPin, Plus, X } from "lucide-react";
+import { Award, CheckCircle2, Database, Loader2, MapPin, Plus, Sparkles, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
-import { CURRENT_USER, MASTER_SKILLS, PROOF_RECORDS } from "@/lib/mock-data";
+import { CURRENT_USER, PROOF_RECORDS } from "@/lib/mock-data";
+import { createClient } from "@/lib/supabase/client";
 
 export default function ProfilePage() {
-  const [offered, setOffered] = useState(CURRENT_USER.skillsOffered.map((s) => s.skillName));
-  const [needed, setNeeded] = useState(CURRENT_USER.skillsNeeded.map((s) => s.skillName));
+  const supabase = useMemo(() => createClient(), []);
+  const { user, profile, skillsCatalog, openAuth, refreshProfile } = useAuth();
+
+  const [offered, setOffered] = useState<string[]>(CURRENT_USER.skillsOffered.map((s) => s.skillName));
+  const [needed, setNeeded] = useState<string[]>(CURRENT_USER.skillsNeeded.map((s) => s.skillName));
   const [picking, setPicking] = useState<"OFFER" | "NEED" | null>(null);
+
+  const [fullName, setFullName] = useState(CURRENT_USER.fullName);
+  const [bio, setBio] = useState(CURRENT_USER.bio);
+  const [location, setLocation] = useState(CURRENT_USER.location);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+
+  const loadUserSkills = useCallback(async () => {
+    if (!supabase || !user) return;
+    const { data } = await supabase
+      .from("user_skills")
+      .select("direction, skills(name)")
+      .eq("user_id", user.id);
+
+    if (data) {
+      const off: string[] = [];
+      const nd: string[] = [];
+      for (const row of data as Array<{ direction: string; skills: { name: string } | { name: string }[] | null }>) {
+        const sName = Array.isArray(row.skills) ? row.skills[0]?.name : row.skills?.name;
+        if (!sName) continue;
+        if (row.direction === "OFFER") off.push(sName);
+        else nd.push(sName);
+      }
+      setOffered(off);
+      setNeeded(nd);
+    }
+  }, [supabase, user]);
+
+  useEffect(() => {
+    if (user && profile) {
+      setFullName(profile.full_name);
+      setBio(profile.bio ?? "");
+      setLocation(profile.location ?? "");
+      loadUserSkills();
+    } else if (!user) {
+      setFullName(CURRENT_USER.fullName);
+      setBio(CURRENT_USER.bio);
+      setLocation(CURRENT_USER.location);
+      setOffered(CURRENT_USER.skillsOffered.map((s) => s.skillName));
+      setNeeded(CURRENT_USER.skillsNeeded.map((s) => s.skillName));
+    }
+  }, [user, profile, loadUserSkills]);
+
+  const handleAddSkill = async (skillName: string, direction: "OFFER" | "NEED") => {
+    if (direction === "OFFER") setOffered((p) => [...p, skillName]);
+    else setNeeded((p) => [...p, skillName]);
+    setPicking(null);
+
+    if (supabase && user) {
+      const match = skillsCatalog.find((s) => s.name === skillName);
+      if (match) {
+        await supabase.from("user_skills").insert({
+          user_id: user.id,
+          skill_id: match.id,
+          direction,
+          proficiency: 3,
+        });
+      }
+    }
+  };
+
+  const handleRemoveSkill = async (skillName: string, direction: "OFFER" | "NEED") => {
+    if (direction === "OFFER") setOffered((p) => p.filter((x) => x !== skillName));
+    else setNeeded((p) => p.filter((x) => x !== skillName));
+
+    if (supabase && user) {
+      const match = skillsCatalog.find((s) => s.name === skillName);
+      if (match) {
+        await supabase
+          .from("user_skills")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("skill_id", match.id)
+          .eq("direction", direction);
+      }
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (!supabase || !user) return;
+    setSavingProfile(true);
+    setSaveMsg(null);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ full_name: fullName.trim(), bio: bio.trim(), location: location.trim() })
+      .eq("id", user.id);
+    setSavingProfile(false);
+    if (!error) {
+      setSaveMsg("Saved to Supabase!");
+      await refreshProfile();
+    } else {
+      setSaveMsg(error.message);
+    }
+  };
 
   const rep = CURRENT_USER.reputation;
   const axes = [
@@ -21,15 +120,44 @@ export default function ProfilePage() {
     { label: "Collaboration", value: rep.collaboration, color: "bg-fuchsia-400" },
   ];
 
-  const availableToAdd = MASTER_SKILLS.map((s) => s.name).filter((name) =>
+  const allSkillNames =
+    skillsCatalog.length > 0
+      ? skillsCatalog.map((s) => s.name)
+      : ["UI/UX Design", "Frontend Dev", "Backend APIs", "Arduino & IoT", "Growth Marketing"];
+
+  const availableToAdd = allSkillNames.filter((name) =>
     picking === "OFFER" ? !offered.includes(name) : !needed.includes(name),
   );
+
+  const initials = fullName
+    .split(" ")
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
 
   return (
     <AppShell
       eyebrow="Identity & Proof"
-      title={CURRENT_USER.fullName}
-      subtitle={`${CURRENT_USER.location} · @${CURRENT_USER.username} · ${rep.completedCount} verified collaborations`}
+      title={fullName || "Your Profile"}
+      subtitle={
+        user
+          ? `Connected live to Supabase · @${profile?.username ?? "loading"} · Changes persist in PostgreSQL`
+          : `Preview mode · Sign in to save your real profile & SkillGraph to Supabase`
+      }
+      action={
+        !user ? (
+          <button
+            onClick={() => openAuth("signup")}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer"
+          >
+            <Sparkles className="h-3.5 w-3.5" /> Create live account
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+            <Database className="h-3.5 w-3.5" /> Synced live
+          </span>
+        )
+      }
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left column: bio + skill graph */}
@@ -39,18 +167,56 @@ export default function ProfilePage() {
               <div
                 className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${CURRENT_USER.accentGradient} text-lg font-semibold text-white shadow-lg`}
               >
-                {CURRENT_USER.initials}
+                {initials || "GS"}
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-semibold text-white">{CURRENT_USER.fullName}</h2>
-                  <CheckCircle2 className="h-4 w-4 text-sky-400" />
-                </div>
-                <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
-                  <MapPin className="h-3.5 w-3.5" /> {CURRENT_USER.location} ·{" "}
-                  {CURRENT_USER.mode.toLowerCase()}
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-slate-300">{CURRENT_USER.bio}</p>
+              <div className="flex-1 min-w-0">
+                {user ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <input
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Full name"
+                        className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-violet-400/50"
+                      />
+                      <input
+                        value={location}
+                        onChange={(e) => setLocation(e.target.value)}
+                        placeholder="Location (e.g. Bengaluru, IN)"
+                        className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-violet-400/50"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      placeholder="Short bio on what you build and want to learn..."
+                      className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-violet-400/50 resize-none"
+                    />
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={handleSaveProfile}
+                        disabled={savingProfile}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#05070D] hover:bg-violet-100 disabled:opacity-60 cursor-pointer"
+                      >
+                        {savingProfile && <Loader2 className="h-3 w-3 animate-spin" />}
+                        Save profile
+                      </button>
+                      {saveMsg && <span className="text-xs text-emerald-300">{saveMsg}</span>}
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-lg font-semibold text-white">{fullName}</h2>
+                      <CheckCircle2 className="h-4 w-4 text-sky-400" />
+                    </div>
+                    <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
+                      <MapPin className="h-3.5 w-3.5" /> {location} · {CURRENT_USER.mode.toLowerCase()}
+                    </p>
+                    <p className="mt-3 text-sm leading-relaxed text-slate-300">{bio}</p>
+                  </>
+                )}
               </div>
             </div>
           </SpotlightCard>
@@ -58,7 +224,12 @@ export default function ProfilePage() {
           <SpotlightCard className="p-6 space-y-6">
             <div>
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">Skills I offer</h3>
+                <h3 className="text-sm font-semibold text-white">
+                  Skills I offer{" "}
+                  <span className="ml-1 text-[11px] font-normal text-slate-500">
+                    ({skillsCatalog.length} in live catalog)
+                  </span>
+                </h3>
                 <button
                   onClick={() => setPicking(picking === "OFFER" ? null : "OFFER")}
                   className="inline-flex items-center gap-1 text-xs text-violet-300 hover:text-violet-200 cursor-pointer"
@@ -67,6 +238,9 @@ export default function ProfilePage() {
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
+                {offered.length === 0 && (
+                  <span className="text-xs text-slate-500">No offered skills yet — add one above!</span>
+                )}
                 {offered.map((skill) => (
                   <span
                     key={skill}
@@ -74,7 +248,7 @@ export default function ProfilePage() {
                   >
                     {skill}
                     <button
-                      onClick={() => setOffered((p) => p.filter((x) => x !== skill))}
+                      onClick={() => handleRemoveSkill(skill, "OFFER")}
                       className="text-violet-300/70 hover:text-white cursor-pointer"
                     >
                       <X className="h-3 w-3" />
@@ -95,6 +269,9 @@ export default function ProfilePage() {
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
+                {needed.length === 0 && (
+                  <span className="text-xs text-slate-500">No wanted skills yet — add one above!</span>
+                )}
                 {needed.map((skill) => (
                   <span
                     key={skill}
@@ -102,7 +279,7 @@ export default function ProfilePage() {
                   >
                     {skill}
                     <button
-                      onClick={() => setNeeded((p) => p.filter((x) => x !== skill))}
+                      onClick={() => handleRemoveSkill(skill, "NEED")}
                       className="text-sky-300/70 hover:text-white cursor-pointer"
                     >
                       <X className="h-3 w-3" />
@@ -119,17 +296,13 @@ export default function ProfilePage() {
                 className="rounded-2xl border border-white/10 bg-black/30 p-3.5"
               >
                 <p className="text-[11px] text-slate-400 mb-2">
-                  Pick a skill to add to {picking === "OFFER" ? "offered" : "wanted"}:
+                  Pick from live Supabase skill catalog ({picking === "OFFER" ? "offered" : "wanted"}):
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {availableToAdd.map((s) => (
                     <button
                       key={s}
-                      onClick={() => {
-                        if (picking === "OFFER") setOffered((p) => [...p, s]);
-                        else setNeeded((p) => [...p, s]);
-                        setPicking(null);
-                      }}
+                      onClick={() => handleAddSkill(s, picking)}
                       className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-slate-200 hover:border-violet-400/40 hover:text-white cursor-pointer"
                     >
                       + {s}

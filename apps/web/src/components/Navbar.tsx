@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { BRAND } from "@kinora/config";
-import { ArrowUpRight, Compass, Layers, Repeat2, Sparkles, User, Wallet } from "lucide-react";
+import { Compass, Layers, LogOut, Repeat2, Sparkles, User, Wallet } from "lucide-react";
+import { useAuth } from "./AuthProvider";
 
 const NAV_ITEMS = [
   { href: "/discover", label: "Discover", icon: Compass },
@@ -16,7 +17,12 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const isLanding = pathname === "/";
+  const { user, profile, walletBalance, openAuth, signOut } = useAuth();
+  const initials = (profile?.full_name || user?.email || "U")
+    .split(/[\s@]+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
 
   return (
     <header className="sticky top-0 z-40 w-full px-4 pt-4">
@@ -61,13 +67,38 @@ export function Navbar() {
 
         {/* Right action */}
         <div className="flex items-center gap-2 shrink-0">
-          <Link
-            href={isLanding ? "/discover" : "/missions"}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#05070D] transition-all hover:bg-violet-100 hover:shadow-[0_0_20px_rgba(167,139,250,0.45)]"
-          >
-            <span>{isLanding ? "Open app" : "New mission"}</span>
-            <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
-          </Link>
+          {user ? (
+            <>
+              <Link
+                href="/wallet"
+                className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-violet-400/25 bg-violet-500/10 px-3 py-1.5 text-[11px] font-medium text-violet-200 hover:bg-violet-500/20 transition-colors tabular-nums"
+              >
+                {walletBalance ?? 100} cr
+              </Link>
+              <Link
+                href="/profile"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-sky-400 text-[11px] font-semibold text-white shrink-0"
+                title={profile?.full_name || user.email || "Profile"}
+              >
+                {initials}
+              </Link>
+              <button
+                onClick={() => signOut()}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-400 hover:text-white hover:border-white/20 transition-colors cursor-pointer shrink-0"
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => openAuth("signin")}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#05070D] transition-all hover:bg-violet-100 hover:shadow-[0_0_20px_rgba(167,139,250,0.45)] cursor-pointer"
+            >
+              Sign in
+            </button>
+          )}
         </div>
       </div>
 

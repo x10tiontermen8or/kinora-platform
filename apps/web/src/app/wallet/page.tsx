@@ -1,32 +1,64 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowDownLeft, ArrowUpRight, Lock, ShieldCheck } from "lucide-react";
+import type { CreditTransaction } from "@kinora/types";
+import { ArrowDownLeft, ArrowUpRight, Database, Lock, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { INITIAL_LEDGER } from "@/lib/mock-data";
+import { createClient } from "@/lib/supabase/client";
 
 const FILTERS = ["ALL", "IN", "OUT"] as const;
 type Filter = (typeof FILTERS)[number];
 
 export default function WalletPage() {
+  const supabase = useMemo(() => createClient(), []);
+  const { user, walletBalance } = useAuth();
   const [filter, setFilter] = useState<Filter>("ALL");
+  const [liveLedger, setLiveLedger] = useState<CreditTransaction[] | null>(null);
 
-  const balance = useMemo(
-    () => INITIAL_LEDGER.reduce((sum, tx) => sum + tx.amount, 0),
-    [],
-  );
-  const earned = useMemo(
-    () => INITIAL_LEDGER.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0),
-    [],
-  );
-  const spent = useMemo(
-    () => INITIAL_LEDGER.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0),
-    [],
-  );
+  useEffect(() => {
+    if (!supabase || !user) {
+      setLiveLedger(null);
+      return;
+    }
+    supabase
+      .from("credit_transactions")
+      .select("id, entry_type, description, amount, idempotency_key, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (data && data.length > 0) {
+          setLiveLedger(
+            data.map((row) => ({
+              id: row.id,
+              type: row.entry_type,
+              counterparty: row.entry_type === "GRANT" ? "KINORA Foundation" : "Member Exchange",
+              description: row.description ?? "Credit ledger entry",
+              amount: Number(row.amount),
+              idempotencyKey: row.idempotency_key,
+              createdAt: new Date(row.created_at).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              }),
+            })),
+          );
+        }
+      });
+  }, [supabase, user]);
 
-  const visible = INITIAL_LEDGER.filter((tx) => {
+  const ledger = liveLedger ?? INITIAL_LEDGER;
+  const balance =
+    user && walletBalance !== null
+      ? walletBalance
+      : ledger.reduce((sum, tx) => sum + tx.amount, 0);
+  const earned = ledger.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+  const spent = ledger.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+
+  const visible = ledger.filter((tx) => {
     if (filter === "IN") return tx.amount > 0;
     if (filter === "OUT") return tx.amount < 0;
     return true;
@@ -36,7 +68,18 @@ export default function WalletPage() {
     <AppShell
       eyebrow="Credits & Ledger"
       title="Every credit backed by an immutable entry."
-      subtitle="Internal, non-withdrawable collaboration credits. Paired debit/credit rows protect against double-spending or forged balances."
+      subtitle={
+        user
+          ? "Showing your real wallet balance and immutable PostgreSQL ledger entries."
+          : "Preview mode · Sign in to receive +100 real starter credits in your Supabase ledger."
+      }
+      action={
+        user ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+            <Database className="h-3.5 w-3.5" /> Live ledger
+          </span>
+        ) : undefined
+      }
     >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 mb-8">
         <SpotlightCard

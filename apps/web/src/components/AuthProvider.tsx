@@ -1,0 +1,314 @@
+"use client";
+
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { AnimatePresence, motion } from "framer-motion";
+import { CheckCircle2, Loader2, Lock, Mail, Sparkles, User as UserIcon, X } from "lucide-react";
+import { BRAND } from "@kinora/config";
+import { createClient } from "@/lib/supabase/client";
+import { EASE_LUXURY } from "./MotionPrimitives";
+
+export interface LiveProfile {
+  id: string;
+  username: string;
+  full_name: string;
+  bio: string | null;
+  location: string | null;
+  collaboration_mode: string;
+  verified: boolean;
+}
+
+export interface LiveSkill {
+  id: string;
+  name: string;
+  category: string;
+}
+
+interface AuthContextValue {
+  user: User | null;
+  profile: LiveProfile | null;
+  skillsCatalog: LiveSkill[];
+  walletBalance: number | null;
+  loading: boolean;
+  openAuth: (mode?: "signin" | "signup") => void;
+  signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue>({
+  user: null,
+  profile: null,
+  skillsCatalog: [],
+  walletBalance: null,
+  loading: false,
+  openAuth: () => {},
+  signOut: async () => {},
+  refreshProfile: async () => {},
+});
+
+export function useAuth() {
+  return useContext(AuthContext);
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<LiveProfile | null>(null);
+  const [skillsCatalog, setSkillsCatalog] = useState<LiveSkill[]>([]);
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [mode, setMode] = useState<"signin" | "signup">("signup");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const loadSkills = useCallback(async () => {
+    if (!supabase) return;
+    const { data } = await supabase
+      .from("skills")
+      .select("id, name, category")
+      .order("category")
+      .order("name");
+    if (data) setSkillsCatalog(data as LiveSkill[]);
+  }, [supabase]);
+
+  const loadUserData = useCallback(
+    async (uid: string) => {
+      if (!supabase) return;
+      const [{ data: prof }, { data: wallet }] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id, username, full_name, bio, location, collaboration_mode, verified")
+          .eq("id", uid)
+          .maybeSingle(),
+        supabase.from("wallets").select("balance").eq("user_id", uid).maybeSingle(),
+      ]);
+      setProfile((prof as LiveProfile) ?? null);
+      setWalletBalance(wallet ? Number(wallet.balance) : null);
+    },
+    [supabase],
+  );
+
+  const refreshProfile = useCallback(async () => {
+    if (user) await loadUserData(user.id);
+  }, [user, loadUserData]);
+
+  useEffect(() => {
+    loadSkills();
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    supabase.auth.getUser().then(({ data }) => {
+      const current = data.user ?? null;
+      setUser(current);
+      if (current) loadUserData(current.id);
+      setLoading(false);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      if (nextUser) loadUserData(nextUser.id);
+      else {
+        setProfile(null);
+        setWalletBalance(null);
+      }
+    });
+
+    return () => {
+      sub.subscription.unsubscribe();
+    };
+  }, [supabase, loadSkills, loadUserData]);
+
+  const openAuth = useCallback((initialMode: "signin" | "signup" = "signin") => {
+    setMode(initialMode);
+    setError(null);
+    setNotice(null);
+    setModalOpen(true);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setUser(null);
+    setProfile(null);
+    setWalletBalance(null);
+  }, [supabase]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase) {
+      setError("Supabase is not configured in .env.local.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+
+    try {
+      if (mode === "signup") {
+        const { data, error: signUpErr } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: fullName.trim() || email.split("@")[0] },
+          },
+        });
+        if (signUpErr) throw signUpErr;
+        if (data.session) {
+          setModalOpen(false);
+          setEmail("");
+          setPassword("");
+          setFullName("");
+        } else {
+          setNotice("Account created! Check your inbox to confirm your email, then sign in.");
+        }
+      } else {
+        const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password });
+        if (signInErr) throw signInErr;
+        setModalOpen(false);
+        setEmail("");
+        setPassword("");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{ user, profile, skillsCatalog, walletBalance, loading, openAuth, signOut, refreshProfile }}
+    >
+      {children}
+
+      <AnimatePresence>
+        {modalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setModalOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          >
+            <motion.form
+              onSubmit={handleSubmit}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, y: 20, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ duration: 0.28, ease: EASE_LUXURY }}
+              className="glass-panel w-full max-w-sm rounded-3xl p-6 shadow-2xl"
+            >
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-sky-400">
+                    <Sparkles className="h-4 w-4 text-white" />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-semibold text-white">
+                      {mode === "signup" ? `Join ${BRAND.name}` : "Welcome back"}
+                    </h2>
+                    <p className="text-[11px] text-slate-400">
+                      {mode === "signup" ? "Get +100 starter credits on signup." : "Sign in to sync your SkillGraph."}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="rounded-full p-1.5 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-1 rounded-full border border-white/10 bg-black/30 p-1">
+                {(["signin", "signup"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      setMode(m);
+                      setError(null);
+                      setNotice(null);
+                    }}
+                    className={`rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      mode === m ? "bg-white/15 text-white" : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {m === "signin" ? "Sign in" : "Create account"}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-4 space-y-3">
+                {mode === "signup" && (
+                  <div className="relative">
+                    <UserIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                    <input
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Full name"
+                      className="w-full rounded-xl border border-white/10 bg-black/30 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50"
+                    />
+                  </div>
+                )}
+
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                  <input
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-white/10 bg-black/30 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50"
+                  />
+                </div>
+
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                  <input
+                    required
+                    type="password"
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Password (min 6 chars)"
+                    className="w-full rounded-xl border border-white/10 bg-black/30 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50"
+                  />
+                </div>
+              </div>
+
+              {error && <p className="mt-3 text-xs text-rose-400">{error}</p>}
+              {notice && (
+                <p className="mt-3 flex items-start gap-1.5 rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                  {notice}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-white py-2.5 text-sm font-semibold text-[#05070D] hover:bg-violet-100 disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {mode === "signup" ? "Create account" : "Sign in"}
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </AuthContext.Provider>
+  );
+}
