@@ -213,18 +213,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.96 }}
               transition={{ duration: 0.28, ease: EASE_LUXURY }}
-              className="glass-panel w-full max-w-sm rounded-3xl p-6 shadow-2xl"
+              className="surface-card w-full max-w-sm rounded-3xl p-6"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-sky-400">
-                    <Sparkles className="h-4 w-4 text-white" />
+                  <span
+                    className="flex h-8 w-8 items-center justify-center rounded-xl"
+                    style={{ backgroundColor: "var(--accent)", color: "#FFFFFF" }}
+                  >
+                    <Sparkles className="h-4 w-4" />
                   </span>
                   <div>
-                    <h2 className="text-base font-semibold text-white">
+                    <h2 className="text-base font-semibold" style={{ color: "var(--text-primary)" }}>
                       {mode === "signup" ? `Join ${BRAND.name}` : "Welcome back"}
                     </h2>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
                       {mode === "signup" ? "Get +100 starter credits on signup." : "Sign in to sync your SkillGraph."}
                     </p>
                   </div>
@@ -232,7 +235,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-full p-1.5 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="rounded-full p-1.5 cursor-pointer"
+                  style={{ color: "var(--text-muted)" }}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -312,7 +316,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-white py-2.5 text-sm font-semibold text-[#05070D] hover:bg-violet-100 disabled:opacity-60 transition-colors cursor-pointer"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                style={{
+                  backgroundColor: "var(--btn-primary-bg)",
+                  color: "var(--btn-primary-text)",
+                }}
               >
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {mode === "signup" ? "Create account" : "Sign in"}
