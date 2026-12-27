@@ -18,7 +18,9 @@ import {
 } from "lucide-react";
 import { AmbientBackdrop, EASE_LUXURY, FadeIn, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { Navbar } from "@/components/Navbar";
+import { LiveActivityTicker } from "@/components/LiveActivityTicker";
 import { OrbitalVisualizer } from "@/components/OrbitalVisualizer";
+import { SwapPlayground } from "@/components/SwapPlayground";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 
 const PILLAR_ICONS = [Users, Award, Briefcase];
@@ -58,8 +60,23 @@ export default function LandingPage() {
             >
               Skills connect.
               <br />
-              <span className="text-shimmer">Possibilities grow.</span>
+              <span
+                className="text-shimmer italic font-normal"
+                style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+              >
+                Possibilities
+              </span>{" "}
+              <span className="text-shimmer">grow.</span>
             </motion.h1>
+
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.14 }}
+              className="mt-5"
+            >
+              <LiveActivityTicker />
+            </motion.div>
 
             <motion.p
               initial={{ opacity: 0, y: 16 }}
@@ -124,6 +141,13 @@ export default function LandingPage() {
             <OrbitalVisualizer />
           </motion.div>
         </div>
+      </section>
+
+      {/* INTERACTIVE DEMO PLAYGROUND */}
+      <section className="mx-auto max-w-6xl px-4 py-10">
+        <FadeIn>
+          <SwapPlayground />
+        </FadeIn>
       </section>
 
       {/* THREE PILLARS */}
