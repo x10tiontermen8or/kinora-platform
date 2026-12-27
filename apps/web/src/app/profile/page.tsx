@@ -10,6 +10,7 @@ import { AvailabilityGrid } from "@/components/AvailabilityGrid";
 import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { SkillRoadmap } from "@/components/SkillRoadmap";
+import { useToast } from "@/components/ToastProvider";
 import { TrustBadges } from "@/components/TrustBadges";
 import { CURRENT_USER, PROOF_RECORDS } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
@@ -17,6 +18,7 @@ import { createClient } from "@/lib/supabase/client";
 export default function ProfilePage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, profile, skillsCatalog, openAuth, refreshProfile } = useAuth();
+  const { toast } = useToast();
 
   const [offered, setOffered] = useState<string[]>(CURRENT_USER.skillsOffered.map((s) => s.skillName));
   const [needed, setNeeded] = useState<string[]>(CURRENT_USER.skillsNeeded.map((s) => s.skillName));
@@ -72,14 +74,19 @@ export default function ProfilePage() {
     if (supabase && user) {
       const match = skillsCatalog.find((s) => s.name === skillName);
       if (match) {
-        await supabase.from("user_skills").insert({
+        const { error } = await supabase.from("user_skills").insert({
           user_id: user.id,
           skill_id: match.id,
           direction,
           proficiency: 3,
         });
+        if (error) {
+          toast(`Could not save skill: ${error.message}`, "error");
+          return;
+        }
       }
     }
+    toast(`Added "${skillName}" to ${direction === "OFFER" ? "offered" : "wanted"} skills.`, "success");
   };
 
   const handleRemoveSkill = async (skillName: string, direction: "OFFER" | "NEED") => {
@@ -97,6 +104,7 @@ export default function ProfilePage() {
           .eq("direction", direction);
       }
     }
+    toast(`Removed "${skillName}".`, "info");
   };
 
   const handleSaveProfile = async () => {
@@ -110,11 +118,25 @@ export default function ProfilePage() {
     setSavingProfile(false);
     if (!error) {
       setSaveMsg("Saved to Supabase!");
+      toast("Profile updated!", "success");
       await refreshProfile();
     } else {
       setSaveMsg(error.message);
+      toast(`Profile update failed: ${error.message}`, "error");
     }
   };
+
+  const completeness = Math.round(
+    (([
+      fullName.trim().length > 1,
+      bio.trim().length > 8,
+      location.trim().length > 1,
+      offered.length > 0,
+      needed.length > 0,
+    ].filter(Boolean).length) /
+      5) *
+      100,
+  );
 
   const rep = CURRENT_USER.reputation;
   const axes = [
@@ -172,7 +194,25 @@ export default function ProfilePage() {
         </div>
       }
     >
-      <div className="mb-6">
+      <div className="mb-6 space-y-4">
+        <SpotlightCard className="p-4">
+          <div className="flex items-center justify-between text-xs mb-2">
+            <span className="font-medium" style={{ color: "var(--text-primary)" }}>
+              Profile completeness
+            </span>
+            <span className="tabular-nums font-semibold" style={{ color: "var(--accent-text)" }}>
+              {completeness}%
+            </span>
+          </div>
+          <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--ring-track)" }}>
+            <motion.div
+              className="h-full rounded-full"
+              style={{ backgroundColor: "var(--accent)" }}
+              animate={{ width: `${completeness}%` }}
+              transition={{ duration: 0.45, ease: EASE_LUXURY }}
+            />
+          </div>
+        </SpotlightCard>
         <SkillRoadmap completedCount={rep.completedCount} />
       </div>
 
@@ -194,13 +234,23 @@ export default function ProfilePage() {
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="Full name"
-                        className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-violet-400/50"
+                        className="rounded-xl border px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+                        style={{
+                          borderColor: "var(--border-default)",
+                          backgroundColor: "var(--bg-input)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                       <input
                         value={location}
                         onChange={(e) => setLocation(e.target.value)}
                         placeholder="Location (e.g. Bengaluru, IN)"
-                        className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-violet-400/50"
+                        className="rounded-xl border px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+                        style={{
+                          borderColor: "var(--border-default)",
+                          backgroundColor: "var(--bg-input)",
+                          color: "var(--text-primary)",
+                        }}
                       />
                     </div>
                     <textarea
@@ -208,18 +258,27 @@ export default function ProfilePage() {
                       value={bio}
                       onChange={(e) => setBio(e.target.value)}
                       placeholder="Short bio on what you build and want to learn..."
-                      className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-violet-400/50 resize-none"
+                      className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-[var(--accent)] resize-none"
+                      style={{
+                        borderColor: "var(--border-default)",
+                        backgroundColor: "var(--bg-input)",
+                        color: "var(--text-primary)",
+                      }}
                     />
                     <div className="flex items-center gap-3">
                       <button
                         onClick={handleSaveProfile}
                         disabled={savingProfile}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#05070D] hover:bg-violet-100 disabled:opacity-60 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                        style={{
+                          backgroundColor: "var(--btn-primary-bg)",
+                          color: "var(--btn-primary-text)",
+                        }}
                       >
                         {savingProfile && <Loader2 className="h-3 w-3 animate-spin" />}
                         Save profile
                       </button>
-                      {saveMsg && <span className="text-xs text-emerald-300">{saveMsg}</span>}
+                      {saveMsg && <span className="text-xs text-emerald-500">{saveMsg}</span>}
                     </div>
                   </div>
                 ) : (

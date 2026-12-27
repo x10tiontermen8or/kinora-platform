@@ -3,12 +3,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import type { Exchange } from "@kinora/types";
-import { CheckCircle2, Clock, Coins, Database, Flag, RefreshCw, Repeat2, Star } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, Coins, Database, Flag, RefreshCw, Repeat2, Search, Star } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { DisputeModal } from "@/components/DisputeModal";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { ReviewAndSafetyModal } from "@/components/ReviewAndSafetyModal";
+import { useToast } from "@/components/ToastProvider";
+import { ErrorBanner } from "@/components/ui";
+import { buildExchangeIcs, downloadIcsFile } from "@/lib/calendar";
 import { INITIAL_EXCHANGES } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
 
@@ -36,7 +39,10 @@ interface PendingRequestRow {
 export default function ExchangesPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, refreshProfile } = useAuth();
+  const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("ALL");
+  const [search, setSearch] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [exchanges, setExchanges] = useState<Exchange[]>(INITIAL_EXCHANGES);
   const [liveRequests, setLiveRequests] = useState<PendingRequestRow[]>([]);
   const [liveExchanges, setLiveExchanges] = useState<Exchange[]>([]);
@@ -58,7 +64,8 @@ export default function ExchangesPage() {
       return;
     }
 
-    const [{ data: reqs }, { data: exRows }] = await Promise.all([
+    setLoadError(null);
+    const [{ data: reqs, error: reqErr }, { data: exRows, error: exErr }] = await Promise.all([
       supabase
         .from("exchange_requests")
         .select("id, sender_id, receiver_id, exchange_type, description, proposed_credits, status, created_at")
@@ -69,6 +76,10 @@ export default function ExchangesPage() {
         .select("id, exchange_type, status, title, agreed_credits, updated_at, exchange_participants(user_id, role, completion_confirmed_at)")
         .order("updated_at", { ascending: false }),
     ]);
+    if (reqErr || exErr) {
+      setLoadError((reqErr ?? exErr)?.message ?? "Could not load exchanges.");
+      return;
+    }
 
     const mappedReqs = (reqs ?? []) as PendingRequestRow[];
     const mappedEx: Exchange[] = ((exRows ?? []) as Array<{
@@ -162,10 +173,21 @@ export default function ExchangesPage() {
   };
 
   const listToDisplay = hasLiveData ? liveExchanges : exchanges;
+  const query = search.trim().toLowerCase();
   const visible = listToDisplay.filter((ex) => {
-    if (tab === "ALL") return true;
-    if (tab === "ACTIVE") return ex.status === "ACTIVE" || ex.status === "SUBMITTED";
-    return ex.status === tab;
+    const matchesTab =
+      tab === "ALL"
+        ? true
+        : tab === "ACTIVE"
+          ? ex.status === "ACTIVE" || ex.status === "SUBMITTED"
+          : ex.status === tab;
+    const matchesSearch =
+      !query ||
+      ex.title.toLowerCase().includes(query) ||
+      ex.type.toLowerCase().includes(query) ||
+      ex.description.toLowerCase().includes(query) ||
+      ex.participants.some((p) => p.name.toLowerCase().includes(query));
+    return matchesTab && matchesSearch;
   });
 
   return (
@@ -182,6 +204,12 @@ export default function ExchangesPage() {
         ) : undefined
       }
     >
+      {loadError && (
+        <div className="mb-6">
+          <ErrorBanner message={loadError} onRetry={loadLive} />
+        </div>
+      )}
+
       {actionMsg && (
         <div className="mb-6 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
           {actionMsg}
@@ -226,28 +254,59 @@ export default function ExchangesPage() {
         </div>
       )}
 
-      <div className="mb-7 inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/30 p-1">
-        {TABS.map((t) => {
-          const active = tab === t;
-          return (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                active ? "text-white" : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {active && (
-                <motion.span
-                  layoutId="exchange-tab-pill"
-                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-white/12 border border-white/10"
-                />
-              )}
-              <span className="relative z-10 capitalize">{t.toLowerCase()}</span>
-            </button>
-          );
-        })}
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="inline-flex items-center gap-1 rounded-full border p-1"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-input)",
+          }}
+        >
+          {TABS.map((t) => {
+            const active = tab === t;
+            return (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className="relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                style={{
+                  color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                }}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="exchange-tab-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full border"
+                    style={{
+                      backgroundColor: "var(--bg-surface-elevated)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  />
+                )}
+                <span className="relative z-10 capitalize">{t.toLowerCase()}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+            style={{ color: "var(--text-muted)" }}
+          />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter exchanges..."
+            className="w-full rounded-full border py-1.5 pl-9 pr-3 text-xs outline-none focus:border-[var(--accent)]"
+            style={{
+              borderColor: "var(--border-default)",
+              backgroundColor: "var(--bg-input)",
+              color: "var(--text-primary)",
+            }}
+          />
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -289,9 +348,32 @@ export default function ExchangesPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0">
+                  <div className="flex items-center gap-2 text-xs shrink-0" style={{ color: "var(--text-muted)" }}>
                     <Clock className="h-3.5 w-3.5" />
-                    {ex.scheduleLabel}
+                    <span>{ex.scheduleLabel}</span>
+                    {ex.status !== "COMPLETED" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const ics = buildExchangeIcs({
+                            title: `KINORA Exchange: ${ex.title}`,
+                            description: ex.description,
+                            startIso: new Date(Date.now() + 86400_000).toISOString(),
+                          });
+                          downloadIcsFile(`kinora-exchange-${ex.id}.ics`, ics);
+                          toast("Calendar invite (.ics) downloaded!", "success");
+                        }}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full border cursor-pointer hover:bg-[var(--bg-hover)]"
+                        style={{
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-secondary)",
+                        }}
+                        title="Add to calendar (.ics)"
+                        aria-label="Download calendar invite"
+                      >
+                        <Calendar className="h-3 w-3" />
+                      </button>
+                    )}
                   </div>
                 </div>
 

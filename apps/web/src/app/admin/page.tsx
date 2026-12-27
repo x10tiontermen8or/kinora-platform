@@ -25,14 +25,15 @@ interface DisputeRow {
 
 export default function AdminPage() {
   const supabase = useMemo(() => createClient(), []);
-  const { user, openAuth } = useAuth();
+  const { user, profile, openAuth } = useAuth();
+  const isAdmin = profile?.is_admin === true;
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [disputes, setDisputes] = useState<DisputeRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
-    if (!supabase || !user) return;
+    if (!supabase || !user || !isAdmin) return;
     setLoading(true);
     setError(null);
     const [repRes, disRes] = await Promise.all([
@@ -50,7 +51,7 @@ export default function AdminPage() {
     }
     setReports((repRes.data ?? []) as ReportRow[]);
     setDisputes((disRes.data ?? []) as DisputeRow[]);
-  }, [supabase, user]);
+  }, [supabase, user, isAdmin]);
 
   useEffect(() => {
     load();
@@ -73,6 +74,12 @@ export default function AdminPage() {
           title="Admin authentication required"
           description="Sign in with an authorized admin account (is_admin = true) to inspect moderation queues and disputes."
           action={<Button onClick={() => openAuth("signin")}>Sign in</Button>}
+        />
+      ) : !isAdmin ? (
+        <EmptyState
+          icon={<ShieldAlert className="h-5 w-5" />}
+          title="Restricted to KINORA team"
+          description="This console is only accessible to authorized administrators and moderation staff."
         />
       ) : (
         <div className="space-y-6">

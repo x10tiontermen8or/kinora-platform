@@ -31,8 +31,9 @@ const SIDEBAR_ITEMS = [
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/profile", label: "Profile", icon: User },
   { href: "/settings", label: "Settings", icon: Settings },
-  { href: "/admin", label: "Admin", icon: Shield },
 ];
+
+const ADMIN_ITEM = { href: "/admin", label: "Admin", icon: Shield };
 
 const BOTTOM_ITEMS = SIDEBAR_ITEMS.slice(0, 5);
 
@@ -52,7 +53,9 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { user, openAuth } = useAuth();
+  const { user, profile, openAuth } = useAuth();
+  const isAdmin = profile?.is_admin === true;
+  const visibleSidebarItems = isAdmin ? [...SIDEBAR_ITEMS, ADMIN_ITEM] : SIDEBAR_ITEMS;
 
   return (
     <div className="relative min-h-screen" style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-primary)" }}>
@@ -65,7 +68,7 @@ export function AppShell({
           className="hidden lg:flex w-56 shrink-0 flex-col gap-1 border-r px-3 py-6 sticky top-14 h-[calc(100vh-3.5rem)]"
           style={{ borderColor: "var(--border-subtle)" }}
         >
-          {SIDEBAR_ITEMS.map((item) => {
+          {visibleSidebarItems.map((item) => {
             const active = pathname === item.href;
             return (
               <Link

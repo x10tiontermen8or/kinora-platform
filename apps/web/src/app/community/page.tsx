@@ -16,6 +16,8 @@ import {
   Users,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
+import { ShareModal } from "@/components/ShareModal";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { downloadIcsFile, buildExchangeIcs } from "@/lib/calendar";
@@ -50,11 +52,19 @@ const MENTORS = [
 
 export default function CommunityPage() {
   const { toast } = useToast();
+  const { profile } = useAuth();
   const [tab, setTab] = useState<Tab>("Chapters");
   const [joinedDrops, setJoinedDrops] = useState<string[]>([]);
   const [votedFeed, setVotedFeed] = useState<string[]>([]);
   const [idea, setIdea] = useState("");
   const [teamSuggestion, setTeamSuggestion] = useState<string[] | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+
+  const referralCode = profile?.username ? `KINORA-${profile.username.toUpperCase()}` : "KINORA-BUILD";
+  const referralUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/auth?ref=${referralCode}`
+      : `https://kinora.app/auth?ref=${referralCode}`;
 
   const assembleTeam = (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,13 +78,9 @@ export default function CommunityPage() {
     toast("Balanced 4-person crew suggested!", "success");
   };
 
-  const copyRef = async () => {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}/auth?ref=KINORA-GS`);
-      toast("Referral link copied! +25 cr unlocks after first verified swap.", "success");
-    } catch {
-      toast("Referral code: KINORA-GS", "info");
-    }
+  const openInviteShare = () => {
+    setShareOpen(true);
+    toast("Your invite link is ready to share!", "success");
   };
 
   return (
@@ -85,7 +91,7 @@ export default function CommunityPage() {
       action={
         <Button
           variant="secondary"
-          onClick={copyRef}
+          onClick={openInviteShare}
         >
           <Gift className="h-3.5 w-3.5" /> Invite (+25 cr)
         </Button>
@@ -334,6 +340,15 @@ export default function CommunityPage() {
           </div>
         </div>
       )}
+
+      <ShareModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        url={referralUrl}
+        title="Invite builders (+25 cr)"
+        subtitle="Share your personal referral link. You both earn +25 non-cash credits after their first verified swap."
+        shareText={`Join me on KINORA using code ${referralCode} — swap skills directly and ship real proof-of-work missions.`}
+      />
     </AppShell>
   );
 }

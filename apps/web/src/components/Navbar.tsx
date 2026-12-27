@@ -14,16 +14,21 @@ import {
   Menu,
   MessageSquare,
   Repeat2,
+  Settings,
+  Shield,
   Sparkles,
   User,
+  Users,
   Wallet,
   X,
 } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { CommandPalette } from "./CommandPalette";
+import { ConfirmModal } from "./ConfirmModal";
 import { NotificationsBell } from "./NotificationsBell";
 import { SoundToggle } from "./SoundToggle";
 import { ThemeSwitcher } from "./ThemeSwitcher";
+import { useToast } from "./ToastProvider";
 
 const PRIMARY_NAV = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -34,9 +39,11 @@ const PRIMARY_NAV = [
 ];
 
 const SECONDARY_NAV = [
+  { href: "/community", label: "Community", icon: Users },
   { href: "/opportunities", label: "Opportunities", icon: Briefcase },
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/profile", label: "Profile", icon: User },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export const ALL_NAV = [...PRIMARY_NAV, ...SECONDARY_NAV];
@@ -45,7 +52,25 @@ export const ALL_NAV = [...PRIMARY_NAV, ...SECONDARY_NAV];
 export function Navbar({ showInlineNav = true }: { showInlineNav?: boolean }) {
   const pathname = usePathname();
   const { user, profile, walletBalance, openAuth, signOut } = useAuth();
+  const { toast } = useToast();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const isAdmin = profile?.is_admin === true;
+  const drawerItems = isAdmin
+    ? [...ALL_NAV, { href: "/admin", label: "Admin", icon: Shield }]
+    : ALL_NAV;
+
+  const confirmSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+      setLogoutOpen(false);
+      toast("You have been signed out.", "info");
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   const initials = (profile?.full_name || user?.email || "U")
     .split(/[\s@]+/)
@@ -142,8 +167,8 @@ export function Navbar({ showInlineNav = true }: { showInlineNav?: boolean }) {
                   {initials}
                 </Link>
                 <button
-                  onClick={() => signOut()}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer shrink-0"
+                  onClick={() => setLogoutOpen(true)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer shrink-0 hover:bg-[var(--bg-hover)] transition-colors"
                   style={{
                     borderColor: "var(--border-subtle)",
                     color: "var(--text-secondary)",
@@ -205,7 +230,7 @@ export function Navbar({ showInlineNav = true }: { showInlineNav?: boolean }) {
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              {ALL_NAV.map((item) => {
+              {drawerItems.map((item) => {
                 const active = pathname === item.href;
                 return (
                   <Link
@@ -227,6 +252,18 @@ export function Navbar({ showInlineNav = true }: { showInlineNav?: boolean }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmModal
+        open={logoutOpen}
+        title="Sign out of KINORA?"
+        description="You can sign back in anytime with Google, GitHub, or email. Your credits, exchanges, and missions stay safely synced."
+        confirmLabel="Sign out"
+        cancelLabel="Stay signed in"
+        tone="danger"
+        loading={signingOut}
+        onConfirm={confirmSignOut}
+        onCancel={() => setLogoutOpen(false)}
+      />
     </>
   );
 }

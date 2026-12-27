@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Mission, MissionTask, TaskStatus } from "@kinora/types";
-import { ArrowRight, Calendar, Coins, Database, Loader2, Plus, X } from "lucide-react";
+import { ArrowRight, Calendar, Coins, Database, Loader2, Plus, Search, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { FileUploader } from "@/components/FileUploader";
@@ -43,6 +43,7 @@ export default function MissionsPage() {
   const [proofTask, setProofTask] = useState<MissionTask | null>(null);
   const [proofUrl, setProofUrl] = useState("");
   const [proofKind, setProofKind] = useState<"PR" | "URL" | "FIGMA" | "VIDEO" | "FILE">("URL");
+  const [missionQuery, setMissionQuery] = useState("");
 
   const loadLiveMissions = useCallback(async () => {
     if (!supabase) return;
@@ -305,25 +306,54 @@ export default function MissionsPage() {
         </div>
       )}
 
-      {/* Mission switcher */}
-      <div className="mb-6 flex flex-wrap gap-2">
-        {missions.map((m) => {
-          const active = m.id === activeMission.id;
-          return (
-            <button
-              key={m.id}
-              onClick={() => setActiveId(m.id)}
-              className={`rounded-full border px-4 py-2 text-xs font-medium transition-all cursor-pointer ${
-                active
-                  ? "border-violet-400/40 bg-violet-500/15 text-white"
-                  : "border-white/10 bg-white/[0.03] text-slate-400 hover:text-white"
-              }`}
-            >
-              {isUuid(m.id) ? "● " : ""}
-              {m.title}
-            </button>
-          );
-        })}
+      {/* Mission switcher + search */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {missions
+            .filter((m) => {
+              const q = missionQuery.trim().toLowerCase();
+              return (
+                !q ||
+                m.title.toLowerCase().includes(q) ||
+                m.requiredSkills.some((s) => s.toLowerCase().includes(q))
+              );
+            })
+            .map((m) => {
+              const active = m.id === activeMission.id;
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => setActiveId(m.id)}
+                  className="rounded-full border px-4 py-2 text-xs font-medium transition-all cursor-pointer"
+                  style={{
+                    borderColor: active ? "var(--accent)" : "var(--border-default)",
+                    backgroundColor: active ? "var(--bg-surface-elevated)" : "var(--bg-surface)",
+                    color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                  }}
+                >
+                  {isUuid(m.id) ? "● " : ""}
+                  {m.title}
+                </button>
+              );
+            })}
+        </div>
+        <div className="relative w-full sm:w-56">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+            style={{ color: "var(--text-muted)" }}
+          />
+          <input
+            value={missionQuery}
+            onChange={(e) => setMissionQuery(e.target.value)}
+            placeholder="Filter missions..."
+            className="w-full rounded-full border py-1.5 pl-9 pr-3 text-xs outline-none focus:border-[var(--accent)]"
+            style={{
+              borderColor: "var(--border-default)",
+              backgroundColor: "var(--bg-input)",
+              color: "var(--text-primary)",
+            }}
+          />
+        </div>
       </div>
 
       {/* Mission overview banner */}
@@ -415,18 +445,28 @@ export default function MissionsPage() {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.94 }}
                       transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                      className="group w-full rounded-xl border border-white/[0.08] bg-[#0D1322] p-3.5 text-left transition-colors hover:border-violet-400/35 cursor-pointer"
+                      className="group w-full rounded-xl border p-3.5 text-left transition-colors hover:border-[var(--accent)] cursor-pointer"
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        backgroundColor: "var(--bg-surface-elevated)",
+                      }}
                     >
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-slate-300">
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                          style={{
+                            backgroundColor: "var(--bg-hover)",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
                           {task.tags[0]}
                         </span>
-                        <ArrowRight className="h-3 w-3 text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-violet-300" />
+                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" style={{ color: "var(--text-muted)" }} />
                       </div>
-                      <p className="text-xs font-medium leading-snug text-slate-100">
+                      <p className="text-xs font-medium leading-snug" style={{ color: "var(--text-primary)" }}>
                         {task.title}
                       </p>
-                      <div className="mt-3 flex items-center justify-between text-[10px] text-slate-500">
+                      <div className="mt-3 flex items-center justify-between text-[10px]" style={{ color: "var(--text-muted)" }}>
                         <span>{task.assigneeName}</span>
                         <span>{task.dueLabel}</span>
                       </div>

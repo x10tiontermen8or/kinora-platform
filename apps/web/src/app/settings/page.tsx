@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Clock, Download, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { ConfirmModal } from "@/components/ConfirmModal";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
@@ -117,20 +118,23 @@ export default function SettingsPage() {
             <Button variant="secondary" onClick={exportData}>
               <Download className="h-3.5 w-3.5" /> Download my data (JSON)
             </Button>
-            {!confirmDelete ? (
-              <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-                <Trash2 className="h-3.5 w-3.5" /> Delete my account
-              </Button>
-            ) : (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-rose-500">Confirm deletion request?</span>
-                <Button variant="danger" onClick={requestDelete}>Yes, submit</Button>
-                <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
-              </div>
-            )}
+            <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+              <Trash2 className="h-3.5 w-3.5" /> Delete my account
+            </Button>
           </div>
         </section>
       </div>
+
+      <ConfirmModal
+        open={confirmDelete}
+        title="Request account deletion?"
+        description="This submits a DPDP-compliant deletion request to remove your profile and personal data. Verified credit ledger entries remain anonymized for integrity."
+        confirmLabel="Submit deletion request"
+        cancelLabel="Cancel"
+        tone="danger"
+        onConfirm={requestDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </AppShell>
   );
 }

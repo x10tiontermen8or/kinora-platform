@@ -18,6 +18,7 @@ export interface LiveProfile {
   location: string | null;
   collaboration_mode: string;
   verified: boolean;
+  is_admin?: boolean;
 }
 
 export interface LiveSkill {
@@ -69,15 +70,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = params.get("ref");
+      if (fromUrl) {
+        const clean = fromUrl.trim().toUpperCase().slice(0, 32);
+        localStorage.setItem("kinora-ref-code", clean);
+        setReferralCode(clean);
+      } else {
+        const saved = localStorage.getItem("kinora-ref-code");
+        if (saved) setReferralCode(saved);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
 
   const loadSkills = useCallback(async () => {
     if (!supabase) return;
+    try {
+      const cached = sessionStorage.getItem("kinora-skills-cache");
+      if (cached) {
+        const parsed = JSON.parse(cached) as LiveSkill[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSkillsCatalog(parsed);
+          return;
+        }
+      }
+    } catch {
+      // Ignore cache read error
+    }
     const { data } = await supabase
       .from("skills")
       .select("id, name, category")
       .order("category")
       .order("name");
-    if (data) setSkillsCatalog(data as LiveSkill[]);
+    if (data) {
+      setSkillsCatalog(data as LiveSkill[]);
+      try {
+        sessionStorage.setItem("kinora-skills-cache", JSON.stringify(data));
+      } catch {
+        // Ignore quota error
+      }
+    }
   }, [supabase]);
 
   const loadUserData = useCallback(
@@ -86,7 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const [{ data: prof }, { data: wallet }] = await Promise.all([
         supabase
           .from("profiles")
-          .select("id, username, full_name, bio, location, collaboration_mode, verified")
+          .select("id, username, full_name, bio, location, collaboration_mode, verified, is_admin")
           .eq("id", uid)
           .maybeSingle(),
         supabase.from("wallets").select("balance").eq("user_id", uid).maybeSingle(),
@@ -242,7 +280,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 </button>
               </div>
 
-              <div className="mt-5 grid grid-cols-2 gap-1 rounded-full border border-white/10 bg-black/30 p-1">
+              <div
+                className="mt-5 grid grid-cols-2 gap-1 rounded-full border p-1"
+                style={{
+                  borderColor: "var(--border-subtle)",
+                  backgroundColor: "var(--bg-input)",
+                }}
+              >
                 {(["signin", "signup"] as const).map((m) => (
                   <button
                     key={m}
@@ -252,14 +296,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                       setError(null);
                       setNotice(null);
                     }}
-                    className={`rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                      mode === m ? "bg-white/15 text-white" : "text-slate-400 hover:text-white"
-                    }`}
+                    className="rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: mode === m ? "var(--bg-surface-elevated)" : "transparent",
+                      color: mode === m ? "var(--text-primary)" : "var(--text-secondary)",
+                    }}
                   >
                     {m === "signin" ? "Sign in" : "Create account"}
                   </button>
                 ))}
               </div>
+
+              {referralCode && (
+                <p
+                  className="mt-4 rounded-xl border px-3 py-2 text-[11px] font-medium"
+                  style={{
+                    borderColor: "rgba(16, 185, 129, 0.3)",
+                    backgroundColor: "rgba(16, 185, 129, 0.08)",
+                    color: "#10b981",
+                  }}
+                >
+                  Invited with code <strong>{referralCode}</strong> — +25 bonus credits unlock after your first swap.
+                </p>
+              )}
 
               <div className="mt-4">
                 <OAuthButtons onError={setError} />
@@ -268,31 +327,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               <div className="mt-4 space-y-3">
                 {mode === "signup" && (
                   <div className="relative">
-                    <UserIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                    <UserIcon
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+                      style={{ color: "var(--text-muted)" }}
+                    />
                     <input
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Full name"
-                      className="w-full rounded-xl border border-white/10 bg-black/30 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50"
+                      className="w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-sm outline-none focus:border-[var(--accent)]"
+                      style={{
+                        borderColor: "var(--border-default)",
+                        backgroundColor: "var(--bg-input)",
+                        color: "var(--text-primary)",
+                      }}
                     />
                   </div>
                 )}
 
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                  <Mail
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+                    style={{ color: "var(--text-muted)" }}
+                  />
                   <input
                     required
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full rounded-xl border border-white/10 bg-black/30 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50"
+                    className="w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-sm outline-none focus:border-[var(--accent)]"
+                    style={{
+                      borderColor: "var(--border-default)",
+                      backgroundColor: "var(--bg-input)",
+                      color: "var(--text-primary)",
+                    }}
                   />
                 </div>
 
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                  <Lock
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+                    style={{ color: "var(--text-muted)" }}
+                  />
                   <input
                     required
                     type="password"
@@ -300,7 +378,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password (min 6 chars)"
-                    className="w-full rounded-xl border border-white/10 bg-black/30 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50"
+                    className="w-full rounded-xl border py-2.5 pl-10 pr-3.5 text-sm outline-none focus:border-[var(--accent)]"
+                    style={{
+                      borderColor: "var(--border-default)",
+                      backgroundColor: "var(--bg-input)",
+                      color: "var(--text-primary)",
+                    }}
                   />
                 </div>
               </div>

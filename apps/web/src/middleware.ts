@@ -11,6 +11,13 @@ export async function middleware(request: NextRequest) {
 
   if (!url || !key) return response;
 
+  // Fast path: skip remote Supabase auth check when no session cookie exists
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("auth-token"));
+
+  if (!hasAuthCookie) return response;
+
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll() {
