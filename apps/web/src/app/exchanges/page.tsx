@@ -3,10 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import type { Exchange } from "@kinora/types";
-import { CheckCircle2, Clock, Coins, Database, RefreshCw, Repeat2 } from "lucide-react";
+import { CheckCircle2, Clock, Coins, Database, Flag, RefreshCw, Repeat2, Star } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
+import { ReviewAndSafetyModal } from "@/components/ReviewAndSafetyModal";
 import { INITIAL_EXCHANGES } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
 
@@ -40,6 +41,12 @@ export default function ExchangesPage() {
   const [liveExchanges, setLiveExchanges] = useState<Exchange[]>([]);
   const [hasLiveData, setHasLiveData] = useState(false);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [safetyModal, setSafetyModal] = useState<{
+    mode: "review" | "report";
+    targetName: string;
+    targetUserId: string;
+    exchangeId: string;
+  } | null>(null);
 
   const loadLive = useCallback(async () => {
     if (!supabase || !user) {
@@ -318,9 +325,44 @@ export default function ExchangesPage() {
                       Waiting for other participant(s)
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300 shrink-0">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Verified & logged
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Verified
+                      </span>
+                      <button
+                        onClick={() => {
+                          const partner = ex.participants.find(
+                            (p) => p.userId !== (user?.id ?? "u-gaurav"),
+                          ) ?? ex.participants[0];
+                          setSafetyModal({
+                            mode: "review",
+                            targetName: partner.name,
+                            targetUserId: partner.userId,
+                            exchangeId: ex.id,
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-1.5 text-[11px] font-medium text-violet-200 hover:bg-violet-500/25 cursor-pointer"
+                      >
+                        <Star className="h-3 w-3" /> Leave review
+                      </button>
+                      <button
+                        onClick={() => {
+                          const partner = ex.participants.find(
+                            (p) => p.userId !== (user?.id ?? "u-gaurav"),
+                          ) ?? ex.participants[0];
+                          setSafetyModal({
+                            mode: "report",
+                            targetName: partner.name,
+                            targetUserId: partner.userId,
+                            exchangeId: ex.id,
+                          });
+                        }}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 text-slate-500 hover:border-rose-400/40 hover:text-rose-300 cursor-pointer"
+                        title="Report or block"
+                      >
+                        <Flag className="h-3 w-3" />
+                      </button>
+                    </div>
                   )}
                 </div>
               </SpotlightCard>
@@ -328,6 +370,15 @@ export default function ExchangesPage() {
           );
         })}
       </div>
+
+      <ReviewAndSafetyModal
+        open={Boolean(safetyModal)}
+        mode={safetyModal?.mode ?? "review"}
+        targetName={safetyModal?.targetName ?? ""}
+        targetUserId={safetyModal?.targetUserId ?? ""}
+        exchangeId={safetyModal?.exchangeId}
+        onClose={() => setSafetyModal(null)}
+      />
     </AppShell>
   );
 }
