@@ -33,12 +33,12 @@ export default function AuthPage() {
           options: { data: { full_name: fullName.trim() || email.split("@")[0] } },
         });
         if (err) throw err;
-        if (data.session) router.push("/onboarding");
+        if (data.session) router.push("/manifesto");
         else setNotice("Check your inbox to confirm your email, then sign in.");
       } else {
         const { error: err } = await supabase.auth.signInWithPassword({ email, password });
         if (err) throw err;
-        router.push("/dashboard");
+        router.push("/manifesto");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");

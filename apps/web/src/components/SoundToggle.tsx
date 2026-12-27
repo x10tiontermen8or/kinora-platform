@@ -1,41 +1,78 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
-/** Optional zero-dependency subtle UI click chime (Web Audio API, off by default). */
+let sharedCtx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  if (!sharedCtx) {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+    sharedCtx = new AudioCtx();
+  }
+  if (sharedCtx.state === "suspended") {
+    sharedCtx.resume().catch(() => {});
+  }
+  return sharedCtx;
+}
+
+function playClickSound(freqStart = 580, freqEnd = 780) {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freqStart, now);
+    osc.frequency.exponentialRampToValueAtTime(freqEnd, now + 0.055);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.085);
+  } catch {
+    // Ignore autoplay errors silently
+  }
+}
+
+/** Audible subtle micro-sound toggle wired to global button/link clicks. */
 export function SoundToggle() {
   const [enabled, setEnabled] = useState(false);
+  const enabledRef = useRef(false);
 
   useEffect(() => {
-    setEnabled(localStorage.getItem("kinora-sfx") === "on");
+    const saved = localStorage.getItem("kinora-sfx") === "on";
+    setEnabled(saved);
+    enabledRef.current = saved;
   }, []);
 
-  const playTick = () => {
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(640, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.045);
-      gain.gain.setValueAtTime(0.03, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.065);
-    } catch {
-      // Ignore audio restrictions silently
-    }
-  };
+  useEffect(() => {
+    const onGlobalClick = (e: MouseEvent) => {
+      if (!enabledRef.current) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest("button, a")) {
+        playClickSound(520, 700);
+      }
+    };
+    document.addEventListener("click", onGlobalClick, true);
+    return () => document.removeEventListener("click", onGlobalClick, true);
+  }, []);
 
   const toggle = () => {
     const next = !enabled;
     setEnabled(next);
+    enabledRef.current = next;
     localStorage.setItem("kinora-sfx", next ? "on" : "off");
-    if (next) playTick();
+    if (next) {
+      playClickSound(640, 960);
+    }
   };
 
   return (
@@ -43,14 +80,14 @@ export function SoundToggle() {
       onClick={toggle}
       title={enabled ? "Mute subtle UI sound" : "Enable subtle UI sound"}
       aria-label={enabled ? "Mute subtle UI sound" : "Enable subtle UI sound"}
-      className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0"
+      className="inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0"
       style={{
-        borderColor: "var(--border-default)",
+        borderColor: enabled ? "var(--accent)" : "var(--border-default)",
         backgroundColor: "var(--bg-surface-elevated)",
-        color: "var(--text-primary)",
+        color: enabled ? "var(--accent)" : "var(--text-primary)",
       }}
     >
-      {enabled ? <Volume2 className="h-3.5 w-3.5 text-emerald-300" /> : <VolumeX className="h-3.5 w-3.5" />}
+      {enabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
     </button>
   );
 }

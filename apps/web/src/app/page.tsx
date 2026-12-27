@@ -20,7 +20,6 @@ import { AmbientBackdrop, EASE_LUXURY, FadeIn, ScoreRing, SpotlightCard } from "
 import { Navbar } from "@/components/Navbar";
 import { BentoShowcase } from "@/components/BentoShowcase";
 import { LiveActivityTicker } from "@/components/LiveActivityTicker";
-import { ManifestoSection } from "@/components/ManifestoSection";
 import { OrbitalVisualizer } from "@/components/OrbitalVisualizer";
 import { ScrollProgress } from "@/components/ScrollProgress";
 import { SwapPlayground } from "@/components/SwapPlayground";
@@ -155,8 +154,6 @@ export default function LandingPage() {
       </section>
 
       <BentoShowcase />
-
-      <ManifestoSection />
 
       {/* THREE PILLARS */}
       <section className="mx-auto max-w-6xl px-4 py-20">

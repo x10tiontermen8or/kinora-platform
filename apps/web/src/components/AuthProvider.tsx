@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Loader2, Lock, Mail, Sparkles, User as UserIcon, X } from "lucide-react";
@@ -51,6 +52,7 @@ export function useAuth() {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<LiveProfile | null>(null);
@@ -166,6 +168,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setEmail("");
           setPassword("");
           setFullName("");
+          router.push("/manifesto");
         } else {
           setNotice("Account created! Check your inbox to confirm your email, then sign in.");
         }
@@ -175,6 +178,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setModalOpen(false);
         setEmail("");
         setPassword("");
+        router.push("/manifesto");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");
