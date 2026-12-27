@@ -6,6 +6,8 @@ import { motion } from "framer-motion";
 import { Award, CheckCircle2, Database, ExternalLink, Loader2, MapPin, Plus, Sparkles, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { AvailabilityGrid } from "@/components/AvailabilityGrid";
+import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { SkillRoadmap } from "@/components/SkillRoadmap";
 import { TrustBadges } from "@/components/TrustBadges";
@@ -234,14 +236,22 @@ export default function ProfilePage() {
                 )}
               </div>
             </div>
-            <div className="mt-5 pt-4 border-t border-white/[0.06]">
+            <div className="mt-5 pt-4 border-t border-white/[0.06] space-y-4">
               <TrustBadges
                 completedCount={rep.completedCount}
                 reliability={rep.reliability}
                 verified={CURRENT_USER.verified}
               />
+              <FileUploader
+                bucket="avatars"
+                label="Upload profile avatar (PNG / JPG / WebP)"
+                accept="image/png,image/jpeg,image/webp"
+                maxSizeMb={5}
+              />
             </div>
           </SpotlightCard>
+
+          <AvailabilityGrid />
 
           <SpotlightCard className="p-6 space-y-6">
             <div>
