@@ -1,0 +1,54 @@
+/* ==========================================================================
+   KINORA Design Tokens — Single source of truth for CSS variables & layers
+   ========================================================================== */
+
+:root {
+  /* Canvas & elevated surfaces */
+  --bg-canvas: #05070d;
+  --bg-surface: #0b101d;
+  --bg-elevated: #0f1629;
+  --bg-card: rgba(16, 23, 38, 0.72);
+  --bg-card-hover: rgba(21, 30, 50, 0.84);
+
+  /* Specular hairlines */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.16);
+  --border-accent: rgba(139, 92, 246, 0.35);
+
+  /* Typography */
+  --text-primary: #f4f6fb;
+  --text-secondary: #9aa4ba;
+  --text-muted: #647088;
+
+  /* Brand accents */
+  --accent-violet: #8b5cf6;
+  --accent-violet-soft: #a78bfa;
+  --accent-blue: #38bdf8;
+  --accent-emerald: #34d399;
+  --accent-amber: #fbbf24;
+  --accent-rose: #fb7185;
+
+  /* Elevation shadows */
+  --shadow-glass: 0 20px 60px rgba(0, 0, 0, 0.55);
+  --shadow-glow-violet: 0 0 28px rgba(139, 92, 246, 0.35);
+  --shadow-glow-blue: 0 0 24px rgba(56, 189, 248, 0.25);
+
+  /* Radii */
+  --radius-sm: 0.625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-pill: 9999px;
+
+  /* Motion curves */
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 160ms;
+  --duration-base: 260ms;
+  --duration-slow: 520ms;
+
+  /* Consistent z-index scale */
+  --z-base: 1;
+  --z-nav: 40;
+  --z-dropdown: 60;
+  --z-modal: 80;
+}
