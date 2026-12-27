@@ -12,6 +12,7 @@ import {
   Repeat2,
   Search,
   Sparkles,
+  SunMoon,
   User,
   Wallet,
 } from "lucide-react";
@@ -21,11 +22,12 @@ interface CommandItem {
   id: string;
   label: string;
   hint: string;
-  href: string;
+  href?: string;
+  action?: () => void;
   icon: React.ElementType;
 }
 
-const COMMANDS: CommandItem[] = [
+const ROUTES: CommandItem[] = [
   { id: "dash", label: "Command Dashboard", hint: "KPIs, demand chart & activity", href: "/dashboard", icon: LayoutDashboard },
   { id: "discover", label: "SmartMatch Discovery", hint: "Find complementary builders", href: "/discover", icon: Compass },
   { id: "exchanges", label: "Exchange Hub", hint: "Direct, credit & 3-way swaps", href: "/exchanges", icon: Repeat2 },
@@ -42,6 +44,21 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
+
+  const toggleTheme = () => {
+    const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("kinora-theme", next);
+  };
+
+  const allCommands: CommandItem[] = useMemo(
+    () => [
+      ...ROUTES,
+      { id: "theme", label: "Toggle Light / Dark theme", hint: "Switch active mode instantly", action: toggleTheme, icon: SunMoon },
+    ],
+    [],
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -60,15 +77,16 @@ export function CommandPalette() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return COMMANDS;
-    return COMMANDS.filter(
+    if (!q) return allCommands;
+    return allCommands.filter(
       (c) => c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [query, allCommands]);
 
-  const go = (href: string) => {
+  const run = (item: CommandItem) => {
     setOpen(false);
-    router.push(href);
+    if (item.action) item.action();
+    else if (item.href) router.push(item.href);
   };
 
   return (
@@ -79,12 +97,20 @@ export function CommandPalette() {
           setQuery("");
           setActiveIdx(0);
         }}
-        className="hidden lg:inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] text-slate-400 hover:border-white/20 hover:text-slate-200 transition-colors cursor-pointer shrink-0"
+        className="hidden lg:inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] transition-colors cursor-pointer shrink-0"
+        style={{
+          backgroundColor: "var(--bg-surface-elevated)",
+          borderColor: "var(--border-default)",
+          color: "var(--text-secondary)",
+        }}
         title="Open command palette"
       >
         <Search className="h-3 w-3" />
         <span>Search</span>
-        <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-mono text-slate-300">
+        <kbd
+          className="rounded px-1.5 py-0.5 text-[9px] font-mono"
+          style={{ backgroundColor: "var(--bg-hover)", color: "var(--text-primary)" }}
+        >
           ⌘K
         </kbd>
       </button>
@@ -96,21 +122,24 @@ export function CommandPalette() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[80] flex items-start justify-center bg-black/70 px-4 pt-[14vh] backdrop-blur-md"
+            className="fixed inset-0 z-[80] flex items-start justify-center bg-black/60 px-4 pt-[14vh] backdrop-blur-sm"
           >
             <motion.div
               role="dialog"
               aria-modal="true"
               aria-label="Command palette"
               onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, y: -14, scale: 0.97 }}
+              initial={{ opacity: 0, y: -12, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.97 }}
-              transition={{ duration: 0.22, ease: EASE_LUXURY }}
-              className="glass-panel w-full max-w-lg overflow-hidden rounded-2xl shadow-[0_32px_90px_rgba(0,0,0,0.75)]"
+              transition={{ duration: 0.2, ease: EASE_LUXURY }}
+              className="surface-card w-full max-w-lg overflow-hidden rounded-2xl"
             >
-              <div className="flex items-center gap-3 border-b border-white/[0.08] px-4 py-3.5">
-                <Search className="h-4 w-4 text-slate-400 shrink-0" />
+              <div
+                className="flex items-center gap-3 border-b px-4 py-3.5"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
+                <Search className="h-4 w-4 shrink-0" style={{ color: "var(--text-muted)" }} />
                 <input
                   autoFocus
                   value={query}
@@ -127,20 +156,26 @@ export function CommandPalette() {
                       setActiveIdx((i) => Math.max(0, i - 1));
                     } else if (e.key === "Enter" && filtered[activeIdx]) {
                       e.preventDefault();
-                      go(filtered[activeIdx].href);
+                      run(filtered[activeIdx]);
                     }
                   }}
-                  placeholder="Jump to a screen or action..."
-                  className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 outline-none"
+                  placeholder="Jump to a screen or toggle theme..."
+                  className="flex-1 bg-transparent text-sm outline-none"
+                  style={{ color: "var(--text-primary)" }}
                 />
-                <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
+                <kbd
+                  className="rounded px-1.5 py-0.5 text-[10px] font-mono"
+                  style={{ backgroundColor: "var(--bg-hover)", color: "var(--text-muted)" }}
+                >
                   ESC
                 </kbd>
               </div>
 
               <div className="max-h-80 overflow-y-auto p-2">
                 {filtered.length === 0 ? (
-                  <p className="py-8 text-center text-xs text-slate-500">No matching commands.</p>
+                  <p className="py-8 text-center text-xs" style={{ color: "var(--text-muted)" }}>
+                    No matching commands.
+                  </p>
                 ) : (
                   filtered.map((item, idx) => {
                     const Icon = item.icon;
@@ -149,17 +184,30 @@ export function CommandPalette() {
                       <button
                         key={item.id}
                         onMouseEnter={() => setActiveIdx(idx)}
-                        onClick={() => go(item.href)}
-                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer ${
-                          active ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/[0.05]"
-                        }`}
+                        onClick={() => run(item)}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer"
+                        style={{
+                          backgroundColor: active ? "var(--bg-hover)" : "transparent",
+                          color: "var(--text-primary)",
+                        }}
                       >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
-                          <Icon className="h-3.5 w-3.5 text-violet-300" />
+                        <div
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
+                          style={{
+                            borderColor: "var(--border-subtle)",
+                            backgroundColor: "var(--bg-surface-elevated)",
+                            color: "var(--accent)",
+                          }}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-semibold text-white">{item.label}</p>
-                          <p className="text-[11px] text-slate-400">{item.hint}</p>
+                          <p className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+                            {item.label}
+                          </p>
+                          <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                            {item.hint}
+                          </p>
                         </div>
                       </button>
                     );
