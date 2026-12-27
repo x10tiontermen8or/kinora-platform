@@ -8,6 +8,7 @@ import { CheckCircle2, Loader2, Lock, Mail, Sparkles, User as UserIcon, X } from
 import { BRAND } from "@kinora/config";
 import { createClient } from "@/lib/supabase/client";
 import { EASE_LUXURY } from "./MotionPrimitives";
+import { OAuthButtons } from "./OAuthButtons";
 
 export interface LiveProfile {
   id: string;
@@ -254,6 +255,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     {m === "signin" ? "Sign in" : "Create account"}
                   </button>
                 ))}
+              </div>
+
+              <div className="mt-4">
+                <OAuthButtons onError={setError} />
               </div>
 
               <div className="mt-4 space-y-3">

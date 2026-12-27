@@ -7,6 +7,7 @@ import { ArrowLeft, CheckCircle2, Loader2, Lock, Mail, Sparkles, User as UserIco
 import { BRAND } from "@kinora/config";
 import { createClient } from "@/lib/supabase/client";
 import { AmbientBackdrop } from "@/components/MotionPrimitives";
+import { OAuthButtons } from "@/components/OAuthButtons";
 
 export default function AuthPage() {
   const router = useRouter();
@@ -110,6 +111,10 @@ export default function AuthPage() {
                 {m === "signin" ? "Sign in" : "Create account"}
               </button>
             ))}
+          </div>
+
+          <div className="mt-5">
+            <OAuthButtons onError={setError} />
           </div>
 
           <div className="mt-4 space-y-3">
