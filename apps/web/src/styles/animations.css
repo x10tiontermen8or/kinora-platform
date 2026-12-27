@@ -149,8 +149,23 @@
   animation: rotate-border 12s linear infinite;
 }
 
+/* #2 Native Shared-Element View Transitions */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Respect user reduced-motion accessibility setting */
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
   .text-shimmer,
   .animate-float-gentle,
   .animate-page-enter,

@@ -17,6 +17,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { EASE_LUXURY, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
+import { SkillConstellation } from "@/components/SkillConstellation";
 import { SkillGraphCanvas } from "@/components/SkillGraphCanvas";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
@@ -254,14 +255,17 @@ export default function DiscoverPage() {
 
       {/* Candidate Grid or Constellation */}
       {viewMode === "graph" ? (
-        <SkillGraphCanvas
-          matches={filtered}
-          onSelect={(match) => {
-            setSelected(match);
-            setSwapType(match.isMutualDirect ? "DIRECT" : "CREDIT");
-            setFormError(null);
-          }}
-        />
+        <div className="space-y-5">
+          <SkillConstellation />
+          <SkillGraphCanvas
+            matches={filtered}
+            onSelect={(match) => {
+              setSelected(match);
+              setSwapType(match.isMutualDirect ? "DIRECT" : "CREDIT");
+              setFormError(null);
+            }}
+          />
+        </div>
       ) : (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence mode="popLayout">

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { RoomPresenceCursors } from "@/components/RoomPresenceCursors";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
@@ -153,6 +154,7 @@ export default function ExchangeSessionRoomPage() {
         </div>
       }
     >
+      <RoomPresenceCursors roomId={exchangeId} userName={user?.email?.split("@")[0] ?? "Guest"} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Video Stage */}
         <div className="lg:col-span-8 space-y-4">

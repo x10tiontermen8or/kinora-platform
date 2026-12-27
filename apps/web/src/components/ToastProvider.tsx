@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { playKinoraSound } from "@/lib/sound";
 
 type ToastKind = "success" | "error" | "info";
 
@@ -33,6 +34,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     (message: string, kind: ToastKind = "info") => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       setItems((prev) => [...prev.slice(-3), { id, kind, message }]);
+      playKinoraSound(kind === "success" ? "verified" : kind === "error" ? "error" : "click");
       setTimeout(() => dismiss(id), 3600);
     },
     [dismiss],

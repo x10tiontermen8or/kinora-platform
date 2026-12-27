@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { Award, CheckCircle2, MapPin, Printer, Share2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
+import { KineticProofCard } from "@/components/KineticProofCard";
 import { ShareModal } from "@/components/ShareModal";
 import { TrustBadges } from "@/components/TrustBadges";
 import { CANDIDATE_PROFILES, CURRENT_USER, PROOF_RECORDS } from "@/lib/mock-data";
@@ -136,6 +137,14 @@ export default function PublicPortfolioPage() {
         </div>
 
         <div className="lg:col-span-5 space-y-6">
+          <KineticProofCard
+            fullName={profile.fullName}
+            username={profile.username}
+            completedCount={rep.completedCount}
+            reliability={rep.reliability}
+            topSkill={profile.skillsOffered[0]?.skillName ?? "Builder"}
+          />
+
           <SpotlightCard className="p-6">
             <h3 className="text-sm font-semibold mb-4" style={{ color: "var(--text-primary)" }}>
               5-axis reputation

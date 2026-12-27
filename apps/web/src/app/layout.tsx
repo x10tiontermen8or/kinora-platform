@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Inter } from "next/font/google";
 import { BRAND } from "@kinora/config";
+import { AmbientMesh } from "@/components/AmbientMesh";
 import { AuthProvider } from "@/components/AuthProvider";
 import { BackToTop } from "@/components/BackToTop";
+import { ScrollStoryRail } from "@/components/ScrollStoryRail";
 import { ShortcutsModal } from "@/components/ShortcutsModal";
 import { ToastProvider } from "@/components/ToastProvider";
 import "./globals.css";
@@ -43,6 +45,8 @@ export default function RootLayout({
       <body className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-orange-500/25">
         <AuthProvider>
           <ToastProvider>
+            <ScrollStoryRail />
+            <AmbientMesh />
             {children}
             <ShortcutsModal />
             <BackToTop />
