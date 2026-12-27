@@ -1,0 +1,141 @@
+/* ==========================================================================
+   KINORA GPU-Accelerated CSS Animations (runs off the JS main thread)
+   ========================================================================== */
+
+@property --border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 220% center;
+  }
+}
+
+@keyframes rotate-border {
+  to {
+    --border-angle: 360deg;
+  }
+}
+
+@keyframes float-gentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes sheen-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Utility classes */
+.text-shimmer {
+  background: linear-gradient(
+    110deg,
+    #f4f6fb 10%,
+    #a78bfa 42%,
+    #38bdf8 68%,
+    #f4f6fb 95%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 9s linear infinite;
+}
+
+.animate-float-gentle {
+  animation: float-gentle 6s ease-in-out infinite;
+}
+
+.animate-page-enter {
+  animation: page-enter 380ms var(--ease-luxury) both;
+}
+
+/* Subtle pulsing live indicator ring */
+.live-dot {
+  position: relative;
+  display: inline-flex;
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-emerald);
+}
+
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--accent-emerald);
+  animation: pulse-ring 2.2s ease-out infinite;
+}
+
+/* Animated conic border aura for hero / spotlight cards */
+.animated-border-aura {
+  position: relative;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgba(16, 23, 38, 0.92) 0%, rgba(9, 13, 24, 0.96) 100%) padding-box,
+    conic-gradient(
+        from var(--border-angle),
+        rgba(255, 255, 255, 0.08) 0deg,
+        rgba(139, 92, 246, 0.55) 90deg,
+        rgba(56, 189, 248, 0.45) 180deg,
+        rgba(255, 255, 255, 0.06) 270deg,
+        rgba(255, 255, 255, 0.08) 360deg
+      )
+      border-box;
+  animation: rotate-border 12s linear infinite;
+}
+
+/* Respect user reduced-motion accessibility setting */
+@media (prefers-reduced-motion: reduce) {
+  .text-shimmer,
+  .animate-float-gentle,
+  .animate-page-enter,
+  .animated-border-aura,
+  .live-dot::after {
+    animation: none !important;
+  }
+}
