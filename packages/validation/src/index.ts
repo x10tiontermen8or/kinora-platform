@@ -23,6 +23,20 @@ export const userSkillSchema = z.object({
   evidenceUrl: z.string().url().optional().or(z.literal("")),
 });
 
+export const exchangeStatusSchema = z.enum([
+  "PENDING",
+  "ACCEPTED",
+  "ACTIVE",
+  "PARTIAL",
+  "SUBMITTED",
+  "COMPLETED",
+  "DECLINED",
+  "DISPUTED",
+  "CANCELLED",
+  "EXPIRED",
+  "NO_SHOW",
+]);
+
 export const exchangeRequestSchema = z.object({
   receiverId: z.string().min(1),
   exchangeType: z.enum(["DIRECT", "CREDIT", "CIRCULAR", "MISSION"]),

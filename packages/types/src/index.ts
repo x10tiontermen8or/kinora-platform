@@ -6,10 +6,20 @@ export type ExchangeStatus =
   | "PENDING"
   | "ACCEPTED"
   | "ACTIVE"
+  | "PARTIAL"
   | "SUBMITTED"
   | "COMPLETED"
+  | "DECLINED"
   | "DISPUTED"
-  | "CANCELLED";
+  | "CANCELLED"
+  | "EXPIRED"
+  | "NO_SHOW";
+
+export type ExchangeRpcResult = {
+  exchangeId: string;
+  status: ExchangeStatus;
+  idempotencyKey?: string;
+};
 
 export type MissionStatus = "OPEN" | "IN_PROGRESS" | "COMPLETED" | "ARCHIVED";
 
