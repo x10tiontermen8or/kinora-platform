@@ -19,6 +19,8 @@ interface NotifItem {
   payload?: { href?: string };
 }
 
+const READ_STORAGE_KEY = "kinora-read-notifs";
+
 const SAMPLE_NOTIFS: NotifItem[] = [
   {
     id: "sn-1",
@@ -48,6 +50,32 @@ const SAMPLE_NOTIFS: NotifItem[] = [
     href: "/missions",
   },
 ];
+
+function getReadIds(): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = localStorage.getItem(READ_STORAGE_KEY);
+    return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveReadIds(ids: string[]) {
+  if (typeof window === "undefined") return;
+  try {
+    const current = getReadIds();
+    for (const id of ids) current.add(id);
+    localStorage.setItem(READ_STORAGE_KEY, JSON.stringify([...current]));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function applyStoredReads(list: NotifItem[]): NotifItem[] {
+  const readSet = getReadIds();
+  return list.map((n) => (n.read_at || !readSet.has(n.id) ? n : { ...n, read_at: "read" }));
+}
 
 function resolveNotificationHref(n: NotifItem): string {
   if (n.href) return n.href;
@@ -89,7 +117,7 @@ export function NotificationsBell() {
 
   useEffect(() => {
     if (!supabase || !user) {
-      setItems(SAMPLE_NOTIFS);
+      setItems(applyStoredReads(SAMPLE_NOTIFS));
       return;
     }
 
@@ -100,7 +128,7 @@ export function NotificationsBell() {
       .order("created_at", { ascending: false })
       .limit(12)
       .then(({ data }) => {
-        if (data && data.length > 0) setItems(data as NotifItem[]);
+        if (data && data.length > 0) setItems(applyStoredReads(data as NotifItem[]));
         else setItems([]);
       });
 
@@ -115,7 +143,7 @@ export function NotificationsBell() {
           filter: `user_id=eq.${user.id}`,
         },
         (payload) => {
-          setItems((prev) => [payload.new as NotifItem, ...prev]);
+          setItems((prev) => applyStoredReads([payload.new as NotifItem, ...prev]));
         },
       )
       .subscribe();
@@ -129,6 +157,7 @@ export function NotificationsBell() {
 
   const markAllRead = async () => {
     const nowIso = new Date().toISOString();
+    saveReadIds(items.map((n) => n.id));
     setItems((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? nowIso })));
     if (supabase && user) {
       await supabase
@@ -141,6 +170,7 @@ export function NotificationsBell() {
 
   const handleOpenNotification = async (n: NotifItem) => {
     const nowIso = new Date().toISOString();
+    saveReadIds([n.id]);
     setItems((prev) =>
       prev.map((item) =>
         item.id === n.id ? { ...item, read_at: item.read_at ?? nowIso } : item,
