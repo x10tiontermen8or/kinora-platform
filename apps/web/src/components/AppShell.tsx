@@ -10,7 +10,10 @@ import {
   Layers,
   MessageSquare,
   Repeat2,
+  Settings,
+  Shield,
   User,
+  Users,
   Wallet,
 } from "lucide-react";
 import { AmbientBackdrop } from "./MotionPrimitives";
@@ -23,9 +26,12 @@ const SIDEBAR_ITEMS = [
   { href: "/exchanges", label: "Exchanges", icon: Repeat2 },
   { href: "/missions", label: "Missions", icon: Layers },
   { href: "/messages", label: "Messages", icon: MessageSquare },
+  { href: "/community", label: "Community", icon: Users },
   { href: "/opportunities", label: "Opportunities", icon: Briefcase },
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/profile", label: "Profile", icon: User },
+  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/admin", label: "Admin", icon: Shield },
 ];
 
 const BOTTOM_ITEMS = SIDEBAR_ITEMS.slice(0, 5);
