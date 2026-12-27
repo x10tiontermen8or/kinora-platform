@@ -17,14 +17,14 @@ export function OrbitalVisualizer() {
   const [mode, setMode] = useState<Mode>("circular");
 
   return (
-    <div className="glass-panel relative overflow-hidden rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
+    <div className="animated-border-aura relative overflow-hidden rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.55)] backdrop-blur-xl">
       {/* Subtle top sheen */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/50 to-transparent" />
 
       {/* Header with mode switcher */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+        <div className="flex items-center gap-2.5">
+          <span className="live-dot" />
           <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
             Live Exchange Graph
           </span>

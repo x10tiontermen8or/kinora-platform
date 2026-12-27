@@ -79,7 +79,7 @@ export default function LandingPage() {
             >
               <Link
                 href="/discover"
-                className="group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#05070D] transition-all hover:bg-violet-100 hover:shadow-[0_0_28px_rgba(139,92,246,0.5)]"
+                className="btn-sheen group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#05070D] hover:bg-violet-100"
               >
                 <Compass className="h-4 w-4" />
                 Explore SmartMatch
