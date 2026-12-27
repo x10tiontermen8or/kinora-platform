@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, CheckCheck, MessageSquare, Repeat2, Sparkles } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, MessageSquare, Repeat2, Sparkles } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { createClient } from "@/lib/supabase/client";
 import { EASE_LUXURY } from "./MotionPrimitives";
@@ -14,6 +15,8 @@ interface NotifItem {
   body: string | null;
   read_at: string | null;
   created_at: string;
+  href?: string;
+  payload?: { href?: string };
 }
 
 const SAMPLE_NOTIFS: NotifItem[] = [
@@ -24,6 +27,7 @@ const SAMPLE_NOTIFS: NotifItem[] = [
     body: "Ananya Verma wants to trade UI/UX Design for Arduino & IoT.",
     read_at: null,
     created_at: "2h ago",
+    href: "/exchanges",
   },
   {
     id: "sn-2",
@@ -32,6 +36,7 @@ const SAMPLE_NOTIFS: NotifItem[] = [
     body: "Gaurav → Kabir → Ananya → Gaurav is ready for review.",
     read_at: null,
     created_at: "5h ago",
+    href: "/discover",
   },
   {
     id: "sn-3",
@@ -40,10 +45,34 @@ const SAMPLE_NOTIFS: NotifItem[] = [
     body: "Meera moved 'Animate hero circular swap visualizer' to Review.",
     read_at: "read",
     created_at: "1d ago",
+    href: "/missions",
   },
 ];
 
+function resolveNotificationHref(n: NotifItem): string {
+  if (n.href) return n.href;
+  if (n.payload?.href) return n.payload.href;
+  switch (n.notification_type) {
+    case "EXCHANGE_REQUEST":
+    case "EXCHANGE_UPDATE":
+      return "/exchanges";
+    case "CIRCULAR_MATCH":
+    case "MATCH":
+      return "/discover";
+    case "MISSION_UPDATE":
+    case "TASK_ASSIGNED":
+      return "/missions";
+    case "MESSAGE":
+      return "/messages";
+    case "CREDIT_UPDATE":
+      return "/wallet";
+    default:
+      return "/dashboard";
+  }
+}
+
 export function NotificationsBell() {
+  const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -66,7 +95,7 @@ export function NotificationsBell() {
 
     supabase
       .from("notifications")
-      .select("id, notification_type, title, body, read_at, created_at")
+      .select("id, notification_type, title, body, read_at, created_at, payload")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(12)
@@ -110,8 +139,26 @@ export function NotificationsBell() {
     }
   };
 
+  const handleOpenNotification = async (n: NotifItem) => {
+    const nowIso = new Date().toISOString();
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === n.id ? { ...item, read_at: item.read_at ?? nowIso } : item,
+      ),
+    );
+    setOpen(false);
+    if (supabase && user && !n.read_at) {
+      await supabase
+        .from("notifications")
+        .update({ read_at: nowIso })
+        .eq("id", n.id)
+        .eq("user_id", user.id);
+    }
+    router.push(resolveNotificationHref(n));
+  };
+
   const iconFor = (type: string) => {
-    if (type === "EXCHANGE_REQUEST") return Repeat2;
+    if (type === "EXCHANGE_REQUEST" || type === "EXCHANGE_UPDATE") return Repeat2;
     if (type === "MESSAGE") return MessageSquare;
     return Sparkles;
   };
@@ -134,7 +181,8 @@ export function NotificationsBell() {
           <motion.span
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-violet-500 px-1 text-[9px] font-bold text-white shadow-[0_0_10px_rgba(139,92,246,0.75)]"
+            className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-bold text-white"
+            style={{ backgroundColor: "var(--accent)" }}
           >
             {unreadCount}
           </motion.span>
@@ -147,14 +195,25 @@ export function NotificationsBell() {
             initial={{ opacity: 0, y: 10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.96 }}
-            transition={{ duration: 0.22, ease: EASE_LUXURY }}
-            className="glass-panel fixed left-4 right-4 top-20 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-80 overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.65)] z-[60]"
+            transition={{ duration: 0.2, ease: EASE_LUXURY }}
+            className="surface-card fixed left-4 right-4 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2.5 sm:w-80 overflow-hidden rounded-2xl z-[60]"
           >
-            <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
+            <div
+              className="flex items-center justify-between border-b px-4 py-3"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-white">Notifications</span>
+                <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+                  Notifications
+                </span>
                 {!user && (
-                  <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[9px] uppercase tracking-wider text-slate-400">
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[9px] uppercase tracking-wider"
+                    style={{
+                      backgroundColor: "var(--bg-surface-elevated)",
+                      color: "var(--text-muted)",
+                    }}
+                  >
                     Preview
                   </span>
                 )}
@@ -162,16 +221,17 @@ export function NotificationsBell() {
               {unreadCount > 0 && (
                 <button
                   onClick={markAllRead}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-violet-300 hover:text-violet-200 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer"
+                  style={{ color: "var(--accent-text)" }}
                 >
                   <CheckCheck className="h-3 w-3" /> Mark read
                 </button>
               )}
             </div>
 
-            <div className="max-h-80 divide-y divide-white/[0.05] overflow-y-auto">
+            <div className="max-h-80 overflow-y-auto">
               {items.length === 0 ? (
-                <p className="px-4 py-8 text-center text-xs text-slate-500">
+                <p className="px-4 py-8 text-center text-xs" style={{ color: "var(--text-muted)" }}>
                   You&apos;re all caught up.
                 </p>
               ) : (
@@ -179,28 +239,50 @@ export function NotificationsBell() {
                   const Icon = iconFor(n.notification_type);
                   const unread = !n.read_at;
                   return (
-                    <div
+                    <button
                       key={n.id}
-                      className={`flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.03] ${
-                        unread ? "bg-violet-500/[0.05]" : ""
-                      }`}
+                      type="button"
+                      onClick={() => handleOpenNotification(n)}
+                      className="group flex w-full items-start gap-3 border-b px-4 py-3.5 text-left transition-colors cursor-pointer"
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        backgroundColor: unread ? "var(--accent-glow)" : "transparent",
+                      }}
                     >
-                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-                        <Icon className="h-3.5 w-3.5 text-violet-300" />
+                      <div
+                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border"
+                        style={{
+                          borderColor: "var(--border-subtle)",
+                          backgroundColor: "var(--bg-surface-elevated)",
+                          color: "var(--accent)",
+                        }}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="truncate text-xs font-semibold text-white">{n.title}</p>
+                          <p
+                            className="truncate text-xs font-semibold"
+                            style={{ color: "var(--text-primary)" }}
+                          >
+                            {n.title}
+                          </p>
                           {unread && (
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" />
+                            <span
+                              className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: "var(--accent)" }}
+                            />
                           )}
                         </div>
                         {n.body && (
-                          <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
+                          <p
+                            className="mt-0.5 text-[11px] leading-relaxed"
+                            style={{ color: "var(--text-secondary)" }}
+                          >
                             {n.body}
                           </p>
                         )}
-                        <p className="mt-1 text-[10px] text-slate-600">
+                        <p className="mt-1 text-[10px]" style={{ color: "var(--text-muted)" }}>
                           {n.created_at.includes("T")
                             ? new Date(n.created_at).toLocaleDateString("en-US", {
                                 month: "short",
@@ -209,7 +291,11 @@ export function NotificationsBell() {
                             : n.created_at}
                         </p>
                       </div>
-                    </div>
+                      <ChevronRight
+                        className="mt-2 h-3.5 w-3.5 shrink-0 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
+                        style={{ color: "var(--text-primary)" }}
+                      />
+                    </button>
                   );
                 })
               )}
