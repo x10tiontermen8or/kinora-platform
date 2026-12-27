@@ -22,7 +22,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} dark`}>
-      <body className="min-h-screen bg-[#05070D] text-[#F4F6FB] selection:bg-violet-500/30 selection:text-violet-100">
+      <body className="min-h-screen bg-[var(--bg-canvas)] text-[#F4F6FB] selection:bg-violet-500/30 selection:text-violet-100">
+        <div className="film-grain" aria-hidden="true" />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

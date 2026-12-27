@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/tokens.css";
+@import "../styles/themes.css";
 @import "../styles/animations.css";
 @import "../styles/surfaces.css";
 @import "../styles/badges.css";
