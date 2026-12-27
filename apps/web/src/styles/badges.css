@@ -1,0 +1,60 @@
+/* ==========================================================================
+   KINORA Trust Badges, Opportunities Cards & Portfolio Share Styling
+   ========================================================================== */
+
+.trust-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(
+    135deg,
+    rgba(139, 92, 246, 0.12) 0%,
+    rgba(56, 189, 248, 0.08) 100%
+  );
+  padding: 0.35rem 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #e9ecf5;
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-base) ease;
+}
+
+.trust-badge:hover {
+  transform: translateY(-1px) scale(1.02);
+  border-color: rgba(167, 139, 250, 0.42);
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.18);
+}
+
+.opportunity-card {
+  position: relative;
+  border-radius: 1.25rem;
+  border: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, rgba(16, 23, 38, 0.8) 0%, rgba(9, 13, 23, 0.9) 100%);
+  transition:
+    border-color var(--duration-base) var(--ease-luxury),
+    transform var(--duration-base) var(--ease-luxury),
+    box-shadow var(--duration-base) var(--ease-luxury);
+}
+
+.opportunity-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(56, 189, 248, 0.35);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+}
+
+@media print {
+  header,
+  nav,
+  button,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+}

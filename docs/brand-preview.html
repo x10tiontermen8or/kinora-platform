@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KINORA — Brand &amp; Token Preview</title>
+    <style>
+      :root {
+        --canvas: #05070d;
+        --surface: #0b101d;
+        --text: #f4f6fb;
+        --muted: #9aa4ba;
+        --violet: #8b5cf6;
+        --blue: #38bdf8;
+        --emerald: #34d399;
+        --amber: #fbbf24;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at 20% 0%, rgba(139,92,246,0.18), transparent 45%), var(--canvas);
+        color: var(--text);
+        font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+        padding: 48px 24px;
+      }
+      .wrap { max-width: 960px; margin: 0 auto; }
+      h1 { font-size: 42px; letter-spacing: -0.04em; margin: 0 0 8px; }
+      p { color: var(--muted); margin: 0 0 32px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+      .swatch {
+        border: 1px solid rgba(255,255,255,0.1);
+        background: var(--surface);
+        border-radius: 18px;
+        padding: 16px;
+      }
+      .color { height: 72px; border-radius: 12px; margin-bottom: 12px; }
+      .label { font-size: 13px; font-weight: 600; }
+      .hex { font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace; margin-top: 4px; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>KINORA Design Tokens</h1>
+      <p>Standalone HTML color &amp; brand preview for the working codename.</p>
+      <section class="grid">
+        <div class="swatch"><div class="color" style="background:#05070D;border:1px solid #222"></div><div class="label">Canvas</div><div class="hex">#05070D</div></div>
+        <div class="swatch"><div class="color" style="background:#0B101D"></div><div class="label">Surface</div><div class="hex">#0B101D</div></div>
+        <div class="swatch"><div class="color" style="background:#8B5CF6"></div><div class="label">Electric Violet</div><div class="hex">#8B5CF6</div></div>
+        <div class="swatch"><div class="color" style="background:#38BDF8"></div><div class="label">Cool Blue</div><div class="hex">#38BDF8</div></div>
+        <div class="swatch"><div class="color" style="background:#34D399"></div><div class="label">Proof Emerald</div><div class="hex">#34D399</div></div>
+        <div class="swatch"><div class="color" style="background:#FBBF24"></div><div class="label">Trust Amber</div><div class="hex">#FBBF24</div></div>
+      </section>
+    </main>
+  </body>
+</html>
