@@ -21,15 +21,22 @@ export function LiveActivityTicker() {
   }, []);
 
   return (
-    <div className="inline-flex h-7 items-center gap-2 overflow-hidden rounded-full border border-white/10 bg-white/[0.03] px-3 text-[11px] text-slate-300 backdrop-blur-md">
+    <div
+      className="inline-flex h-7 items-center gap-2 overflow-hidden rounded-full border px-3 text-[11px]"
+      style={{
+        borderColor: "var(--border-default)",
+        backgroundColor: "var(--bg-surface)",
+        color: "var(--text-secondary)",
+      }}
+    >
       <span className="live-dot" />
       <AnimatePresence mode="wait">
         <motion.span
           key={idx}
-          initial={{ opacity: 0, y: 8 }}
+          initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.3, ease: EASE_LUXURY }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.25, ease: EASE_LUXURY }}
           className="whitespace-nowrap"
         >
           {PULSES[idx]}
