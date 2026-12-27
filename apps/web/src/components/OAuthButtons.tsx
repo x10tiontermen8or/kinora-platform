@@ -4,13 +4,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-type ProviderId = "google" | "github" | "discord" | "linkedin_oidc";
+type ProviderId = "google" | "github";
 
 const PROVIDERS: Array<{ id: ProviderId; label: string; short: string }> = [
   { id: "google", label: "Google", short: "G" },
   { id: "github", label: "GitHub", short: "GH" },
-  { id: "discord", label: "Discord", short: "DC" },
-  { id: "linkedin_oidc", label: "LinkedIn", short: "in" },
 ];
 
 export function OAuthButtons({ onError }: { onError?: (msg: string) => void }) {
