@@ -1,30 +1,52 @@
 "use client";
 
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { BRAND } from "@kinora/config";
-import { Briefcase, Compass, LayoutDashboard, Layers, LogOut, MessageSquare, Repeat2, Sparkles, User, Wallet } from "lucide-react";
+import {
+  Briefcase,
+  Compass,
+  LayoutDashboard,
+  Layers,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Repeat2,
+  Sparkles,
+  User,
+  Wallet,
+  X,
+} from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { CommandPalette } from "./CommandPalette";
 import { NotificationsBell } from "./NotificationsBell";
 import { SoundToggle } from "./SoundToggle";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
-const NAV_ITEMS = [
+const PRIMARY_NAV = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/exchanges", label: "Exchanges", icon: Repeat2 },
   { href: "/missions", label: "Missions", icon: Layers },
-  { href: "/opportunities", label: "Opps", icon: Briefcase },
-  { href: "/messages", label: "Chat", icon: MessageSquare },
+  { href: "/messages", label: "Messages", icon: MessageSquare },
+];
+
+const SECONDARY_NAV = [
+  { href: "/opportunities", label: "Opportunities", icon: Briefcase },
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/profile", label: "Profile", icon: User },
 ];
 
-export function Navbar() {
+export const ALL_NAV = [...PRIMARY_NAV, ...SECONDARY_NAV];
+
+/** Clean single-row top header (no floating double-pill overlap in any viewport/theme). */
+export function Navbar({ showInlineNav = true }: { showInlineNav?: boolean }) {
   const pathname = usePathname();
   const { user, profile, walletBalance, openAuth, signOut } = useAuth();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const initials = (profile?.full_name || user?.email || "U")
     .split(/[\s@]+/)
     .slice(0, 2)
@@ -32,105 +54,179 @@ export function Navbar() {
     .join("");
 
   return (
-    <header className="sticky top-0 z-40 w-full px-4 pt-4">
-      <div className="mx-auto flex max-w-6xl items-center justify-between rounded-full border border-white/10 bg-[#080C16]/75 px-3 py-2 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
-        {/* Brand mark */}
-        <Link href="/" className="flex items-center gap-2.5 pl-2 pr-3 group">
-          <span className="relative flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-500 to-sky-400 shadow-[0_0_20px_rgba(139,92,246,0.45)] transition-transform duration-300 group-hover:scale-105">
-            <Sparkles className="h-3.5 w-3.5 text-white" strokeWidth={2.2} />
-          </span>
-          <span className="text-sm font-semibold tracking-[0.14em] text-white">
-            {BRAND.name}
-          </span>
-        </Link>
-
-        {/* Floating pill nav */}
-        <nav className="hidden md:flex items-center gap-0.5">
-          {NAV_ITEMS.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`relative whitespace-nowrap shrink-0 rounded-full px-3 lg:px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  active ? "text-white" : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="nav-active-pill"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-white/10 border border-white/10"
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <item.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Right action */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <CommandPalette />
-          <SoundToggle />
-          <ThemeSwitcher />
-          <NotificationsBell />
-          {user ? (
-            <>
-              <Link
-                href="/wallet"
-                className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-violet-400/25 bg-violet-500/10 px-3 py-1.5 text-[11px] font-medium text-violet-200 hover:bg-violet-500/20 transition-colors tabular-nums"
-              >
-                {walletBalance ?? 100} cr
-              </Link>
-              <Link
-                href="/profile"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-sky-400 text-[11px] font-semibold text-white shrink-0"
-                title={profile?.full_name || user.email || "Profile"}
-              >
-                {initials}
-              </Link>
-              <button
-                onClick={() => signOut()}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-400 hover:text-white hover:border-white/20 transition-colors cursor-pointer shrink-0"
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </>
-          ) : (
+    <>
+      <header
+        className="sticky top-0 z-40 w-full h-14 border-b backdrop-blur-md"
+        style={{
+          backgroundColor: "var(--bg-header)",
+          borderColor: "var(--border-subtle)",
+        }}
+      >
+        <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-3 px-4">
+          <div className="flex items-center gap-3 min-w-0">
             <button
-              onClick={() => openAuth("signin")}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#05070D] transition-all hover:bg-violet-100 hover:shadow-[0_0_20px_rgba(167,139,250,0.45)] cursor-pointer"
+              onClick={() => setDrawerOpen(true)}
+              className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border cursor-pointer shrink-0"
+              style={{
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              aria-label="Open navigation menu"
+              title="Open menu"
             >
-              Sign in
+              <Menu className="h-4 w-4" />
             </button>
-          )}
-        </div>
-      </div>
 
-      {/* Compact mobile nav strip */}
-      <nav className="mx-auto mt-2 flex max-w-md items-center justify-around rounded-full border border-white/10 bg-[#080C16]/85 px-2 py-1.5 backdrop-blur-xl md:hidden">
-        {NAV_ITEMS.map((item) => {
-          const active = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`rounded-full p-2 transition-colors ${
-                active ? "bg-white/12 text-violet-300" : "text-slate-400"
-              }`}
-              aria-label={item.label}
-            >
-              <item.icon className="h-4 w-4" />
+            <Link href="/" className="flex items-center gap-2.5 shrink-0">
+              <span
+                className="flex h-7 w-7 items-center justify-center rounded-lg"
+                style={{ backgroundColor: "var(--accent)", color: "#FFFFFF" }}
+              >
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={2.2} />
+              </span>
+              <span
+                className="text-sm font-semibold tracking-[0.14em]"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {BRAND.name}
+              </span>
             </Link>
-          );
-        })}
-      </nav>
-    </header>
+
+            {showInlineNav && (
+              <nav className="hidden lg:flex items-center gap-1 ml-4">
+                {PRIMARY_NAV.map((item) => {
+                  const active = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap"
+                      style={{
+                        backgroundColor: active ? "var(--bg-hover)" : "transparent",
+                        color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                      }}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <CommandPalette />
+            <SoundToggle />
+            <ThemeSwitcher />
+            <NotificationsBell />
+            {user ? (
+              <>
+                <Link
+                  href="/wallet"
+                  className="hidden sm:inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-medium tabular-nums whitespace-nowrap"
+                  style={{
+                    borderColor: "var(--border-default)",
+                    color: "var(--text-primary)",
+                    backgroundColor: "var(--bg-surface-elevated)",
+                  }}
+                >
+                  {walletBalance ?? 100} cr
+                </Link>
+                <Link
+                  href="/profile"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-semibold shrink-0"
+                  style={{ backgroundColor: "var(--accent)", color: "#FFFFFF" }}
+                  aria-label="Open profile"
+                  title={profile?.full_name || user.email || "Profile"}
+                >
+                  {initials}
+                </Link>
+                <button
+                  onClick={() => signOut()}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer shrink-0"
+                  style={{
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-secondary)",
+                  }}
+                  title="Sign out"
+                  aria-label="Sign out"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => openAuth("signin")}
+                className="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-opacity hover:opacity-90 cursor-pointer"
+                style={{
+                  backgroundColor: "var(--btn-primary-bg)",
+                  color: "var(--btn-primary-text)",
+                }}
+              >
+                Sign in
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Secondary slide-out drawer for mobile/tablet */}
+      <AnimatePresence>
+        {drawerOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setDrawerOpen(false)}
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm lg:hidden"
+          >
+            <motion.aside
+              initial={{ x: -260 }}
+              animate={{ x: 0 }}
+              exit={{ x: -260 }}
+              transition={{ duration: 0.22 }}
+              onClick={(e) => e.stopPropagation()}
+              className="h-full w-64 border-r p-4 flex flex-col gap-1"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <div className="mb-4 flex items-center justify-between px-2">
+                <span className="text-sm font-semibold tracking-[0.14em]" style={{ color: "var(--text-primary)" }}>
+                  {BRAND.name}
+                </span>
+                <button
+                  onClick={() => setDrawerOpen(false)}
+                  className="p-1.5 rounded-lg cursor-pointer"
+                  style={{ color: "var(--text-secondary)" }}
+                  aria-label="Close menu"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {ALL_NAV.map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium"
+                    style={{
+                      backgroundColor: active ? "var(--bg-hover)" : "transparent",
+                      color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                    }}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

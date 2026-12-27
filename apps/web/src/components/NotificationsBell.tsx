@@ -120,8 +120,14 @@ export function NotificationsBell() {
     <div ref={wrapRef} className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-300 hover:border-white/25 hover:text-white transition-colors cursor-pointer shrink-0"
+        className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0"
+        style={{
+          borderColor: "var(--border-default)",
+          backgroundColor: "var(--bg-surface-elevated)",
+          color: "var(--text-primary)",
+        }}
         aria-label="Notifications"
+        title="Notifications"
       >
         <Bell className="h-3.5 w-3.5" strokeWidth={1.9} />
         {unreadCount > 0 && (

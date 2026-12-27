@@ -33,21 +33,26 @@ export default function DashboardPage() {
   const openTasks = INITIAL_MISSIONS.flatMap((m) => m.tasks).filter((t) => t.status !== "DONE").length;
 
   const kpis = [
-    { label: "Credit balance", value: `${balance} cr`, delta: "+65 this week", icon: Coins, tone: "text-amber-300" },
-    { label: "Active exchanges", value: `${activeSwaps}`, delta: "Dual confirm on", icon: Repeat2, tone: "text-sky-300" },
-    { label: "Open mission tasks", value: `${openTasks}`, delta: "2 active teams", icon: Layers, tone: "text-violet-300" },
-    { label: "Verified proof", value: `${CURRENT_USER.reputation.completedCount}`, delta: "94% reliability", icon: Award, tone: "text-emerald-300" },
+    { label: "Credit balance", value: `${balance} cr`, delta: "+65 this week", icon: Coins },
+    { label: "Active exchanges", value: `${activeSwaps}`, delta: "Dual confirm on", icon: Repeat2 },
+    { label: "Open mission tasks", value: `${openTasks}`, delta: "2 active teams", icon: Layers },
+    { label: "Verified proof", value: `${CURRENT_USER.reputation.completedCount}`, delta: "94% reliability", icon: Award },
   ];
 
   return (
     <AppShell
       eyebrow="Command Center"
       title="Everything moving across your circle."
-      subtitle="Press ⌘K (or Ctrl+K) anywhere to jump fast, or switch the persona palette in the top bar."
+      subtitle="Press ⌘K (or Ctrl+K) anywhere to jump fast, or switch Light/Dark personas in the top bar."
+      showPreviewBanner
       action={
         <Link
           href="/u/gaurav"
-          className="btn-sheen inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100"
+          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
+          style={{
+            backgroundColor: "var(--btn-primary-bg)",
+            color: "var(--btn-primary-text)",
+          }}
         >
           Share portfolio <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
@@ -60,19 +65,26 @@ export default function DashboardPage() {
           return (
             <motion.div
               key={k.label}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: i * 0.05, ease: EASE_LUXURY }}
+              transition={{ duration: 0.35, delay: i * 0.04, ease: EASE_LUXURY }}
             >
               <SpotlightCard className="p-5 h-full">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs text-slate-400">{k.label}</span>
-                  <Icon className={`h-4 w-4 ${k.tone}`} strokeWidth={1.8} />
+                  <span className="text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                    {k.label}
+                  </span>
+                  <Icon className="h-4 w-4" style={{ color: "var(--accent-text)" }} strokeWidth={1.8} />
                 </div>
-                <p className="metric-number text-2xl font-semibold text-white md:text-3xl">
+                <p
+                  className="metric-number text-2xl font-semibold md:text-3xl"
+                  style={{ color: "var(--text-primary)" }}
+                >
                   {k.value}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">{k.delta}</p>
+                <p className="mt-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                  {k.delta}
+                </p>
               </SpotlightCard>
             </motion.div>
           );
@@ -81,24 +93,28 @@ export default function DashboardPage() {
 
       {/* Main grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Skill Demand vs Supply bar visualization */}
         <SpotlightCard className="lg:col-span-7 p-6">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
             <div>
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-emerald-400" />
+              <h2
+                className="text-sm font-semibold flex items-center gap-2"
+                style={{ color: "var(--text-primary)" }}
+              >
+                <TrendingUp className="h-4 w-4" style={{ color: "var(--accent-text)" }} />
                 Live skill demand vs supply
               </h2>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Backed by Postgres view <code className="text-slate-300">vw_skill_demand</code>
+              <p className="text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>
+                Backed by Postgres view <code>vw_skill_demand</code>
               </p>
             </div>
-            <div className="flex items-center gap-3 text-[10px] text-slate-400">
+            <div className="flex items-center gap-3 text-[11px]" style={{ color: "var(--text-secondary)" }}>
               <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-violet-400" /> Demand
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--accent)" }} />
+                Demand
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-sky-400/70" /> Supply
+                <span className="h-2 w-2 rounded-full bg-sky-500" />
+                Supply
               </span>
             </div>
           </div>
@@ -107,26 +123,29 @@ export default function DashboardPage() {
             {SKILL_DEMAND.map((s, idx) => (
               <div key={s.name}>
                 <div className="flex justify-between text-xs mb-1.5">
-                  <span className="text-slate-200 font-medium">{s.name}</span>
-                  <span className="text-[11px] text-slate-500 tabular-nums">
+                  <span className="font-medium" style={{ color: "var(--text-primary)" }}>
+                    {s.name}
+                  </span>
+                  <span className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>
                     {s.demand}% / {s.supply}%
                   </span>
                 </div>
                 <div className="space-y-1">
-                  <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--ring-track)" }}>
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${s.demand}%` }}
-                      transition={{ duration: 0.75, delay: idx * 0.06, ease: EASE_LUXURY }}
-                      className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400"
+                      transition={{ duration: 0.7, delay: idx * 0.05, ease: EASE_LUXURY }}
+                      className="h-full rounded-full"
+                      style={{ backgroundColor: "var(--accent)" }}
                     />
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-white/[0.04] overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--ring-track)" }}>
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${s.supply}%` }}
-                      transition={{ duration: 0.75, delay: idx * 0.06 + 0.1, ease: EASE_LUXURY }}
-                      className="h-full rounded-full bg-sky-400/70"
+                      transition={{ duration: 0.7, delay: idx * 0.05 + 0.08, ease: EASE_LUXURY }}
+                      className="h-full rounded-full bg-sky-500"
                     />
                   </div>
                 </div>
@@ -135,14 +154,16 @@ export default function DashboardPage() {
           </div>
         </SpotlightCard>
 
-        {/* Right column: top match + quick actions */}
         <div className="lg:col-span-5 space-y-6">
           <SpotlightCard className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-violet-300 flex items-center gap-1.5">
+              <span
+                className="text-[11px] font-semibold uppercase tracking-[0.16em] flex items-center gap-1.5"
+                style={{ color: "var(--accent-text)" }}
+              >
                 <Sparkles className="h-3.5 w-3.5" /> Top match today
               </span>
-              <ScoreRing score={topMatch.matchScore} size={46} strokeWidth={3.5} />
+              <ScoreRing score={topMatch.matchScore} size={48} strokeWidth={3.5} />
             </div>
             <div className="flex items-center gap-3">
               <div
@@ -151,21 +172,33 @@ export default function DashboardPage() {
                 {topMatch.candidate.initials}
               </div>
               <div>
-                <p className="text-sm font-semibold text-white">{topMatch.candidate.fullName}</p>
-                <p className="text-[11px] text-slate-400">{topMatch.candidate.location}</p>
+                <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+                  {topMatch.candidate.fullName}
+                </p>
+                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                  {topMatch.candidate.location}
+                </p>
               </div>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-300">{topMatch.reason}</p>
+            <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              {topMatch.reason}
+            </p>
             <Link
               href="/discover"
-              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors"
+              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold transition-opacity hover:opacity-90"
+              style={{
+                backgroundColor: "var(--btn-primary-bg)",
+                color: "var(--btn-primary-text)",
+              }}
             >
               Open SmartMatch <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </SpotlightCard>
 
           <SpotlightCard className="p-6">
-            <h3 className="text-sm font-semibold text-white mb-3">Quick actions</h3>
+            <h3 className="text-sm font-semibold mb-3" style={{ color: "var(--text-primary)" }}>
+              Quick actions
+            </h3>
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 { label: "Propose swap", href: "/discover" },
@@ -176,7 +209,12 @@ export default function DashboardPage() {
                 <Link
                   key={act.label}
                   href={act.href}
-                  className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-center text-xs font-medium text-slate-200 hover:border-white/25 hover:bg-white/[0.07] transition-colors"
+                  className="rounded-xl border px-3 py-2.5 text-center text-xs font-medium transition-colors"
+                  style={{
+                    backgroundColor: "var(--bg-surface-elevated)",
+                    borderColor: "var(--border-default)",
+                    color: "var(--text-primary)",
+                  }}
                 >
                   {act.label}
                 </Link>

@@ -43,7 +43,12 @@ export function SoundToggle() {
       onClick={toggle}
       title={enabled ? "Mute subtle UI sound" : "Enable subtle UI sound"}
       aria-label={enabled ? "Mute subtle UI sound" : "Enable subtle UI sound"}
-      className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white transition-colors cursor-pointer shrink-0"
+      className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0"
+      style={{
+        borderColor: "var(--border-default)",
+        backgroundColor: "var(--bg-surface-elevated)",
+        color: "var(--text-primary)",
+      }}
     >
       {enabled ? <Volume2 className="h-3.5 w-3.5 text-emerald-300" /> : <VolumeX className="h-3.5 w-3.5" />}
     </button>
