@@ -197,7 +197,7 @@ export default function DiscoverPage() {
                 </div>
                 <p className="mt-1 text-sm text-slate-200">{circularMatches[0].summary}</p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Nothing commits until all 3 participants accept.
+                  48h acceptance TTL · Escrow locks only once all 3 accept (auto-fallback to 1:1 if declined).
                 </p>
               </div>
             </div>

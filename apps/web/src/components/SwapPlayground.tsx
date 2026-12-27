@@ -107,7 +107,12 @@ export function SwapPlayground() {
 
           <p className="mt-4 text-xs leading-relaxed text-slate-300">{result.label}</p>
           <Link
-            href="/onboarding"
+            href={`/onboarding?teach=${encodeURIComponent(teach)}&learn=${encodeURIComponent(learn)}`}
+            onClick={() => {
+              try {
+                localStorage.setItem("kinora-playground-skills", JSON.stringify({ teach, learn }));
+              } catch {}
+            }}
             className="btn-sheen mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2.5 text-xs font-semibold text-[#05070D] hover:bg-violet-100"
           >
             Start 60-second setup <ArrowRight className="h-3.5 w-3.5" />

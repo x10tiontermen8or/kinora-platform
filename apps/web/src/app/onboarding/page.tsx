@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
@@ -22,6 +22,26 @@ export default function OnboardingPage() {
   const [offered, setOffered] = useState<string[]>(["Arduino & IoT"]);
   const [needed, setNeeded] = useState<string[]>(["UI/UX Design"]);
   const [slots, setSlots] = useState<string[]>(["Thu · Eve", "Sat · Aft"]);
+  const [tz, setTz] = useState("UTC");
+
+  useEffect(() => {
+    try {
+      setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+      const params = new URLSearchParams(window.location.search);
+      const qTeach = params.get("teach");
+      const qLearn = params.get("learn");
+      if (qTeach) setOffered([qTeach]);
+      if (qLearn) setNeeded([qLearn]);
+      if (!qTeach && !qLearn) {
+        const raw = localStorage.getItem("kinora-playground-skills");
+        if (raw) {
+          const parsed = JSON.parse(raw) as { teach?: string; learn?: string };
+          if (parsed.teach) setOffered([parsed.teach]);
+          if (parsed.learn) setNeeded([parsed.learn]);
+        }
+      }
+    } catch {}
+  }, []);
 
   const toggle = (list: string[], setter: (v: string[]) => void, value: string) => {
     setter(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
@@ -154,7 +174,8 @@ export default function OnboardingPage() {
                 When are you free to swap?
               </h1>
               <p className="text-sm text-slate-400">
-                SmartMatch prioritizes builders with overlapping time slots.
+                SmartMatch prioritizes builders with overlapping time slots (stored in UTC · detected{" "}
+                <span className="text-emerald-300 font-medium">{tz}</span>).
               </p>
               <div className="flex flex-wrap gap-2 pt-2">
                 {SLOTS.map((slot) => (
