@@ -23,13 +23,19 @@ import { createClient } from "@/lib/supabase/client";
 const FILTERS = ["All", "Mutual Swaps", "Hardware", "Design", "Engineering", "Growth"] as const;
 type FilterType = (typeof FILTERS)[number];
 
+const CITY_HUBS = ["All hubs", "Mumbai", "Delhi", "Kochi", "Pune", "Kolkata", "Hyderabad"] as const;
+const TIME_SLOTS = ["Tue · Evening", "Thu · Evening", "Sat · Afternoon", "Sun · Morning"] as const;
+
 export default function DiscoverPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterType>("All");
+  const [hub, setHub] = useState<string>("All hubs");
   const [selected, setSelected] = useState<MatchRecommendation | null>(null);
   const [swapType, setSwapType] = useState<ExchangeType>("DIRECT");
+  const [timeSlot, setTimeSlot] = useState<string>(TIME_SLOTS[0]);
+  const [cycleInvited, setCycleInvited] = useState(false);
   const [note, setNote] = useState("");
   const [credits, setCredits] = useState(30);
   const [formError, setFormError] = useState<string | null>(null);
@@ -51,11 +57,14 @@ export default function DiscoverPage() {
         m.candidate.skillsOffered.some((s) => s.skillName.toLowerCase().includes(q));
 
       if (!matchesQuery) return false;
+      if (hub !== "All hubs" && !m.candidate.location.toLowerCase().includes(hub.toLowerCase())) {
+        return false;
+      }
       if (filter === "All") return true;
       if (filter === "Mutual Swaps") return m.isMutualDirect;
       return m.candidate.skillsOffered.some((s) => s.category === filter);
     });
-  }, [matches, query, filter]);
+  }, [matches, query, filter, hub]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,16 +107,30 @@ export default function DiscoverPage() {
       title="People who complement what you build."
       subtitle="Scored live by @kinora/matching using complementary skills (35%), goals (25%), availability (20%), experience (10%), and trust (10%)."
     >
-      {/* Search + filter pills */}
+      {/* Search + city hub + filter pills */}
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="relative w-full md:max-w-xs">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search skills or people..."
-            className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 outline-none transition-colors focus:border-violet-400/50"
-          />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center w-full md:w-auto">
+          <div className="relative w-full sm:w-60">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search skills or people..."
+              className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 outline-none transition-colors focus:border-violet-400/50"
+            />
+          </div>
+          <select
+            value={hub}
+            onChange={(e) => setHub(e.target.value)}
+            aria-label="Filter by city or campus hub"
+            className="rounded-full border border-white/10 bg-[#0B101D] px-4 py-2.5 text-xs font-medium text-slate-200 outline-none focus:border-violet-400/50 cursor-pointer"
+          >
+            {CITY_HUBS.map((h) => (
+              <option key={h} value={h}>
+                {h}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -163,16 +186,29 @@ export default function DiscoverPage() {
                 </p>
               </div>
             </div>
-            <div className="flex -space-x-2 shrink-0">
-              {circularMatches[0].nodes.map((node) => (
-                <div
-                  key={node.profile.id}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0B101D] bg-gradient-to-br ${node.profile.accentGradient} text-[11px] font-semibold text-white`}
-                  title={node.profile.fullName}
-                >
-                  {node.profile.initials}
-                </div>
-              ))}
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="flex -space-x-2">
+                {circularMatches[0].nodes.map((node) => (
+                  <div
+                    key={node.profile.id}
+                    className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0B101D] bg-gradient-to-br ${node.profile.accentGradient} text-[11px] font-semibold text-white`}
+                    title={node.profile.fullName}
+                  >
+                    {node.profile.initials}
+                  </div>
+                ))}
+              </div>
+              <button
+                disabled={cycleInvited}
+                onClick={() => setCycleInvited(true)}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  cycleInvited
+                    ? "border border-emerald-400/30 bg-emerald-500/12 text-emerald-300 cursor-default"
+                    : "bg-white text-[#05070D] hover:bg-violet-100"
+                }`}
+              >
+                {cycleInvited ? "✓ Loop invited" : "Invite 3-way loop"}
+              </button>
             </div>
           </div>
         </motion.div>
@@ -384,6 +420,26 @@ export default function DiscoverPage() {
                   />
                 </div>
               )}
+
+              <div className="mt-4">
+                <label className="text-xs text-slate-400">Preferred session slot</label>
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                  {TIME_SLOTS.map((slot) => (
+                    <button
+                      type="button"
+                      key={slot}
+                      onClick={() => setTimeSlot(slot)}
+                      className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                        timeSlot === slot
+                          ? "border-violet-400/45 bg-violet-500/20 text-white"
+                          : "border-white/10 bg-black/25 text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <div className="mt-4">
                 <label className="text-xs text-slate-400">What would you like to collaborate on?</label>

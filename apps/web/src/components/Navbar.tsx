@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { BRAND } from "@kinora/config";
-import { Compass, Layers, LogOut, MessageSquare, Repeat2, Sparkles, User, Wallet } from "lucide-react";
+import { Briefcase, Compass, Layers, LogOut, MessageSquare, Repeat2, Sparkles, User, Wallet } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { NotificationsBell } from "./NotificationsBell";
 
@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/exchanges", label: "Exchanges", icon: Repeat2 },
   { href: "/missions", label: "Missions", icon: Layers },
+  { href: "/opportunities", label: "Opps", icon: Briefcase },
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/profile", label: "Profile", icon: User },
