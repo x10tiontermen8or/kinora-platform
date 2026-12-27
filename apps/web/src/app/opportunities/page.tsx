@@ -158,11 +158,20 @@ export default function OpportunitiesPage() {
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-white/[0.06] pt-4">
-                <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                  <ShieldCheck className="h-3.5 w-3.5 text-violet-300" />
-                  Requires {op.minSwaps}+ verified swap{op.minSwaps > 1 ? "s" : ""}
-                </span>
+              <div className="mt-5 border-t border-white/[0.06] pt-4 space-y-3">
+                <div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                    <span className="inline-flex items-center gap-1">
+                      <ShieldCheck className="h-3.5 w-3.5 text-violet-300" />
+                      Eligibility: {Math.min(11, op.minSwaps)}/{op.minSwaps} verified swaps
+                    </span>
+                    <span className="text-emerald-300 font-medium">Unlocked</span>
+                  </div>
+                  <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-full w-full rounded-full bg-emerald-400" />
+                  </div>
+                </div>
+                <div className="flex justify-end">
 
                 <button
                   disabled={isApplied}
@@ -183,6 +192,7 @@ export default function OpportunitiesPage() {
                     </>
                   )}
                 </button>
+                </div>
               </div>
             </motion.div>
           );
