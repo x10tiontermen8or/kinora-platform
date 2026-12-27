@@ -8,6 +8,7 @@ import { Briefcase, Compass, LayoutDashboard, Layers, LogOut, MessageSquare, Rep
 import { useAuth } from "./AuthProvider";
 import { CommandPalette } from "./CommandPalette";
 import { NotificationsBell } from "./NotificationsBell";
+import { SoundToggle } from "./SoundToggle";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
 const NAV_ITEMS = [
@@ -74,6 +75,7 @@ export function Navbar() {
         {/* Right action */}
         <div className="flex items-center gap-1.5 shrink-0">
           <CommandPalette />
+          <SoundToggle />
           <ThemeSwitcher />
           <NotificationsBell />
           {user ? (

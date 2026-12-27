@@ -3,12 +3,13 @@
 import React, { useEffect, useState } from "react";
 import { Palette } from "lucide-react";
 
-type ThemeId = "obsidian" | "slate" | "amber";
+type ThemeId = "obsidian" | "slate" | "amber" | "paper";
 
 const THEMES: Array<{ id: ThemeId; label: string; dot: string }> = [
   { id: "obsidian", label: "Obsidian Violet", dot: "bg-violet-400" },
   { id: "slate", label: "Founder Slate", dot: "bg-emerald-400" },
   { id: "amber", label: "Midnight Amber", dot: "bg-amber-400" },
+  { id: "paper", label: "YC Paper (Light)", dot: "bg-orange-500" },
 ];
 
 export function ThemeSwitcher() {
