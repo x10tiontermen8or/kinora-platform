@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  Loader2,
   Mic,
   MicOff,
   Monitor,
@@ -17,8 +18,10 @@ import {
   VideoOff,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
+import { createClient } from "@/lib/supabase/client";
 
 interface AgendaItem {
   id: string;
@@ -33,9 +36,13 @@ const DEFAULT_AGENDA: AgendaItem[] = [
   { id: "a4", label: "Both confirm attendance & log proof", done: false },
 ];
 
+const isUuid = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
+
 export default function ExchangeSessionRoomPage() {
   const params = useParams<{ id: string }>();
   const exchangeId = params?.id ?? "session";
+  const supabase = useMemo(() => createClient(), []);
+  const { user } = useAuth();
   const { toast } = useToast();
 
   const [micOn, setMicOn] = useState(true);
@@ -46,6 +53,55 @@ export default function ExchangeSessionRoomPage() {
   const [notes, setNotes] = useState("");
   const [agenda, setAgenda] = useState<AgendaItem[]>(DEFAULT_AGENDA);
   const [ended, setEnded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const canPersist = Boolean(supabase && user && isUuid(exchangeId));
+
+  useEffect(() => {
+    if (!canPersist || !supabase) return;
+    supabase
+      .from("session_rooms")
+      .select("agenda, shared_notes, duration_minutes, ended_at")
+      .eq("exchange_id", exchangeId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data) return;
+        if (typeof data.shared_notes === "string") setNotes(data.shared_notes);
+        if (Array.isArray(data.agenda) && data.agenda.length > 0) {
+          setAgenda(data.agenda as AgendaItem[]);
+        }
+        if (data.ended_at) {
+          setEnded(true);
+          setRunning(false);
+        }
+      });
+  }, [canPersist, supabase, exchangeId]);
+
+  const persistRoom = useCallback(
+    async (opts?: { end?: boolean; nextAgenda?: AgendaItem[] }) => {
+      if (!canPersist || !supabase) return false;
+      setSaving(true);
+      const durationMinutes = Math.max(0, Math.round(seconds / 60));
+      const payload: Record<string, unknown> = {
+        exchange_id: exchangeId,
+        agenda: opts?.nextAgenda ?? agenda,
+        shared_notes: notes,
+        duration_minutes: durationMinutes,
+        updated_at: new Date().toISOString(),
+      };
+      if (opts?.end) payload.ended_at = new Date().toISOString();
+
+      const { error } = await supabase
+        .from("session_rooms")
+        .upsert(payload, { onConflict: "exchange_id" });
+      setSaving(false);
+      if (error) {
+        toast(`Could not sync room: ${error.message}`, "error");
+        return false;
+      }
+      return true;
+    },
+    [canPersist, supabase, exchangeId, agenda, notes, seconds, toast],
+  );
 
   useEffect(() => {
     if (!running || ended) return;
@@ -57,13 +113,20 @@ export default function ExchangeSessionRoomPage() {
   const ss = String(seconds % 60).padStart(2, "0");
 
   const toggleAgenda = (id: string) => {
-    setAgenda((prev) => prev.map((item) => (item.id === id ? { ...item, done: !item.done } : item)));
+    const next = agenda.map((item) => (item.id === id ? { ...item, done: !item.done } : item));
+    setAgenda(next);
+    if (canPersist) void persistRoom({ nextAgenda: next });
   };
 
-  const endSession = () => {
+  const endSession = async () => {
     setRunning(false);
     setEnded(true);
-    toast(`Session logged (${mm}:${ss}). Attendance proof saved!`, "success");
+    if (canPersist) {
+      const ok = await persistRoom({ end: true });
+      if (ok) toast(`Session logged to Supabase (${mm}:${ss}). Attendance proof saved!`, "success");
+    } else {
+      toast(`Session logged (${mm}:${ss}). Sign in with a live exchange to persist proof.`, "success");
+    }
   };
 
   return (
@@ -229,9 +292,18 @@ export default function ExchangeSessionRoomPage() {
               </h2>
               <Button
                 variant="secondary"
-                onClick={() => toast("Notes saved to session draft!", "success")}
+                disabled={saving}
+                onClick={async () => {
+                  if (canPersist) {
+                    const ok = await persistRoom();
+                    if (ok) toast("Notes synced to Supabase!", "success");
+                  } else {
+                    toast("Notes saved locally for this preview session.", "info");
+                  }
+                }}
               >
-                Save notes
+                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {canPersist ? "Save to Supabase" : "Save notes"}
               </Button>
             </div>
             <textarea

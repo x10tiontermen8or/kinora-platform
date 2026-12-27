@@ -3,12 +3,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { Mission, MissionTask, TaskStatus } from "@kinora/types";
-import { ArrowRight, Calendar, Coins, Database, Loader2, Plus, Search, X } from "lucide-react";
+import { ArrowRight, Calendar, CheckCircle2, Coins, Database, Loader2, Plus, Search, Sparkles, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { SplitAgreementCard } from "@/components/SplitAgreementCard";
+import { useToast } from "@/components/ToastProvider";
 import { INITIAL_MISSIONS } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
 
@@ -31,6 +32,7 @@ const isUuid = (val: string) => /^[0-9a-f-]{36}$/i.test(val);
 export default function MissionsPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, profile, openAuth } = useAuth();
+  const { toast } = useToast();
   const [missions, setMissions] = useState<Mission[]>(INITIAL_MISSIONS);
   const [activeId, setActiveId] = useState(INITIAL_MISSIONS[0].id);
   const [liveCount, setLiveCount] = useState(0);
@@ -43,7 +45,57 @@ export default function MissionsPage() {
   const [proofTask, setProofTask] = useState<MissionTask | null>(null);
   const [proofUrl, setProofUrl] = useState("");
   const [proofKind, setProofKind] = useState<"PR" | "URL" | "FIGMA" | "VIDEO" | "FILE">("URL");
+  const [verifyingProof, setVerifyingProof] = useState(false);
+  const [verifiedInfo, setVerifiedInfo] = useState<{
+    verified: boolean;
+    provider: string;
+    summary: string;
+    title?: string;
+    status?: string;
+  } | null>(null);
   const [missionQuery, setMissionQuery] = useState("");
+
+  const runAutoVerify = async () => {
+    const trimmed = proofUrl.trim();
+    if (!trimmed) {
+      toast("Paste a GitHub PR, repo, or Figma link first.", "info");
+      return;
+    }
+    setVerifyingProof(true);
+    setVerifiedInfo(null);
+    try {
+      const res = await fetch("/api/v1/proof/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed }),
+      });
+      const data = await res.json();
+      setVerifiedInfo(data);
+      if (data.provider === "GITHUB_PR") setProofKind("PR");
+      else if (data.provider === "FIGMA") setProofKind("FIGMA");
+
+      if (data.verified) {
+        toast(data.summary ?? "Proof verified!", "success");
+        if (supabase && user) {
+          await supabase.from("proof_verifications").insert({
+            user_id: user.id,
+            mission_task_id: proofTask && isUuid(proofTask.id) ? proofTask.id : null,
+            provider: data.provider,
+            artifact_url: trimmed,
+            verified_title: data.title ?? null,
+            verified_status: data.status ?? "VERIFIED",
+            metadata: data,
+          });
+        }
+      } else {
+        toast(data.summary ?? data.error ?? "Saved as unverified link.", "info");
+      }
+    } catch {
+      toast("Could not reach verification API.", "error");
+    } finally {
+      setVerifyingProof(false);
+    }
+  };
 
   const loadLiveMissions = useCallback(async () => {
     if (!supabase) return;
@@ -531,17 +583,53 @@ export default function MissionsPage() {
                   </button>
                 ))}
               </div>
-              <input
-                value={proofUrl}
-                onChange={(e) => setProofUrl(e.target.value)}
-                placeholder="https://github.com/... or Figma / demo link (optional)"
-                className="mt-3 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none"
-                style={{
-                  backgroundColor: "var(--bg-input)",
-                  borderColor: "var(--border-default)",
-                  color: "var(--text-primary)",
-                }}
-              />
+              <div className="mt-3 flex gap-2">
+                <input
+                  value={proofUrl}
+                  onChange={(e) => {
+                    setProofUrl(e.target.value);
+                    setVerifiedInfo(null);
+                  }}
+                  placeholder="https://github.com/... or Figma / demo link"
+                  className="flex-1 min-w-0 rounded-xl border px-3.5 py-2.5 text-sm outline-none"
+                  style={{
+                    backgroundColor: "var(--bg-input)",
+                    borderColor: "var(--border-default)",
+                    color: "var(--text-primary)",
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={runAutoVerify}
+                  disabled={verifyingProof}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold cursor-pointer disabled:opacity-60 hover:bg-[var(--bg-hover)]"
+                  style={{
+                    borderColor: "var(--accent)",
+                    color: "var(--accent-text)",
+                    backgroundColor: "var(--bg-surface-elevated)",
+                  }}
+                >
+                  {verifyingProof ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  Verify
+                </button>
+              </div>
+              {verifiedInfo && (
+                <div
+                  className="mt-2.5 flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px]"
+                  style={{
+                    borderColor: verifiedInfo.verified ? "rgba(16, 185, 129, 0.35)" : "var(--border-subtle)",
+                    backgroundColor: verifiedInfo.verified ? "rgba(16, 185, 129, 0.08)" : "var(--bg-surface-elevated)",
+                    color: verifiedInfo.verified ? "#10b981" : "var(--text-secondary)",
+                  }}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                  <span>{verifiedInfo.summary}</span>
+                </div>
+              )}
               <div className="mt-3">
                 <FileUploader
                   bucket="deliverables"
