@@ -125,28 +125,14 @@ export function ScoreRing({
   );
 }
 
-/** Breathing minimalist ambient aurora behind the canvas. */
+/** Fast, GPU-light static ambient backdrop (zero continuous JS animation overhead). */
 export function AmbientBackdrop() {
   return (
     <div className="pointer-events-none fixed inset-0 overflow-hidden -z-10">
       <div className="bg-grid-subtle absolute inset-0" />
-      <motion.div
-        animate={{
-          x: [0, 30, -15, 0],
-          y: [0, -25, 20, 0],
-          scale: [1, 1.08, 0.96, 1],
-        }}
-        transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute -top-48 left-[12%] h-[520px] w-[520px] rounded-full bg-violet-600/16 blur-[130px]"
-      />
-      <motion.div
-        animate={{
-          x: [0, -28, 18, 0],
-          y: [0, 22, -18, 0],
-          scale: [1, 0.94, 1.06, 1],
-        }}
-        transition={{ duration: 26, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute top-[10%] right-[8%] h-[460px] w-[460px] rounded-full bg-sky-500/12 blur-[130px]"
+      <div
+        className="absolute -top-40 left-[10%] h-[420px] w-[420px] rounded-full blur-[110px]"
+        style={{ background: "var(--accent-glow)" }}
       />
     </div>
   );

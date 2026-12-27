@@ -113,19 +113,32 @@ export default function DiscoverPage() {
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center w-full md:w-auto">
           <div className="relative w-full sm:w-60">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+              style={{ color: "var(--text-muted)" }}
+            />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search skills or people..."
-              className="w-full rounded-full border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 outline-none transition-colors focus:border-violet-400/50"
+              className="w-full rounded-full border py-2.5 pl-10 pr-4 text-sm outline-none transition-colors"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-default)",
+                color: "var(--text-primary)",
+              }}
             />
           </div>
           <select
             value={hub}
             onChange={(e) => setHub(e.target.value)}
             aria-label="Filter by city or campus hub"
-            className="rounded-full border border-white/10 bg-[#0B101D] px-4 py-2.5 text-xs font-medium text-slate-200 outline-none focus:border-violet-400/50 cursor-pointer"
+            className="rounded-full border px-4 py-2.5 text-xs font-medium outline-none cursor-pointer"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-default)",
+              color: "var(--text-primary)",
+            }}
           >
             {CITY_HUBS.map((h) => (
               <option key={h} value={h}>
@@ -133,14 +146,22 @@ export default function DiscoverPage() {
               </option>
             ))}
           </select>
-          <div className="inline-flex rounded-full border border-white/10 bg-black/30 p-0.5">
+          <div
+            className="inline-flex rounded-full border p-0.5"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-subtle)",
+            }}
+          >
             {(["grid", "graph"] as const).map((m) => (
               <button
                 key={m}
                 onClick={() => setViewMode(m)}
-                className={`rounded-full px-3 py-1.5 text-[11px] font-medium capitalize cursor-pointer transition-colors ${
-                  viewMode === m ? "bg-white/15 text-white" : "text-slate-400 hover:text-white"
-                }`}
+                className="rounded-full px-3 py-1.5 text-[11px] font-medium capitalize cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: viewMode === m ? "var(--bg-surface-elevated)" : "transparent",
+                  color: viewMode === m ? "var(--text-primary)" : "var(--text-secondary)",
+                }}
               >
                 {m === "graph" ? "Constellation" : "Grid"}
               </button>
@@ -155,15 +176,17 @@ export default function DiscoverPage() {
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`relative rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  active ? "text-white" : "text-slate-400 hover:text-slate-200"
-                }`}
+                className="relative rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                style={{
+                  color: active ? "#FFFFFF" : "var(--text-secondary)",
+                }}
               >
                 {active && (
                   <motion.span
                     layoutId="discover-filter-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full border border-violet-400/35 bg-violet-500/20"
+                    className="absolute inset-0 rounded-full"
+                    style={{ backgroundColor: "var(--accent)" }}
                   />
                 )}
                 <span className="relative z-10">{f}</span>
