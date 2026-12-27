@@ -6,7 +6,9 @@ import type { Mission, MissionTask, TaskStatus } from "@kinora/types";
 import { ArrowRight, Calendar, Coins, Database, Loader2, Plus, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
+import { SplitAgreementCard } from "@/components/SplitAgreementCard";
 import { INITIAL_MISSIONS } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
 
@@ -437,6 +439,15 @@ export default function MissionsPage() {
         })}
       </div>
 
+      {/* Contribution Split Agreement */}
+      <div className="mt-8">
+        <SplitAgreementCard
+          key={activeMission.id}
+          members={activeMission.members}
+          creditPool={activeMission.creditPool}
+        />
+      </div>
+
       {/* Deliverable proof prompt before marking Done */}
       <AnimatePresence>
         {proofTask && (
@@ -491,6 +502,15 @@ export default function MissionsPage() {
                   color: "var(--text-primary)",
                 }}
               />
+              <div className="mt-3">
+                <FileUploader
+                  bucket="deliverables"
+                  label="Or upload artifact (PDF / Image / MP4)"
+                  accept="image/png,image/jpeg,image/webp,application/pdf,video/mp4"
+                  maxSizeMb={20}
+                  onUploaded={(url) => setProofUrl(url)}
+                />
+              </div>
               <div className="mt-5 flex justify-end gap-2">
                 <button
                   type="button"
