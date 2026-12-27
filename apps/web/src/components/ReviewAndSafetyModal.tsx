@@ -17,6 +17,13 @@ const AXES = [
 
 type AxisKey = (typeof AXES)[number]["key"];
 
+const VERIFICATION_TAGS = [
+  "Delivered on time",
+  "Clear communicator",
+  "Strong craft",
+  "Great collaborator",
+] as const;
+
 export function ReviewAndSafetyModal({
   open,
   mode,
@@ -42,6 +49,7 @@ export function ReviewAndSafetyModal({
     collaboration: 5,
   });
   const [comment, setComment] = useState("");
+  const [verificationTag, setVerificationTag] = useState<string>(VERIFICATION_TAGS[0]);
   const [reason, setReason] = useState("Spam or misleading skill claims");
   const [submitting, setSubmitting] = useState(false);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
@@ -61,6 +69,7 @@ export function ReviewAndSafetyModal({
             reviewer_id: user.id,
             reviewee_id: targetUserId,
             ...scores,
+            verification_tag: verificationTag,
             comment: comment.trim(),
           });
           if (error) throw error;
@@ -132,7 +141,7 @@ export function ReviewAndSafetyModal({
                   </h3>
                   <p className="text-[11px] text-slate-400">
                     {mode === "review"
-                      ? "Tied to verified completed exchanges."
+                      ? "Double-blind: reveals after both submit or 7 days."
                       : "Protected safety & moderation workflow."}
                   </p>
                 </div>
@@ -185,6 +194,25 @@ export function ReviewAndSafetyModal({
                         </div>
                       </div>
                     ))}
+                    <div className="pt-2">
+                      <p className="text-[11px] text-slate-400 mb-1.5">Verification tag</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {VERIFICATION_TAGS.map((tag) => (
+                          <button
+                            type="button"
+                            key={tag}
+                            onClick={() => setVerificationTag(tag)}
+                            className={`rounded-full px-2.5 py-1 text-[10px] font-medium cursor-pointer transition-colors ${
+                              verificationTag === tag
+                                ? "bg-violet-500 text-white"
+                                : "border border-white/10 text-slate-300 hover:border-white/25"
+                            }`}
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="mt-5">

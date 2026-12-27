@@ -345,6 +345,29 @@ export default function MessagesPage() {
             </span>
           </div>
 
+          {/* Pinned context bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.02] px-5 py-2 text-[11px] text-slate-400">
+            <span>
+              <strong className="text-slate-200">{activeThread.kind}</strong> · Thu 7:30 PM ·{" "}
+              <span className="text-emerald-300">Escrow protected</span>
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDraft("Could we shift our session to Sat 4:00 PM?")}
+                className="rounded-full border border-white/10 px-2.5 py-0.5 text-[10px] text-slate-300 hover:border-white/25 cursor-pointer"
+              >
+                Propose new slot
+              </button>
+              <a
+                href="/exchanges"
+                className="rounded-full border border-violet-400/30 bg-violet-500/15 px-2.5 py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/25"
+              >
+                Mark complete
+              </a>
+            </div>
+          </div>
+
           <div className="flex-1 space-y-3 overflow-y-auto p-5 max-h-[380px]">
             <AnimatePresence initial={false}>
               {threadMessages.map((msg) => {
