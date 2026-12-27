@@ -1,0 +1,88 @@
+openapi: 3.1.0
+info:
+  title: KINORA Platform API
+  version: 1.0.0
+  description: >
+    REST API contract for the KINORA ecosystem (working codename).
+    Covers identity, SkillGraph, SmartMatch, exchanges, missions,
+    credits ledger, messaging, reviews, and safety reports.
+servers:
+  - url: https://api.kinora.app/api/v1
+    description: Planned production API
+paths:
+  /profile:
+    get:
+      summary: Get current authenticated user profile
+      responses:
+        "200":
+          description: Profile returned
+    patch:
+      summary: Update current user profile
+      responses:
+        "200":
+          description: Profile updated
+  /skills:
+    get:
+      summary: List master skill directory
+      responses:
+        "200":
+          description: List of skills
+  /matches:
+    get:
+      summary: Rank complementary SmartMatch candidates
+      parameters:
+        - name: hub
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Ranked matches and 3-way circular loops
+  /exchanges/requests:
+    post:
+      summary: Propose a direct or credit skill exchange
+      responses:
+        "201":
+          description: Exchange request created
+  /exchanges/{id}/complete:
+    post:
+      summary: Confirm participant completion (atomic credit settlement when all confirm)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: PARTIAL or COMPLETED
+  /missions:
+    get:
+      summary: Browse public missions
+      responses:
+        "200":
+          description: Mission list
+    post:
+      summary: Create a new mission (auto-adds creator)
+      responses:
+        "201":
+          description: Mission created
+  /wallet:
+    get:
+      summary: Read cached balance derived from immutable ledger
+      responses:
+        "200":
+          description: Wallet summary
+  /wallet/transactions:
+    get:
+      summary: List immutable paired credit transactions
+      responses:
+        "200":
+          description: Ledger entries
+  /reviews:
+    post:
+      summary: Submit a 5-axis review after a verified completed exchange
+      responses:
+        "201":
+          description: Review recorded
