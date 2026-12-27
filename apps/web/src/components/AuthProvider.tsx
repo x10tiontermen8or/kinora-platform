@@ -199,6 +199,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
           >
             <motion.form
+              role="dialog"
+              aria-modal="true"
+              aria-label={mode === "signup" ? `Join ${BRAND.name}` : "Sign in"}
               onSubmit={handleSubmit}
               onClick={(e) => e.stopPropagation()}
               initial={{ opacity: 0, y: 20, scale: 0.96 }}

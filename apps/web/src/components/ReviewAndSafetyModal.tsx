@@ -104,6 +104,9 @@ export function ReviewAndSafetyModal({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
         >
           <motion.form
+            role="dialog"
+            aria-modal="true"
+            aria-label={mode === "review" ? `Review ${targetName}` : `Report ${targetName}`}
             onSubmit={submit}
             onClick={(e) => e.stopPropagation()}
             initial={{ opacity: 0, y: 18, scale: 0.96 }}

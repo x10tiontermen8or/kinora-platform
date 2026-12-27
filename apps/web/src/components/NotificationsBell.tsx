@@ -142,7 +142,7 @@ export function NotificationsBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.96 }}
             transition={{ duration: 0.22, ease: EASE_LUXURY }}
-            className="glass-panel absolute right-0 mt-3 w-80 overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.65)] z-50"
+            className="glass-panel fixed left-4 right-4 top-20 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-80 overflow-hidden rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.65)] z-[60]"
           >
             <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
               <div className="flex items-center gap-2">
