@@ -7,6 +7,7 @@ import { Award, CheckCircle2, Database, ExternalLink, Loader2, MapPin, Plus, Spa
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
+import { SkillRoadmap } from "@/components/SkillRoadmap";
 import { TrustBadges } from "@/components/TrustBadges";
 import { CURRENT_USER, PROOF_RECORDS } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
@@ -169,6 +170,10 @@ export default function ProfilePage() {
         </div>
       }
     >
+      <div className="mb-6">
+        <SkillRoadmap completedCount={rep.completedCount} />
+      </div>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left column: bio + skill graph */}
         <div className="lg:col-span-7 space-y-6">
