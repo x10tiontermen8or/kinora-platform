@@ -17,6 +17,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { EASE_LUXURY, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
+import { SkillGraphCanvas } from "@/components/SkillGraphCanvas";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
 
@@ -32,6 +33,7 @@ export default function DiscoverPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterType>("All");
   const [hub, setHub] = useState<string>("All hubs");
+  const [viewMode, setViewMode] = useState<"grid" | "graph">("grid");
   const [selected, setSelected] = useState<MatchRecommendation | null>(null);
   const [swapType, setSwapType] = useState<ExchangeType>("DIRECT");
   const [timeSlot, setTimeSlot] = useState<string>(TIME_SLOTS[0]);
@@ -131,6 +133,19 @@ export default function DiscoverPage() {
               </option>
             ))}
           </select>
+          <div className="inline-flex rounded-full border border-white/10 bg-black/30 p-0.5">
+            {(["grid", "graph"] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setViewMode(m)}
+                className={`rounded-full px-3 py-1.5 text-[11px] font-medium capitalize cursor-pointer transition-colors ${
+                  viewMode === m ? "bg-white/15 text-white" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {m === "graph" ? "Constellation" : "Grid"}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -214,7 +229,17 @@ export default function DiscoverPage() {
         </motion.div>
       )}
 
-      {/* Candidate Grid */}
+      {/* Candidate Grid or Constellation */}
+      {viewMode === "graph" ? (
+        <SkillGraphCanvas
+          matches={filtered}
+          onSelect={(match) => {
+            setSelected(match);
+            setSwapType(match.isMutualDirect ? "DIRECT" : "CREDIT");
+            setFormError(null);
+          }}
+        />
+      ) : (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence mode="popLayout">
           {filtered.map((match) => {
@@ -329,6 +354,7 @@ export default function DiscoverPage() {
           })}
         </AnimatePresence>
       </div>
+      )}
 
       {/* Propose Exchange Drawer */}
       <AnimatePresence>
