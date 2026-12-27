@@ -6,6 +6,7 @@ import type { Exchange } from "@kinora/types";
 import { CheckCircle2, Clock, Coins, Database, Flag, RefreshCw, Repeat2, Star } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { DisputeModal } from "@/components/DisputeModal";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { ReviewAndSafetyModal } from "@/components/ReviewAndSafetyModal";
 import { INITIAL_EXCHANGES } from "@/lib/mock-data";
@@ -47,6 +48,7 @@ export default function ExchangesPage() {
     targetUserId: string;
     exchangeId: string;
   } | null>(null);
+  const [disputeTarget, setDisputeTarget] = useState<{ id: string; title: string } | null>(null);
 
   const loadLive = useCallback(async () => {
     if (!supabase || !user) {
@@ -314,12 +316,20 @@ export default function ExchangesPage() {
                   </div>
 
                   {myParticipant && !myParticipant.completionConfirmed && ex.status !== "COMPLETED" ? (
-                    <button
-                      onClick={() => confirmMyPart(ex.id)}
-                      className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer shrink-0"
-                    >
-                      {ex.status === "PENDING" ? "Accept & join cycle" : "Confirm my completion"}
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => setDisputeTarget({ id: ex.id, title: ex.title })}
+                        className="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] font-medium text-rose-500 hover:bg-rose-500/20 cursor-pointer"
+                      >
+                        Dispute
+                      </button>
+                      <button
+                        onClick={() => confirmMyPart(ex.id)}
+                        className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer shrink-0"
+                      >
+                        {ex.status === "PENDING" ? "Accept & join cycle" : "Confirm my completion"}
+                      </button>
+                    </div>
                   ) : ex.status !== "COMPLETED" ? (
                     <span className="text-xs text-slate-500 shrink-0">
                       Waiting for other participant(s)
@@ -378,6 +388,14 @@ export default function ExchangesPage() {
         targetUserId={safetyModal?.targetUserId ?? ""}
         exchangeId={safetyModal?.exchangeId}
         onClose={() => setSafetyModal(null)}
+      />
+
+      <DisputeModal
+        open={Boolean(disputeTarget)}
+        exchangeId={disputeTarget?.id ?? ""}
+        exchangeTitle={disputeTarget?.title ?? ""}
+        onClose={() => setDisputeTarget(null)}
+        onDisputed={() => loadLive()}
       />
     </AppShell>
   );
