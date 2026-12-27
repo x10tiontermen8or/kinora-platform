@@ -38,6 +38,9 @@ export default function MissionsPage() {
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [creating, setCreating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [proofTask, setProofTask] = useState<MissionTask | null>(null);
+  const [proofUrl, setProofUrl] = useState("");
+  const [proofKind, setProofKind] = useState<"PR" | "URL" | "FIGMA" | "VIDEO" | "FILE">("URL");
 
   const loadLiveMissions = useCallback(async () => {
     if (!supabase) return;
@@ -109,6 +112,11 @@ export default function MissionsPage() {
 
   const cycleTask = async (task: MissionTask) => {
     const nextStatus = NEXT_STATUS[task.status];
+    if (nextStatus === "DONE") {
+      setProofTask(task);
+      setProofUrl(task.deliverableUrl ?? "");
+      return;
+    }
     setMissions((prev) =>
       prev.map((m) =>
         m.id !== activeMission.id
@@ -122,6 +130,32 @@ export default function MissionsPage() {
     if (isUuid(task.id) && supabase && user) {
       await supabase.from("mission_tasks").update({ status: nextStatus }).eq("id", task.id);
     }
+  };
+
+  const confirmProofDone = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!proofTask) return;
+    const url = proofUrl.trim() || undefined;
+    setMissions((prev) =>
+      prev.map((m) =>
+        m.id !== activeMission.id
+          ? m
+          : {
+              ...m,
+              tasks: m.tasks.map((t) =>
+                t.id === proofTask.id ? { ...t, status: "DONE", deliverableUrl: url } : t,
+              ),
+            },
+      ),
+    );
+    if (isUuid(proofTask.id) && supabase && user) {
+      await supabase
+        .from("mission_tasks")
+        .update({ status: "DONE", proof_artifact_url: url ?? null, proof_kind: url ? proofKind : null })
+        .eq("id", proofTask.id);
+    }
+    setProofTask(null);
+    setProofUrl("");
   };
 
   const addQuickTask = async (e: React.FormEvent) => {
@@ -402,6 +436,82 @@ export default function MissionsPage() {
           );
         })}
       </div>
+
+      {/* Deliverable proof prompt before marking Done */}
+      <AnimatePresence>
+        {proofTask && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setProofTask(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          >
+            <motion.form
+              role="dialog"
+              aria-modal="true"
+              onSubmit={confirmProofDone}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, y: 16, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.97 }}
+              className="surface-card w-full max-w-md rounded-3xl p-6"
+            >
+              <h3 className="text-base font-semibold" style={{ color: "var(--text-primary)" }}>
+                Attach proof of work
+              </h3>
+              <p className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
+                Marking <strong>{proofTask.title}</strong> as Done adds it to your proof portfolio.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {(["URL", "PR", "FIGMA", "VIDEO", "FILE"] as const).map((k) => (
+                  <button
+                    type="button"
+                    key={k}
+                    onClick={() => setProofKind(k)}
+                    className="rounded-full px-3 py-1 text-[10px] font-semibold cursor-pointer border"
+                    style={{
+                      backgroundColor: proofKind === k ? "var(--accent)" : "var(--bg-surface-elevated)",
+                      color: proofKind === k ? "#FFFFFF" : "var(--text-secondary)",
+                      borderColor: proofKind === k ? "var(--accent)" : "var(--border-subtle)",
+                    }}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+              <input
+                value={proofUrl}
+                onChange={(e) => setProofUrl(e.target.value)}
+                placeholder="https://github.com/... or Figma / demo link (optional)"
+                className="mt-3 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none"
+                style={{
+                  backgroundColor: "var(--bg-input)",
+                  borderColor: "var(--border-default)",
+                  color: "var(--text-primary)",
+                }}
+              />
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setProofTask(null)}
+                  className="rounded-full border px-4 py-2 text-xs font-medium cursor-pointer"
+                  style={{ borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-full px-5 py-2 text-xs font-semibold cursor-pointer"
+                  style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+                >
+                  Mark Done
+                </button>
+              </div>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Create Mission Modal */}
       <AnimatePresence>
