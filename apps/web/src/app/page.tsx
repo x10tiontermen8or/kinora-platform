@@ -18,8 +18,11 @@ import {
 } from "lucide-react";
 import { AmbientBackdrop, EASE_LUXURY, FadeIn, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { Navbar } from "@/components/Navbar";
+import { BentoShowcase } from "@/components/BentoShowcase";
 import { LiveActivityTicker } from "@/components/LiveActivityTicker";
+import { ManifestoSection } from "@/components/ManifestoSection";
 import { OrbitalVisualizer } from "@/components/OrbitalVisualizer";
+import { ScrollProgress } from "@/components/ScrollProgress";
 import { SwapPlayground } from "@/components/SwapPlayground";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 
@@ -33,6 +36,7 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden">
+      <ScrollProgress />
       <AmbientBackdrop />
       <Navbar />
 
@@ -149,6 +153,10 @@ export default function LandingPage() {
           <SwapPlayground />
         </FadeIn>
       </section>
+
+      <BentoShowcase />
+
+      <ManifestoSection />
 
       {/* THREE PILLARS */}
       <section className="mx-auto max-w-6xl px-4 py-20">
