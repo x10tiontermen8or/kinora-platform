@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Briefcase, CheckCircle2, Lock, MapPin, ShieldCheck, X } from "lucide-react";
+import { ArrowUpRight, Briefcase, CheckCircle2, FileText, Lock, MapPin, ShieldCheck, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { EASE_LUXURY } from "@/components/MotionPrimitives";
+import { useToast } from "@/components/ToastProvider";
 
 interface Opportunity {
   id: string;
@@ -12,6 +13,7 @@ interface Opportunity {
   org: string;
   kind: "FREELANCE" | "COBUILD" | "MENTORSHIP";
   budget: string;
+  budgetInr: number;
   location: string;
   minSwaps: number;
   skills: string[];
@@ -25,6 +27,7 @@ const OPPORTUNITIES: Opportunity[] = [
     org: "Kinetix Labs · Seed Startup",
     kind: "FREELANCE",
     budget: "₹18,000 fixed",
+    budgetInr: 18000,
     location: "Remote · India",
     minSwaps: 3,
     skills: ["Arduino & IoT", "3D CAD & Printing"],
@@ -36,6 +39,7 @@ const OPPORTUNITIES: Opportunity[] = [
     org: "Founders Cohort · Bengaluru",
     kind: "COBUILD",
     budget: "Paid + equity option",
+    budgetInr: 25000,
     location: "Hybrid · Bengaluru",
     minSwaps: 5,
     skills: ["UI/UX Design", "Motion Design", "Frontend Dev"],
@@ -47,6 +51,7 @@ const OPPORTUNITIES: Opportunity[] = [
     org: "Maker Guild · Mumbai",
     kind: "MENTORSHIP",
     budget: "₹6,500 / session",
+    budgetInr: 6500,
     location: "Remote",
     minSwaps: 2,
     skills: ["Backend APIs", "Product Strategy"],
@@ -58,6 +63,7 @@ const OPPORTUNITIES: Opportunity[] = [
     org: "Orbit Tools",
     kind: "FREELANCE",
     budget: "₹12,000 fixed",
+    budgetInr: 12000,
     location: "Remote · India",
     minSwaps: 1,
     skills: ["Video Editing", "Copywriting", "Growth Marketing"],
@@ -69,10 +75,40 @@ const FILTERS = ["ALL", "FREELANCE", "COBUILD", "MENTORSHIP"] as const;
 type Filter = (typeof FILTERS)[number];
 
 export default function OpportunitiesPage() {
+  const { toast } = useToast();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [applied, setApplied] = useState<string[]>([]);
   const [pitch, setPitch] = useState("");
+  const [invoicePreview, setInvoicePreview] = useState<{
+    title: string;
+    invoiceNumber: string;
+    milestoneAmountInr: number;
+    platformFeeInr: number;
+    gstInr: number;
+    totalPayableInr: number;
+    note: string;
+  } | null>(null);
+
+  const previewEscrowInvoice = async (op: Opportunity) => {
+    try {
+      const res = await fetch("/api/v1/payments/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: op.id, amountInr: op.budgetInr, title: op.title }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed to generate preview");
+      setInvoicePreview({
+        title: op.title,
+        invoiceNumber: data.invoiceNumber,
+        ...data.breakdown,
+        note: data.note,
+      });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Could not calculate escrow breakdown", "error");
+    }
+  };
 
   const visible = OPPORTUNITIES.filter((o) => filter === "ALL" || o.kind === filter);
 
@@ -171,27 +207,38 @@ export default function OpportunitiesPage() {
                     <div className="h-full w-full rounded-full bg-emerald-400" />
                   </div>
                 </div>
-                <div className="flex justify-end">
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => previewEscrowInvoice(op)}
+                    className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
+                    style={{
+                      borderColor: "var(--border-default)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    <FileText className="h-3.5 w-3.5" /> GST Preview
+                  </button>
 
-                <button
-                  disabled={isApplied}
-                  onClick={() => setSelected(op)}
-                  className={`inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-                    isApplied
-                      ? "border border-emerald-400/30 bg-emerald-500/12 text-emerald-300 cursor-default"
-                      : "bg-white text-[#05070D] hover:bg-violet-100"
-                  }`}
-                >
-                  {isApplied ? (
-                    <>
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Applied
-                    </>
-                  ) : (
-                    <>
-                      Apply <ArrowUpRight className="h-3.5 w-3.5" />
-                    </>
-                  )}
-                </button>
+                  <button
+                    disabled={isApplied}
+                    onClick={() => setSelected(op)}
+                    className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:cursor-default"
+                    style={{
+                      backgroundColor: isApplied ? "rgba(16, 185, 129, 0.12)" : "var(--btn-primary-bg)",
+                      color: isApplied ? "#10b981" : "var(--btn-primary-text)",
+                    }}
+                  >
+                    {isApplied ? (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Applied
+                      </>
+                    ) : (
+                      <>
+                        Apply <ArrowUpRight className="h-3.5 w-3.5" />
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
             </motion.div>
@@ -251,6 +298,89 @@ export default function OpportunitiesPage() {
                 Send application
               </button>
             </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* GST / Escrow Invoice Preview Modal */}
+      <AnimatePresence>
+        {invoicePreview && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setInvoicePreview(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, y: 16, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.97 }}
+              className="surface-card w-full max-w-md rounded-2xl p-6"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--accent-text)" }}>
+                    Escrow &amp; GST Breakdown
+                  </p>
+                  <h3 className="mt-1 text-base font-semibold" style={{ color: "var(--text-primary)" }}>
+                    {invoicePreview.title}
+                  </h3>
+                  <p className="text-[11px] font-mono" style={{ color: "var(--text-muted)" }}>
+                    {invoicePreview.invoiceNumber}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInvoicePreview(null)}
+                  className="p-1.5 rounded-lg cursor-pointer"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div
+                className="mt-4 space-y-2 rounded-xl border p-4 text-xs"
+                style={{
+                  borderColor: "var(--border-subtle)",
+                  backgroundColor: "var(--bg-surface-elevated)",
+                }}
+              >
+                <div className="flex justify-between">
+                  <span style={{ color: "var(--text-secondary)" }}>Milestone amount</span>
+                  <span className="tabular-nums font-medium" style={{ color: "var(--text-primary)" }}>
+                    ₹{invoicePreview.milestoneAmountInr.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span style={{ color: "var(--text-secondary)" }}>Platform escrow fee (5%)</span>
+                  <span className="tabular-nums" style={{ color: "var(--text-secondary)" }}>
+                    ₹{invoicePreview.platformFeeInr.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span style={{ color: "var(--text-secondary)" }}>GST on platform fee (18%)</span>
+                  <span className="tabular-nums" style={{ color: "var(--text-secondary)" }}>
+                    ₹{invoicePreview.gstInr.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div
+                  className="flex justify-between border-t pt-2 font-semibold"
+                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                >
+                  <span>Total payable (INR)</span>
+                  <span className="tabular-nums">
+                    ₹{invoicePreview.totalPayableInr.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              </div>
+              <p className="mt-3 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                {invoicePreview.note}
+              </p>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

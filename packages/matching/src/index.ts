@@ -159,3 +159,105 @@ export function findCircularMatches(me: Profile, pool: Profile[]): CircularMatch
 
   return cycles.slice(0, 3);
 }
+
+/**
+ * SmartMatch v2 helper: lightweight lexical/bigram cosine similarity (0..100)
+ * for matching bios, goals, and project notes until pgvector embeddings are enabled.
+ */
+export function semanticTextSimilarity(a: string, b: string): number {
+  const tokenize = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter((t) => t.length > 2);
+
+  const tokensA = tokenize(a);
+  const tokensB = tokenize(b);
+  if (!tokensA.length || !tokensB.length) return 0;
+
+  const freq = (tokens: string[]) => {
+    const map = new Map<string, number>();
+    for (const t of tokens) map.set(t, (map.get(t) ?? 0) + 1);
+    return map;
+  };
+
+  const mapA = freq(tokensA);
+  const mapB = freq(tokensB);
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+
+  for (const [k, v] of mapA.entries()) {
+    normA += v * v;
+    if (mapB.has(k)) dot += v * (mapB.get(k) ?? 0);
+  }
+  for (const v of mapB.values()) normB += v * v;
+
+  if (normA === 0 || normB === 0) return 0;
+  return clamp((dot / (Math.sqrt(normA) * Math.sqrt(normB))) * 100);
+}
+
+/**
+ * N-way circular matching (supports 3-person and 4-person cycles: A -> B -> ... -> A).
+ * Returns deduplicated cycles ordered by trust-weighted score.
+ */
+export function findNWaysCircularMatches(
+  me: Profile,
+  pool: Profile[],
+  maxCycleLength = 4,
+): CircularMatch[] {
+  const others = pool.filter((p) => p.id !== me.id);
+  const limit = Math.max(3, Math.min(5, maxCycleLength));
+  const results: CircularMatch[] = [];
+  const seen = new Set<string>();
+
+  const canTeach = (teacher: Profile, learner: Profile): string | null => {
+    const overlap = skillOverlap(
+      teacher.skillsOffered.map((s) => s.skillName),
+      learner.skillsNeeded.map((s) => s.skillName),
+    );
+    return overlap[0] ?? null;
+  };
+
+  const dfs = (path: Profile[], edges: string[]) => {
+    const last = path[path.length - 1];
+    if (path.length >= 3) {
+      const closingSkill = canTeach(last, me);
+      if (closingSkill) {
+        const key = path
+          .map((p) => p.id)
+          .sort()
+          .join("|");
+        if (!seen.has(key)) {
+          seen.add(key);
+          const allEdges = [...edges, closingSkill];
+          const trustAvg =
+            path.reduce((sum, p) => sum + calcTrustScore(p), 0) / path.length;
+          results.push({
+            id: `ncycle-${path.map((p) => p.id).join("-")}`,
+            nodes: path.map((p, i) => ({
+              profile: p,
+              teaches: allEdges[i],
+              learns: allEdges[(i - 1 + allEdges.length) % allEdges.length],
+            })),
+            score: clamp(trustAvg * 0.4 + (path.length === 3 ? 92 : 88) * 0.6),
+            summary: `${path.length}-way cycle: ${path
+              .map((p, i) => `${p.fullName.split(" ")[0]} teaches ${allEdges[i]}`)
+              .join(" → ")}.`,
+          });
+        }
+      }
+    }
+    if (path.length >= limit) return;
+
+    for (const next of others) {
+      if (path.some((p) => p.id === next.id)) continue;
+      const skill = canTeach(last, next);
+      if (skill) dfs([...path, next], [...edges, skill]);
+    }
+  };
+
+  dfs([me], []);
+  return results.sort((a, b) => b.score - a.score).slice(0, 6);
+}

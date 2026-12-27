@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import type { Exchange } from "@kinora/types";
-import { Calendar, CheckCircle2, Clock, Coins, Database, Flag, RefreshCw, Repeat2, Search, Star } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, Coins, Database, Flag, RefreshCw, Repeat2, Search, Star, Video } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { DisputeModal } from "@/components/DisputeModal";
@@ -398,7 +399,18 @@ export default function ExchangesPage() {
                   </div>
 
                   {myParticipant && !myParticipant.completionConfirmed && ex.status !== "COMPLETED" ? (
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <Link
+                        href={`/exchanges/${ex.id}/room`}
+                        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-medium hover:bg-[var(--bg-hover)]"
+                        style={{
+                          borderColor: "var(--accent)",
+                          color: "var(--accent-text)",
+                          backgroundColor: "var(--bg-surface-elevated)",
+                        }}
+                      >
+                        <Video className="h-3 w-3" /> Session Room
+                      </Link>
                       <button
                         onClick={() => setDisputeTarget({ id: ex.id, title: ex.title })}
                         className="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] font-medium text-rose-500 hover:bg-rose-500/20 cursor-pointer"
