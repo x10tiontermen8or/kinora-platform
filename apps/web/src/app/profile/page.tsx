@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
 import { AvailabilityGrid } from "@/components/AvailabilityGrid";
+import { SkillMasteryBars } from "@/components/SkillMasteryBars";
 import { SlotMatrixPicker } from "@/components/SlotMatrixPicker";
 import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
@@ -330,6 +331,14 @@ export default function ProfilePage() {
             </h3>
             <SlotMatrixPicker selected={paintedSlots} onChange={setPaintedSlots} />
           </SpotlightCard>
+
+          <SkillMasteryBars
+            initialSkills={offered.map((skillName) => ({
+              name: skillName,
+              level: 4,
+              category: "Offered",
+            }))}
+          />
 
           <SpotlightCard className="p-6 space-y-6">
             <div>
