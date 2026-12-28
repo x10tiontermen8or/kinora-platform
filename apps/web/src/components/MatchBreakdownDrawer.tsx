@@ -4,6 +4,7 @@ import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { MatchRecommendation } from "@kinora/types";
 import { Sparkles, X } from "lucide-react";
+import { MatchRadarChart } from "./MatchRadarChart";
 import { KINORA_SPRING } from "@/lib/motion";
 
 export function MatchBreakdownDrawer({
@@ -84,6 +85,8 @@ export function MatchBreakdownDrawer({
             >
               {match.reason}
             </p>
+
+            <MatchRadarChart compatibility={match.compatibility} size={188} />
 
             <div className="space-y-4">
               {axes.map((a) => (
