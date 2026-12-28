@@ -214,24 +214,37 @@ export default function DiscoverPage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: EASE_LUXURY }}
-          className="mb-8 glass-panel rounded-2xl p-5 border-violet-400/20"
+          className="mb-8 surface-card rounded-2xl p-5"
+          style={{ borderColor: "var(--accent)" }}
         >
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 border border-violet-400/30">
-                <RefreshCw className="h-4.5 w-4.5 text-violet-300" />
+              <div
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+                style={{
+                  backgroundColor: "var(--accent-glow)",
+                  borderColor: "var(--accent)",
+                  color: "var(--accent)",
+                }}
+              >
+                <RefreshCw className="h-4.5 w-4.5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-300">
+                  <span
+                    className="text-[10px] font-semibold uppercase tracking-[0.18em]"
+                    style={{ color: "var(--accent-text)" }}
+                  >
                     Circular Match Detected
                   </span>
-                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
                     {circularMatches[0].score}% fit
                   </span>
                 </div>
-                <p className="mt-1 text-sm text-slate-200">{circularMatches[0].summary}</p>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-1 text-sm font-medium" style={{ color: "var(--text-primary)" }}>
+                  {circularMatches[0].summary}
+                </p>
+                <p className="mt-0.5 text-xs" style={{ color: "var(--text-muted)" }}>
                   48h acceptance TTL · Escrow locks only once all 3 accept (auto-fallback to 1:1 if declined).
                 </p>
               </div>
@@ -241,7 +254,8 @@ export default function DiscoverPage() {
                 {circularMatches[0].nodes.map((node) => (
                   <div
                     key={node.profile.id}
-                    className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0B101D] bg-gradient-to-br ${node.profile.accentGradient} text-[11px] font-semibold text-white`}
+                    className={`flex h-9 w-9 items-center justify-center rounded-full border-2 bg-gradient-to-br ${node.profile.accentGradient} text-[11px] font-semibold text-white`}
+                    style={{ borderColor: "var(--bg-surface)" }}
                     title={node.profile.fullName}
                   >
                     {node.profile.initials}
@@ -251,11 +265,19 @@ export default function DiscoverPage() {
               <button
                 disabled={cycleInvited}
                 onClick={() => setCycleInvited(true)}
-                className={`rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className="rounded-full px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap disabled:cursor-default"
+                style={
                   cycleInvited
-                    ? "border border-emerald-400/30 bg-emerald-500/12 text-emerald-300 cursor-default"
-                    : "bg-white text-[#05070D] hover:bg-violet-100"
-                }`}
+                    ? {
+                        border: "1px solid rgba(16, 185, 129, 0.35)",
+                        backgroundColor: "rgba(16, 185, 129, 0.12)",
+                        color: "#10b981",
+                      }
+                    : {
+                        backgroundColor: "var(--btn-primary-bg)",
+                        color: "var(--btn-primary-text)",
+                      }
+                }
               >
                 {cycleInvited ? "✓ Loop invited" : "Invite 3-way loop"}
               </button>
@@ -301,14 +323,14 @@ export default function DiscoverPage() {
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <h3 className="text-sm font-semibold text-white">
+                          <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
                             {match.candidate.fullName}
                           </h3>
                           {match.candidate.verified && (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-sky-400" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                           )}
                         </div>
-                        <p className="flex items-center gap-1 text-[11px] text-slate-400">
+                        <p className="flex items-center gap-1 text-[11px]" style={{ color: "var(--text-secondary)" }}>
                           <MapPin className="h-3 w-3" /> {match.candidate.location} ·{" "}
                           {match.candidate.mode.toLowerCase()}
                         </p>
@@ -317,21 +339,26 @@ export default function DiscoverPage() {
                     <ScoreRing score={match.matchScore} size={48} strokeWidth={3.5} />
                   </div>
 
-                  <p className="mt-4 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-4 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     {match.candidate.bio}
                   </p>
 
                   {/* Skills offered / needed */}
                   <div className="mt-4 space-y-2.5">
                     <div>
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500 mb-1.5">
+                      <p className="text-[10px] uppercase tracking-[0.14em] mb-1.5" style={{ color: "var(--text-muted)" }}>
                         Offers
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {match.candidate.skillsOffered.map((s) => (
                           <span
                             key={s.id}
-                            className="rounded-full border border-violet-400/25 bg-violet-500/12 px-2.5 py-0.5 text-[10px] font-medium text-violet-200"
+                            className="rounded-full border px-2.5 py-0.5 text-[10px] font-medium"
+                            style={{
+                              borderColor: "var(--accent)",
+                              backgroundColor: "var(--accent-glow)",
+                              color: "var(--accent-text)",
+                            }}
                           >
                             {s.skillName}
                           </span>
@@ -339,14 +366,19 @@ export default function DiscoverPage() {
                       </div>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500 mb-1.5">
+                      <p className="text-[10px] uppercase tracking-[0.14em] mb-1.5" style={{ color: "var(--text-muted)" }}>
                         Wants to learn
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {match.candidate.skillsNeeded.map((s) => (
                           <span
                             key={s.id}
-                            className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-[10px] text-slate-300"
+                            className="rounded-full border px-2.5 py-0.5 text-[10px]"
+                            style={{
+                              borderColor: "var(--border-default)",
+                              backgroundColor: "var(--bg-surface-elevated)",
+                              color: "var(--text-secondary)",
+                            }}
                           >
                             {s.skillName}
                           </span>
@@ -356,9 +388,15 @@ export default function DiscoverPage() {
                   </div>
 
                   {/* Reason + Mini compatibility bar */}
-                  <div className="mt-5 rounded-xl border border-white/[0.06] bg-black/25 p-3">
-                    <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-300">
-                      <Sparkles className="h-3.5 w-3.5 text-violet-300 shrink-0 mt-0.5" />
+                  <div
+                    className="mt-5 rounded-xl border p-3"
+                    style={{
+                      borderColor: "var(--border-subtle)",
+                      backgroundColor: "var(--bg-surface-elevated)",
+                    }}
+                  >
+                    <p className="flex items-start gap-1.5 text-[11px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 mt-0.5" style={{ color: "var(--accent)" }} />
                       {match.reason}
                     </p>
                   </div>
@@ -370,11 +408,19 @@ export default function DiscoverPage() {
                       setSwapType(match.isMutualDirect ? "DIRECT" : "CREDIT");
                       setFormError(null);
                     }}
-                    className={`mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold transition-all cursor-pointer ${
+                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-default"
+                    style={
                       alreadySent
-                        ? "border border-emerald-400/30 bg-emerald-500/10 text-emerald-300 cursor-default"
-                        : "bg-white text-[#05070D] hover:bg-violet-100"
-                    }`}
+                        ? {
+                            border: "1px solid rgba(16, 185, 129, 0.35)",
+                            backgroundColor: "rgba(16, 185, 129, 0.12)",
+                            color: "#10b981",
+                          }
+                        : {
+                            backgroundColor: "var(--btn-primary-bg)",
+                            color: "var(--btn-primary-text)",
+                          }
+                    }
                   >
                     {alreadySent ? (
                       <>
@@ -411,28 +457,36 @@ export default function DiscoverPage() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 16, scale: 0.97 }}
               transition={{ duration: 0.3, ease: EASE_LUXURY }}
-              className="glass-panel w-full max-w-md rounded-3xl p-6 shadow-2xl"
+              className="surface-card w-full max-w-md rounded-3xl p-6 shadow-2xl"
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-violet-300">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--accent-text)" }}>
                     New Exchange Proposal
                   </p>
-                  <h3 className="mt-1 text-lg font-semibold text-white">
+                  <h3 className="mt-1 text-lg font-semibold" style={{ color: "var(--text-primary)" }}>
                     {selected.candidate.fullName}
                   </h3>
                 </div>
                 <button
                   type="button"
+                  aria-label="Close"
                   onClick={() => setSelected(null)}
-                  className="rounded-full p-1.5 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="rounded-full p-1.5 cursor-pointer hover:bg-[var(--bg-hover)]"
+                  style={{ color: "var(--text-secondary)" }}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               {/* Breakdown bars */}
-              <div className="mt-5 grid grid-cols-5 gap-2 rounded-2xl border border-white/[0.06] bg-black/25 p-3">
+              <div
+                className="mt-5 grid grid-cols-5 gap-2 rounded-2xl border p-3"
+                style={{
+                  borderColor: "var(--border-subtle)",
+                  backgroundColor: "var(--bg-surface-elevated)",
+                }}
+              >
                 {[
                   { label: "Skills", value: selected.compatibility.complementary },
                   { label: "Goals", value: selected.compatibility.goals },
@@ -441,30 +495,39 @@ export default function DiscoverPage() {
                   { label: "Trust", value: selected.compatibility.trust },
                 ].map((b) => (
                   <div key={b.label} className="text-center">
-                    <div className="mx-auto mb-1.5 h-10 w-1.5 rounded-full bg-white/10 overflow-hidden flex items-end">
+                    <div
+                      className="mx-auto mb-1.5 h-10 w-1.5 rounded-full overflow-hidden flex items-end"
+                      style={{ backgroundColor: "var(--ring-track)" }}
+                    >
                       <motion.div
                         initial={{ height: 0 }}
                         animate={{ height: `${b.value}%` }}
                         transition={{ duration: 0.6, ease: EASE_LUXURY }}
-                        className="w-full rounded-full bg-gradient-to-t from-violet-500 to-sky-400"
+                        className="w-full rounded-full"
+                        style={{ backgroundColor: "var(--accent)" }}
                       />
                     </div>
-                    <p className="text-[10px] font-medium text-white tabular-nums">{b.value}</p>
-                    <p className="text-[9px] text-slate-500">{b.label}</p>
+                    <p className="text-[10px] font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>{b.value}</p>
+                    <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>{b.label}</p>
                   </div>
                 ))}
               </div>
 
               {/* Type switch */}
-              <div className="mt-5 grid grid-cols-2 gap-2 rounded-full border border-white/10 bg-black/30 p-1">
+              <div
+                className="mt-5 grid grid-cols-2 gap-2 rounded-full border p-1"
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-input)" }}
+              >
                 {(["DIRECT", "CREDIT"] as const).map((t) => (
                   <button
                     type="button"
                     key={t}
                     onClick={() => setSwapType(t)}
-                    className={`rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                      swapType === t ? "bg-violet-500 text-white" : "text-slate-400 hover:text-white"
-                    }`}
+                    className="rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: swapType === t ? "var(--accent)" : "transparent",
+                      color: swapType === t ? "#FFFFFF" : "var(--text-secondary)",
+                    }}
                   >
                     {t === "DIRECT" ? "Direct 1:1 Swap" : "Credit Exchange"}
                   </button>
@@ -473,31 +536,37 @@ export default function DiscoverPage() {
 
               {swapType === "CREDIT" && (
                 <div className="mt-4">
-                  <label className="text-xs text-slate-400">Proposed credits</label>
+                  <label className="text-xs" style={{ color: "var(--text-secondary)" }}>Proposed credits</label>
                   <input
                     type="number"
                     min={5}
                     max={500}
                     value={credits}
                     onChange={(e) => setCredits(Number(e.target.value))}
-                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white outline-none focus:border-violet-400/50"
+                    className="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
+                    style={{
+                      borderColor: "var(--border-default)",
+                      backgroundColor: "var(--bg-input)",
+                      color: "var(--text-primary)",
+                    }}
                   />
                 </div>
               )}
 
               <div className="mt-4">
-                <label className="text-xs text-slate-400">Preferred session slot</label>
+                <label className="text-xs" style={{ color: "var(--text-secondary)" }}>Preferred session slot</label>
                 <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                   {TIME_SLOTS.map((slot) => (
                     <button
                       type="button"
                       key={slot}
                       onClick={() => setTimeSlot(slot)}
-                      className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                      className="rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer"
+                      style={
                         timeSlot === slot
-                          ? "border-violet-400/45 bg-violet-500/20 text-white"
-                          : "border-white/10 bg-black/25 text-slate-400 hover:text-white"
-                      }`}
+                          ? { borderColor: "var(--accent)", backgroundColor: "var(--accent-glow)", color: "var(--accent-text)" }
+                          : { borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-secondary)" }
+                      }
                     >
                       {slot}
                     </button>
@@ -506,21 +575,27 @@ export default function DiscoverPage() {
               </div>
 
               <div className="mt-4">
-                <label className="text-xs text-slate-400">What would you like to collaborate on?</label>
+                <label className="text-xs" style={{ color: "var(--text-secondary)" }}>What would you like to collaborate on?</label>
                 <textarea
                   rows={3}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Share goals, session length, and what deliverables make sense..."
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50 resize-none"
+                  className="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)] resize-none"
+                  style={{
+                    borderColor: "var(--border-default)",
+                    backgroundColor: "var(--bg-input)",
+                    color: "var(--text-primary)",
+                  }}
                 />
               </div>
 
-              {formError && <p className="mt-2 text-xs text-rose-400">{formError}</p>}
+              {formError && <p className="mt-2 text-xs text-rose-500">{formError}</p>}
 
               <button
                 type="submit"
-                className="mt-5 w-full rounded-full bg-white py-2.5 text-sm font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer"
+                className="mt-5 w-full rounded-full py-2.5 text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
               >
                 Send proposal
               </button>
