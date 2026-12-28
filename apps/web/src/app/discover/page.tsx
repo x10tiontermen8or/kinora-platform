@@ -18,13 +18,16 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { BottomSheet } from "@/components/BottomSheet";
 import { useI18n } from "@/components/I18nProvider";
+import { CompareTray } from "@/components/CompareTray";
 import { IllustratedEmpty } from "@/components/IllustratedEmpty";
 import { MemberHoverCard } from "@/components/MemberHoverCard";
 import { EASE_LUXURY, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { OrbitalLoopBuilder } from "@/components/OrbitalLoopBuilder";
 import { SkillConstellation } from "@/components/SkillConstellation";
+import { SkillDiffBridge } from "@/components/SkillDiffBridge";
 import { SkillGraphCanvas } from "@/components/SkillGraphCanvas";
 import { SmartFilterBar } from "@/components/SmartFilterBar";
+import { SwipeDiscoverDeck } from "@/components/SwipeDiscoverDeck";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
 
@@ -41,7 +44,8 @@ export default function DiscoverPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterType>("All");
   const [hub, setHub] = useState<string>("All hubs");
-  const [viewMode, setViewMode] = useState<"grid" | "graph">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "swipe" | "graph">("grid");
+  const [compareList, setCompareList] = useState<MatchRecommendation[]>([]);
   const [selected, setSelected] = useState<MatchRecommendation | null>(null);
   const [swapType, setSwapType] = useState<ExchangeType>("DIRECT");
   const [timeSlot, setTimeSlot] = useState<string>(TIME_SLOTS[0]);
@@ -170,7 +174,7 @@ export default function DiscoverPage() {
               borderColor: "var(--border-subtle)",
             }}
           >
-            {(["grid", "graph"] as const).map((m) => (
+            {(["grid", "swipe", "graph"] as const).map((m) => (
               <button
                 key={m}
                 onClick={() => setViewMode(m)}
@@ -180,7 +184,7 @@ export default function DiscoverPage() {
                   color: viewMode === m ? "var(--text-primary)" : "var(--text-secondary)",
                 }}
               >
-                {m === "graph" ? "Constellation" : "Grid"}
+                {m === "graph" ? "Constellation" : m === "swipe" ? "Swipe" : "Grid"}
               </button>
             ))}
           </div>
@@ -204,8 +208,17 @@ export default function DiscoverPage() {
         />
       )}
 
-      {/* Candidate Grid or Constellation */}
-      {viewMode === "graph" ? (
+      {/* Candidate Grid, Swipe Deck, or Constellation */}
+      {viewMode === "swipe" ? (
+        <SwipeDiscoverDeck
+          matches={filtered}
+          onPropose={(match) => {
+            setSelected(match);
+            setSwapType(match.isMutualDirect ? "DIRECT" : "CREDIT");
+            setFormError(null);
+          }}
+        />
+      ) : viewMode === "graph" ? (
         <div className="space-y-5">
           <SkillConstellation />
           <SkillGraphCanvas
@@ -317,9 +330,17 @@ export default function DiscoverPage() {
                     </div>
                   </div>
 
+                  {/* #11 Dual-side skill exchange bridge */}
+                  <div className="mt-4">
+                    <SkillDiffBridge
+                      give={match.offerMatch[0] ?? match.candidate.skillsNeeded[0]?.skillName ?? "Your skill"}
+                      get={match.needMatch[0] ?? match.candidate.skillsOffered[0]?.skillName ?? "Their skill"}
+                    />
+                  </div>
+
                   {/* Reason + Mini compatibility bar */}
                   <div
-                    className="mt-5 rounded-xl border p-3"
+                    className="mt-3 rounded-xl border p-3"
                     style={{
                       borderColor: "var(--border-subtle)",
                       backgroundColor: "var(--bg-surface-elevated)",
@@ -331,37 +352,59 @@ export default function DiscoverPage() {
                     </p>
                   </div>
 
-                  <button
-                    disabled={alreadySent}
-                    onClick={() => {
-                      setSelected(match);
-                      setSwapType(match.isMutualDirect ? "DIRECT" : "CREDIT");
-                      setFormError(null);
-                    }}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-default"
-                    style={
-                      alreadySent
-                        ? {
-                            border: "1px solid rgba(16, 185, 129, 0.35)",
-                            backgroundColor: "rgba(16, 185, 129, 0.12)",
-                            color: "#10b981",
-                          }
-                        : {
-                            backgroundColor: "var(--btn-primary-bg)",
-                            color: "var(--btn-primary-text)",
-                          }
-                    }
-                  >
-                    {alreadySent ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Request sent
-                      </>
-                    ) : (
-                      <>
-                        Propose exchange <ArrowRight className="h-3.5 w-3.5" />
-                      </>
-                    )}
-                  </button>
+                  <div className="mt-4 flex items-center gap-2">
+                    <button
+                      disabled={alreadySent}
+                      onClick={() => {
+                        setSelected(match);
+                        setSwapType(match.isMutualDirect ? "DIRECT" : "CREDIT");
+                        setFormError(null);
+                      }}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-default"
+                      style={
+                        alreadySent
+                          ? {
+                              border: "1px solid rgba(16, 185, 129, 0.35)",
+                              backgroundColor: "rgba(16, 185, 129, 0.12)",
+                              color: "#10b981",
+                            }
+                          : {
+                              backgroundColor: "var(--btn-primary-bg)",
+                              color: "var(--btn-primary-text)",
+                            }
+                      }
+                    >
+                      {alreadySent ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Request sent
+                        </>
+                      ) : (
+                        <>
+                          Propose exchange <ArrowRight className="h-3.5 w-3.5" />
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCompareList((prev) =>
+                          prev.some((x) => x.matchId === match.matchId)
+                            ? prev.filter((x) => x.matchId !== match.matchId)
+                            : [...prev.slice(-2), match],
+                        )
+                      }
+                      className="shrink-0 rounded-full border px-3 py-2.5 text-[11px] font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
+                      style={{
+                        borderColor: compareList.some((x) => x.matchId === match.matchId)
+                          ? "var(--card-hover-border)"
+                          : "var(--border-default)",
+                        color: "var(--text-primary)",
+                      }}
+                      title="Pin to compare side by side"
+                    >
+                      {compareList.some((x) => x.matchId === match.matchId) ? "Pinned" : "Pin"}
+                    </button>
+                  </div>
                 </SpotlightCard>
               </motion.div>
             );
@@ -526,6 +569,16 @@ export default function DiscoverPage() {
           </form>
         )}
       </BottomSheet>
+      <CompareTray
+        items={compareList}
+        onRemove={(id) => setCompareList((p) => p.filter((x) => x.matchId !== id))}
+        onClear={() => setCompareList([])}
+        onPropose={(match) => {
+          setSelected(match);
+          setSwapType(match.isMutualDirect ? "DIRECT" : "CREDIT");
+          setFormError(null);
+        }}
+      />
     </AppShell>
   );
 }
