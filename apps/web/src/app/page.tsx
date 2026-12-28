@@ -190,15 +190,9 @@ export default function LandingPage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {PILLARS.map((pillar, i) => {
             const Icon = PILLAR_ICONS[i];
-            const accent =
-              i === 0
-                ? "rgba(139,92,246,0.18)"
-                : i === 1
-                  ? "rgba(52,211,153,0.15)"
-                  : "rgba(56,189,248,0.16)";
             return (
               <FadeIn key={pillar.id} delay={i * 0.08}>
-                <SpotlightCard spotlightColor={accent} className="h-full p-6">
+                <SpotlightCard className="h-full p-6">
                   <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
                     <Icon className="h-4.5 w-4.5 text-slate-100" strokeWidth={1.7} />
                   </div>

@@ -35,7 +35,7 @@ export function AmbientMesh() {
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
       aria-hidden="true"
       style={{
-        background: `radial-gradient(640px circle at ${pos.x}% ${pos.y}%, rgba(255, 102, 0, 0.055), transparent 65%)`,
+        background: `radial-gradient(640px circle at ${pos.x}% ${pos.y}%, var(--ambient-hover-glow), transparent 65%)`,
         transition: "background 120ms linear",
       }}
     />

@@ -33,7 +33,7 @@ export function FadeIn({
 export function SpotlightCard({
   children,
   className = "",
-  spotlightColor = "var(--accent-glow)",
+  spotlightColor = "var(--card-hover-glow)",
   onClick,
 }: {
   children: React.ReactNode;

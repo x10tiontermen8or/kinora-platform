@@ -151,7 +151,6 @@ export default function WalletPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 mb-8">
         <SpotlightCard
-          spotlightColor="rgba(255,102,0,0.12)"
           className="lg:col-span-6 p-7 relative overflow-hidden"
         >
           <p

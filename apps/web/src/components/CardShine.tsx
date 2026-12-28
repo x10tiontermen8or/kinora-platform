@@ -37,7 +37,7 @@ export function CardShine({
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
           opacity: pos.hover ? 1 : 0,
-          background: `radial-gradient(240px circle at ${pos.x}% ${pos.y}%, rgba(255, 102, 0, 0.11), transparent 65%)`,
+          background: `radial-gradient(240px circle at ${pos.x}% ${pos.y}%, var(--card-hover-glow), transparent 65%)`,
         }}
       />
       <div className="relative z-10">{children}</div>

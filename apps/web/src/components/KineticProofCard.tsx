@@ -57,7 +57,7 @@ export function KineticProofCard({
         <div
           className="pointer-events-none absolute inset-0 opacity-45"
           style={{
-            background: `radial-gradient(280px circle at ${tilt.gx}% ${tilt.gy}%, rgba(255, 102, 0, 0.22), transparent 65%)`,
+            background: `radial-gradient(280px circle at ${tilt.gx}% ${tilt.gy}%, var(--card-hover-glow-strong), transparent 65%)`,
           }}
         />
 
