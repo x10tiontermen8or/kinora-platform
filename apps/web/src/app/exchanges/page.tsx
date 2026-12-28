@@ -7,6 +7,7 @@ import type { Exchange } from "@kinora/types";
 import { Calendar, CheckCircle2, Clock, Coins, Database, Flag, RefreshCw, Repeat2, Search, Star, Video } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useI18n } from "@/components/I18nProvider";
 import { DisputeModal } from "@/components/DisputeModal";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { ReviewAndSafetyModal } from "@/components/ReviewAndSafetyModal";
@@ -40,6 +41,7 @@ interface PendingRequestRow {
 export default function ExchangesPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, refreshProfile } = useAuth();
+  const { t } = useI18n();
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("ALL");
   const [search, setSearch] = useState("");
@@ -193,9 +195,9 @@ export default function ExchangesPage() {
 
   return (
     <AppShell
-      eyebrow="Exchange Hub"
-      title="Direct, credit, and circular swaps."
-      subtitle="Every exchange runs through atomic Postgres RPCs with mutual confirmation — credits only settle once everyone signs off."
+      eyebrow={t("exch.eyebrow")}
+      title={t("exch.title")}
+      subtitle={t("exch.subtitle")}
       action={
         user ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">

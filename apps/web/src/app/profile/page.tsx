@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Award, CheckCircle2, Database, ExternalLink, Loader2, MapPin, Plus, Sparkles, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useI18n } from "@/components/I18nProvider";
 import { AvailabilityGrid } from "@/components/AvailabilityGrid";
 import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
@@ -20,6 +21,7 @@ import { createClient } from "@/lib/supabase/client";
 export default function ProfilePage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, profile, skillsCatalog, openAuth, refreshProfile } = useAuth();
+  const { t } = useI18n();
   const { toast } = useToast();
 
   const [offered, setOffered] = useState<string[]>(CURRENT_USER.skillsOffered.map((s) => s.skillName));
@@ -166,7 +168,7 @@ export default function ProfilePage() {
 
   return (
     <AppShell
-      eyebrow="Identity & Proof"
+      eyebrow={t("prof.eyebrow")}
       title={fullName || "Your Profile"}
       subtitle={
         user
@@ -200,7 +202,7 @@ export default function ProfilePage() {
         <SpotlightCard className="p-4">
           <div className="flex items-center justify-between text-xs mb-2">
             <span className="font-medium" style={{ color: "var(--text-primary)" }}>
-              Profile completeness
+              {t("prof.completeness")}
             </span>
             <span className="tabular-nums font-semibold" style={{ color: "var(--accent-text)" }}>
               {completeness}%

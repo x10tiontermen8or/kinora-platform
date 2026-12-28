@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Clock, Download, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useI18n } from "@/components/I18nProvider";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { NotificationPrefsCard } from "@/components/NotificationPrefsCard";
 import { Badge, Button } from "@/components/ui";
@@ -13,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 export default function SettingsPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, profile, walletBalance } = useAuth();
+  const { t } = useI18n();
   const { toast } = useToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -48,9 +50,9 @@ export default function SettingsPage() {
 
   return (
     <AppShell
-      eyebrow="Settings & Compliance"
-      title="Privacy, reliability & plan."
-      subtitle="Built for India DPDP compliance: download your data anytime, manage deletion requests, and preview KINORA Pro."
+      eyebrow={t("set.eyebrow")}
+      title={t("set.title")}
+      subtitle={t("set.subtitle")}
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* #16 Public Reliability Metrics */}

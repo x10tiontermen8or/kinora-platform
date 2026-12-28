@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Briefcase, CheckCircle2, FileText, Lock, MapPin, ShieldCheck, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY } from "@/components/MotionPrimitives";
 import { useToast } from "@/components/ToastProvider";
 
@@ -76,6 +77,7 @@ type Filter = (typeof FILTERS)[number];
 
 export default function OpportunitiesPage() {
   const { toast } = useToast();
+  const { t } = useI18n();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [applied, setApplied] = useState<string[]>([]);
@@ -122,9 +124,9 @@ export default function OpportunitiesPage() {
 
   return (
     <AppShell
-      eyebrow="Opportunities Board"
-      title="Paid collaborations unlocked by real proof."
-      subtitle="Optional freelance sprints, co-build partnerships, and mentorship — gated by verified swaps instead of inflated résumés."
+      eyebrow={t("opp.eyebrow")}
+      title={t("opp.title")}
+      subtitle={t("opp.subtitle")}
       action={
         <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-300">
           <Lock className="h-3.5 w-3.5" /> Monetization preview

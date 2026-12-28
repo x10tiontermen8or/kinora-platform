@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useI18n } from "@/components/I18nProvider";
 import { ReferralTracker } from "@/components/ReferralTracker";
 import { ShareModal } from "@/components/ShareModal";
 import { Badge, Button } from "@/components/ui";
@@ -55,6 +56,7 @@ const MENTORS = [
 export default function CommunityPage() {
   const { toast } = useToast();
   const { profile } = useAuth();
+  const { t } = useI18n();
   const [tab, setTab] = useState<Tab>("Chapters");
   const [joinedDrops, setJoinedDrops] = useState<string[]>([]);
   const [votedFeed, setVotedFeed] = useState<string[]>([]);
@@ -87,15 +89,15 @@ export default function CommunityPage() {
 
   return (
     <AppShell
-      eyebrow="Community & Growth"
-      title="Where builders ship together."
-      subtitle="Verified campus chapters, 48-hour Skill Drops, real shipped proof feed, Demo Days, mentor hours, and sponsored missions."
+      eyebrow={t("comm.eyebrow")}
+      title={t("comm.title")}
+      subtitle={t("comm.subtitle")}
       action={
         <Button
           variant="secondary"
           onClick={openInviteShare}
         >
-          <Gift className="h-3.5 w-3.5" /> Invite (+25 cr)
+          <Gift className="h-3.5 w-3.5" /> {t("comm.invite")}
         </Button>
       }
     >

@@ -6,6 +6,7 @@ import type { CreditTransaction } from "@kinora/types";
 import { ArrowDownLeft, ArrowUpRight, Database, Download, Lock, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { useToast } from "@/components/ToastProvider";
 import { ErrorBanner } from "@/components/ui";
@@ -18,6 +19,7 @@ type Filter = (typeof FILTERS)[number];
 export default function WalletPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, walletBalance } = useAuth();
+  const { t } = useI18n();
   const { toast } = useToast();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [liveLedger, setLiveLedger] = useState<CreditTransaction[] | null>(null);
@@ -101,13 +103,9 @@ export default function WalletPage() {
 
   return (
     <AppShell
-      eyebrow="Credits & Ledger"
-      title="Every credit backed by an immutable entry."
-      subtitle={
-        user
-          ? "Showing your real wallet balance and immutable PostgreSQL ledger entries."
-          : "Preview mode · Sign in to receive +100 real starter credits in your Supabase ledger."
-      }
+      eyebrow={t("wal.eyebrow")}
+      title={t("wal.title")}
+      subtitle={user ? t("wal.subtitleLive") : t("wal.subtitlePreview")}
       action={
         <div className="flex items-center gap-2">
           <button
@@ -121,7 +119,7 @@ export default function WalletPage() {
               backgroundColor: "var(--bg-surface)",
             }}
           >
-            <Download className="h-3.5 w-3.5" /> Export CSV
+            <Download className="h-3.5 w-3.5" /> {t("wal.exportCsv")}
           </button>
           {user && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-500">
@@ -147,7 +145,7 @@ export default function WalletPage() {
             className="text-[11px] font-semibold uppercase tracking-[0.18em]"
             style={{ color: "var(--accent-text)" }}
           >
-            Available Balance
+            {t("wal.balance")}
           </p>
           <motion.p
             initial={{ opacity: 0, y: 12 }}
@@ -175,14 +173,14 @@ export default function WalletPage() {
 
         <div className="lg:col-span-6 grid grid-cols-2 gap-4">
           <SpotlightCard className="p-6 flex flex-col justify-between">
-            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>Total earned</p>
+            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>{t("wal.earned")}</p>
             <div>
               <p className="text-3xl font-semibold text-emerald-500 tabular-nums">+{earned}</p>
               <p className="mt-1 text-[11px]" style={{ color: "var(--text-muted)" }}>Swaps, grants & missions</p>
             </div>
           </SpotlightCard>
           <SpotlightCard className="p-6 flex flex-col justify-between">
-            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>Total spent</p>
+            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>{t("wal.spent")}</p>
             <div>
               <p className="text-3xl font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>-{spent}</p>
               <p className="mt-1 text-[11px]" style={{ color: "var(--text-muted)" }}>Mentor sessions & reviews</p>
@@ -198,7 +196,7 @@ export default function WalletPage() {
           style={{ borderColor: "var(--border-subtle)" }}
         >
           <h2 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-            Immutable transaction ledger
+            {t("wal.ledgerTitle")}
           </h2>
           <div
             className="flex items-center gap-1 rounded-full border p-0.5"
@@ -217,7 +215,7 @@ export default function WalletPage() {
                   color: filter === f ? "var(--text-primary)" : "var(--text-secondary)",
                 }}
               >
-                {f === "ALL" ? "All" : f === "IN" ? "Credits in" : "Debits out"}
+                {f === "ALL" ? t("wal.all") : f === "IN" ? t("wal.in") : t("wal.out")}
               </button>
             ))}
           </div>

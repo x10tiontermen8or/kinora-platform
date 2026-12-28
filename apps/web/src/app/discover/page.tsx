@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { SkillConstellation } from "@/components/SkillConstellation";
 import { SkillGraphCanvas } from "@/components/SkillGraphCanvas";
@@ -31,6 +32,7 @@ const TIME_SLOTS = ["Tue · Evening", "Thu · Evening", "Sat · Afternoon", "Sun
 export default function DiscoverPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user } = useAuth();
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterType>("All");
   const [hub, setHub] = useState<string>("All hubs");
@@ -106,9 +108,9 @@ export default function DiscoverPage() {
 
   return (
     <AppShell
-      eyebrow="SmartMatch Discovery"
-      title="People who complement what you build."
-      subtitle="Scored live by @kinora/matching using complementary skills (35%), goals (25%), availability (20%), experience (10%), and trust (10%)."
+      eyebrow={t("disc.eyebrow")}
+      title={t("disc.title")}
+      subtitle={t("disc.subtitle")}
     >
       {/* Search + city hub + filter pills */}
       <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

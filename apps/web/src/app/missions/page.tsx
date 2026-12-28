@@ -6,6 +6,7 @@ import type { Mission, MissionTask, TaskStatus } from "@kinora/types";
 import { ArrowRight, Calendar, CheckCircle2, Coins, Database, Loader2, Plus, Search, Sparkles, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useI18n } from "@/components/I18nProvider";
 import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { SplitAgreementCard } from "@/components/SplitAgreementCard";
@@ -32,6 +33,7 @@ const isUuid = (val: string) => /^[0-9a-f-]{36}$/i.test(val);
 export default function MissionsPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, profile, openAuth } = useAuth();
+  const { t } = useI18n();
   const { toast } = useToast();
   const [missions, setMissions] = useState<Mission[]>(INITIAL_MISSIONS);
   const [activeId, setActiveId] = useState(INITIAL_MISSIONS[0].id);
@@ -333,9 +335,9 @@ export default function MissionsPage() {
 
   return (
     <AppShell
-      eyebrow="Missions Workspace"
-      title="Build together, ship proof."
-      subtitle="Click any task card to advance its status. Sign in to persist missions & Kanban tasks straight to Supabase."
+      eyebrow={t("miss.eyebrow")}
+      title={t("miss.title")}
+      subtitle={t("miss.subtitle")}
       action={
         <div className="flex items-center gap-2">
           {liveCount > 0 && (
