@@ -53,6 +53,13 @@ interface LiveMember {
   status: "ADMITTED" | "WAITING";
 }
 
+const RTC_CONFIG: RTCConfiguration = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+  ],
+};
+
 const DEFAULT_AGENDA: AgendaItem[] = [
   { id: "a1", label: "Quick intro & align on expected deliverables", done: false },
   { id: "a2", label: "Core teaching / hands-on pairing block (30m)", done: false },
@@ -70,6 +77,28 @@ function initialsFor(name: string): string {
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase() ?? "")
       .join("") || "U"
+  );
+}
+
+/** Remote participant video element bound safely to a live WebRTC MediaStream. */
+function RemoteVideo({ stream }: { stream: MediaStream }) {
+  const ref = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => {
+    if (ref.current) {
+      ref.current.srcObject = stream;
+      void ref.current.play().catch(() => {});
+    }
+    return () => {
+      if (ref.current) ref.current.srcObject = null;
+    };
+  }, [stream]);
+  return (
+    <video
+      ref={ref}
+      autoPlay
+      playsInline
+      className="absolute inset-0 h-full w-full object-cover"
+    />
   );
 }
 
@@ -96,6 +125,12 @@ export default function ExchangeSessionRoomPage() {
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
 
+  // Active peer connections keyed by remote peer ID
+  const peersRef = useRef<Map<string, RTCPeerConnection>>(new Map());
+  const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
+  const membersRef = useRef<LiveMember[]>([]);
+
+  const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
@@ -105,7 +140,6 @@ export default function ExchangeSessionRoomPage() {
   const [myStatus, setMyStatus] = useState<"ADMITTED" | "WAITING">("ADMITTED");
   const [removedByHost, setRemovedByHost] = useState(false);
 
-  // Real synced participant list across ALL connected browsers
   const [members, setMembers] = useState<LiveMember[]>([
     {
       id: myId,
@@ -119,7 +153,10 @@ export default function ExchangeSessionRoomPage() {
     },
   ]);
 
-  // Single authoritative host ID across the entire room
+  useEffect(() => {
+    membersRef.current = members;
+  }, [members]);
+
   const [explicitHostId, setExplicitHostId] = useState<string | null>(null);
   const [panelTab, setPanelTab] = useState<"people" | "checklist">("people");
   const [collabTab, setCollabTab] = useState<"notes" | "whiteboard" | "code">("notes");
@@ -136,7 +173,6 @@ export default function ExchangeSessionRoomPage() {
   const admitted = useMemo(() => members.filter((m) => m.status === "ADMITTED"), [members]);
   const waiting = useMemo(() => members.filter((m) => m.status === "WAITING"), [members]);
 
-  // Earliest joined admitted user becomes Host automatically unless explicitly transferred
   const hostId = useMemo(() => {
     if (explicitHostId && admitted.some((m) => m.id === explicitHostId)) {
       return explicitHostId;
@@ -150,7 +186,110 @@ export default function ExchangeSessionRoomPage() {
   const isHost = hostId === myId;
   const hostMember = admitted.find((m) => m.id === hostId);
 
-  // Sync real multi-browser Presence + Host control broadcasts
+  // Close & clear a single peer connection
+  const closePeer = useCallback((peerId: string) => {
+    const pc = peersRef.current.get(peerId);
+    if (pc) {
+      pc.onicecandidate = null;
+      pc.ontrack = null;
+      pc.close();
+      peersRef.current.delete(peerId);
+    }
+    pendingIceRef.current.delete(peerId);
+    setRemoteStreams((prev) => {
+      if (!(peerId in prev)) return prev;
+      const next = { ...prev };
+      delete next[peerId];
+      return next;
+    });
+  }, []);
+
+  // Create/get RTCPeerConnection for a remote peer
+  const getOrCreatePeer = useCallback(
+    (peerId: string): RTCPeerConnection => {
+      const existing = peersRef.current.get(peerId);
+      if (existing && existing.signalingState !== "closed") return existing;
+
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+
+      // Attach any currently active local camera/mic tracks
+      if (localStreamRef.current) {
+        localStreamRef.current.getTracks().forEach((track) => {
+          pc.addTrack(track, localStreamRef.current!);
+        });
+      }
+
+      pc.onicecandidate = (e) => {
+        if (!e.candidate || !channelRef.current) return;
+        void channelRef.current.send({
+          type: "broadcast",
+          event: "rtc-ice",
+          payload: { from: myId, to: peerId, candidate: e.candidate.toJSON() },
+        });
+      };
+
+      pc.ontrack = (e) => {
+        const incomingStream = e.streams?.[0] ?? new MediaStream([e.track]);
+        setRemoteStreams((prev) => ({ ...prev, [peerId]: incomingStream }));
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+          setRemoteStreams((prev) => {
+            if (!(peerId in prev)) return prev;
+            const next = { ...prev };
+            delete next[peerId];
+            return next;
+          });
+        }
+      };
+
+      peersRef.current.set(peerId, pc);
+      return pc;
+    },
+    [myId],
+  );
+
+  // Send a fresh WebRTC offer to a peer (used when camera turns ON or a peer joins)
+  const sendOfferTo = useCallback(
+    async (peerId: string) => {
+      if (peerId === myId || !channelRef.current) return;
+      try {
+        const pc = getOrCreatePeer(peerId);
+        // Ensure latest local tracks are attached before creating offer
+        if (localStreamRef.current) {
+          const existingTrackIds = new Set(
+            pc.getSenders().map((s) => s.track?.id).filter(Boolean),
+          );
+          localStreamRef.current.getTracks().forEach((track) => {
+            if (!existingTrackIds.has(track.id)) {
+              pc.addTrack(track, localStreamRef.current!);
+            }
+          });
+        }
+        const offer = await pc.createOffer({ offerToReceiveVideo: true, offerToReceiveAudio: true });
+        await pc.setLocalDescription(offer);
+        void channelRef.current.send({
+          type: "broadcast",
+          event: "rtc-offer",
+          payload: { from: myId, to: peerId, sdp: offer },
+        });
+      } catch {
+        // Ignore transient signaling errors
+      }
+    },
+    [myId, getOrCreatePeer],
+  );
+
+  const renegotiateAll = useCallback(() => {
+    membersRef.current.forEach((m) => {
+      if (m.id !== myId && m.status === "ADMITTED") {
+        void sendOfferTo(m.id);
+      }
+    });
+  }, [myId, sendOfferTo]);
+
+  // Real-time Supabase Presence + WebRTC Signaling + Host Controls
   useEffect(() => {
     if (!supabase) return;
 
@@ -173,12 +312,85 @@ export default function ExchangeSessionRoomPage() {
       if (collected.length > 0) {
         setMembers(collected);
       }
+
+      // Clean up peers who left
+      const activeIds = new Set(collected.map((c) => c.id));
+      Array.from(peersRef.current.keys()).forEach((peerId) => {
+        if (!activeIds.has(peerId)) closePeer(peerId);
+      });
+
+      // Deterministic offerer (avoid SDP glare): lower ID initiates when joining
+      collected.forEach((m) => {
+        if (m.id !== myId && !peersRef.current.has(m.id) && myId < m.id) {
+          void sendOfferTo(m.id);
+        }
+      });
     };
 
     channel
       .on("presence", { event: "sync" }, syncFromPresence)
       .on("presence", { event: "join" }, syncFromPresence)
       .on("presence", { event: "leave" }, syncFromPresence)
+      // --- WebRTC Signaling ---
+      .on("broadcast", { event: "rtc-offer" }, async ({ payload }) => {
+        if (!payload || payload.to !== myId || !payload.from || !payload.sdp) return;
+        try {
+          const pc = getOrCreatePeer(payload.from);
+          await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          // Flush queued ICE candidates
+          const queued = pendingIceRef.current.get(payload.from) ?? [];
+          for (const cand of queued) {
+            await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+          }
+          pendingIceRef.current.delete(payload.from);
+
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          void channel.send({
+            type: "broadcast",
+            event: "rtc-answer",
+            payload: { from: myId, to: payload.from, sdp: answer },
+          });
+        } catch {
+          // Ignore malformed/stale SDP
+        }
+      })
+      .on("broadcast", { event: "rtc-answer" }, async ({ payload }) => {
+        if (!payload || payload.to !== myId || !payload.from || !payload.sdp) return;
+        const pc = peersRef.current.get(payload.from);
+        if (!pc) return;
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          const queued = pendingIceRef.current.get(payload.from) ?? [];
+          for (const cand of queued) {
+            await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+          }
+          pendingIceRef.current.delete(payload.from);
+        } catch {
+          // Ignore stale answer
+        }
+      })
+      .on("broadcast", { event: "rtc-ice" }, async ({ payload }) => {
+        if (!payload || payload.to !== myId || !payload.from || !payload.candidate) return;
+        const pc = peersRef.current.get(payload.from);
+        if (pc && pc.remoteDescription) {
+          await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
+        } else {
+          const list = pendingIceRef.current.get(payload.from) ?? [];
+          list.push(payload.candidate);
+          pendingIceRef.current.set(payload.from, list);
+        }
+      })
+      .on("broadcast", { event: "cam-stopped" }, ({ payload }) => {
+        if (!payload?.from) return;
+        setRemoteStreams((prev) => {
+          if (!(payload.from in prev)) return prev;
+          const next = { ...prev };
+          delete next[payload.from];
+          return next;
+        });
+      })
+      // --- Host Controls ---
       .on("broadcast", { event: "host_change" }, ({ payload }) => {
         if (payload?.hostId) {
           setExplicitHostId(String(payload.hostId));
@@ -191,9 +403,7 @@ export default function ExchangeSessionRoomPage() {
         }
       })
       .on("broadcast", { event: "room_lock" }, ({ payload }) => {
-        if (typeof payload?.locked === "boolean") {
-          setRoomLocked(payload.locked);
-        }
+        if (typeof payload?.locked === "boolean") setRoomLocked(payload.locked);
       })
       .on("broadcast", { event: "admit" }, ({ payload }) => {
         if (payload?.targetId === myId) {
@@ -204,31 +414,25 @@ export default function ExchangeSessionRoomPage() {
       .on("broadcast", { event: "mute" }, ({ payload }) => {
         if (payload?.targetId === myId || payload?.targetId === "ALL") {
           setMicOn(false);
-          if (localStreamRef.current) {
-            localStreamRef.current.getAudioTracks().forEach((t) => {
-              t.enabled = false;
-            });
-          }
+          localStreamRef.current?.getAudioTracks().forEach((t) => {
+            t.enabled = false;
+          });
           toast("Muted by the Host.", "info");
         }
       })
       .on("broadcast", { event: "unmute" }, ({ payload }) => {
         if (payload?.targetId === myId) {
           setMicOn(true);
-          if (localStreamRef.current) {
-            localStreamRef.current.getAudioTracks().forEach((t) => {
-              t.enabled = true;
-            });
-          }
+          localStreamRef.current?.getAudioTracks().forEach((t) => {
+            t.enabled = true;
+          });
           toast("Unmuted by the Host.", "success");
         }
       })
       .on("broadcast", { event: "remove" }, ({ payload }) => {
         if (payload?.targetId === myId) {
-          if (localStreamRef.current) {
-            localStreamRef.current.getTracks().forEach((t) => t.stop());
-            localStreamRef.current = null;
-          }
+          localStreamRef.current?.getTracks().forEach((t) => t.stop());
+          localStreamRef.current = null;
           setRemovedByHost(true);
           toast("You were removed or declined by the Host.", "error");
         }
@@ -251,6 +455,7 @@ export default function ExchangeSessionRoomPage() {
     channelRef.current = channel;
 
     return () => {
+      Array.from(peersRef.current.keys()).forEach((id) => closePeer(id));
       void channel.untrack();
       void supabase.removeChannel(channel);
       channelRef.current = null;
@@ -258,7 +463,6 @@ export default function ExchangeSessionRoomPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase, exchangeId, myId]);
 
-  // Re-track presence whenever our live state changes (name, mic, cam, hand, lobby status)
   useEffect(() => {
     const ch = channelRef.current;
     if (!ch) return;
@@ -274,7 +478,7 @@ export default function ExchangeSessionRoomPage() {
     } satisfies LiveMember);
   }, [myId, myName, myInitials, micOn, camOn, handRaised, myStatus]);
 
-  // Strictly ephemeral media cleanup (zero recording)
+  // Strictly ephemeral cleanup: stop every media track & peer connection immediately
   const stopAllMedia = useCallback(() => {
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((track) => track.stop());
@@ -286,9 +490,14 @@ export default function ExchangeSessionRoomPage() {
       screenStreamRef.current = null;
     }
     if (screenVideoRef.current) screenVideoRef.current.srcObject = null;
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "cam-stopped",
+      payload: { from: myId },
+    });
     setCamOn(false);
     setSharing(false);
-  }, []);
+  }, [myId]);
 
   const startCamera = useCallback(async () => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
@@ -307,6 +516,9 @@ export default function ExchangeSessionRoomPage() {
       localStreamRef.current = stream;
       if (localVideoRef.current) localVideoRef.current.srcObject = stream;
       setCamOn(true);
+
+      // Push live tracks straight to all connected peers immediately
+      renegotiateAll();
     } catch (err) {
       const msg =
         err instanceof Error
@@ -319,15 +531,26 @@ export default function ExchangeSessionRoomPage() {
       setCamError(msg);
       setCamOn(false);
     }
-  }, [micOn]);
+  }, [micOn, renegotiateAll]);
 
   const toggleCamera = async () => {
     if (camOn) {
-      if (localStreamRef.current) {
-        localStreamRef.current.getTracks().forEach((t) => t.stop());
-        localStreamRef.current = null;
-      }
+      // Remove tracks from active peers & notify them to clear the tile
+      peersRef.current.forEach((pc) => {
+        pc.getSenders().forEach((sender) => {
+          if (sender.track && localStreamRef.current?.getTracks().includes(sender.track)) {
+            pc.removeTrack(sender);
+          }
+        });
+      });
+      localStreamRef.current?.getTracks().forEach((t) => t.stop());
+      localStreamRef.current = null;
       if (localVideoRef.current) localVideoRef.current.srcObject = null;
+      void channelRef.current?.send({
+        type: "broadcast",
+        event: "cam-stopped",
+        payload: { from: myId },
+      });
       setCamOn(false);
       toast("Camera stopped — live stream erased from memory.", "info");
     } else {
@@ -338,19 +561,15 @@ export default function ExchangeSessionRoomPage() {
   const toggleMic = () => {
     const next = !micOn;
     setMicOn(next);
-    if (localStreamRef.current) {
-      localStreamRef.current.getAudioTracks().forEach((t) => {
-        t.enabled = next;
-      });
-    }
+    localStreamRef.current?.getAudioTracks().forEach((t) => {
+      t.enabled = next;
+    });
   };
 
   const toggleScreenShare = async () => {
     if (sharing) {
-      if (screenStreamRef.current) {
-        screenStreamRef.current.getTracks().forEach((t) => t.stop());
-        screenStreamRef.current = null;
-      }
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current = null;
       if (screenVideoRef.current) screenVideoRef.current.srcObject = null;
       setSharing(false);
       toast("Screen share stopped and erased.", "info");
@@ -404,12 +623,10 @@ export default function ExchangeSessionRoomPage() {
     };
   }, [stopAllMedia]);
 
-  // Real Host Actions (broadcasted across ALL browsers)
+  // Host actions
   const admitMember = (target: LiveMember) => {
     if (!isHost) return;
-    setMembers((prev) =>
-      prev.map((m) => (m.id === target.id ? { ...m, status: "ADMITTED" } : m)),
-    );
+    setMembers((prev) => prev.map((m) => (m.id === target.id ? { ...m, status: "ADMITTED" } : m)));
     void channelRef.current?.send({
       type: "broadcast",
       event: "admit",
@@ -425,6 +642,7 @@ export default function ExchangeSessionRoomPage() {
       event: "remove",
       payload: { targetId: target.id },
     });
+    closePeer(target.id);
     setMembers((prev) => prev.filter((m) => m.id !== target.id));
     toast(`${target.name} removed from the session.`, "info");
   };
@@ -472,7 +690,6 @@ export default function ExchangeSessionRoomPage() {
     toast(next ? "Waiting lobby locked." : "Room opened — anyone with link can join.", "info");
   };
 
-  // Load persisted notes/agenda (never video)
   useEffect(() => {
     if (!canPersist || !supabase) return;
     supabase
@@ -535,6 +752,7 @@ export default function ExchangeSessionRoomPage() {
   };
 
   const endSession = async () => {
+    Array.from(peersRef.current.keys()).forEach((id) => closePeer(id));
     stopAllMedia();
     setRunning(false);
     setEnded(true);
@@ -551,19 +769,20 @@ export default function ExchangeSessionRoomPage() {
       ? `${window.location.origin}/exchanges/${exchangeId}/room`
       : `https://kinora.app/exchanges/${exchangeId}/room`;
 
-  // Flexible Google Meet grid that supports 1, 2, 3, 4, 5, 6+ real participants cleanly
   const gridCols =
     admitted.length <= 1
       ? "grid-cols-1 max-w-2xl mx-auto"
-      : admitted.length === 2
+      : admitted.length <= 4
         ? "grid-cols-1 sm:grid-cols-2"
-        : admitted.length <= 4
-          ? "grid-cols-1 sm:grid-cols-2"
-          : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3";
+        : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3";
 
   if (removedByHost) {
     return (
-      <AppShell eyebrow="Meeting Portal" title="You left the meeting" subtitle="The Host ended your access to this session room.">
+      <AppShell
+        eyebrow="Meeting Portal"
+        title="You left the meeting"
+        subtitle="The Host ended your access to this session room."
+      >
         <div className="surface-card max-w-md rounded-2xl p-6 space-y-4">
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
             All local camera and microphone streams were immediately cleared.
@@ -582,9 +801,9 @@ export default function ExchangeSessionRoomPage() {
 
   return (
     <AppShell
-      eyebrow="Meeting Portal · Live Sync"
+      eyebrow="Meeting Portal · Live P2P Video"
       title={`Room · ${exchangeId.slice(0, 8)}`}
-      subtitle={`Real-time synced meeting (${admitted.length} live). Only one Host controls the room — zero video recording.`}
+      subtitle={`Peer-to-peer WebRTC live video (${admitted.length} live). Zero recording — streams erase immediately when stopped or closed.`}
       action={
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="success">
@@ -620,7 +839,6 @@ export default function ExchangeSessionRoomPage() {
         </div>
       }
     >
-      {/* Host Waiting Lobby Alert */}
       {isHost && waiting.length > 0 && !ended && (
         <div
           className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs"
@@ -648,20 +866,25 @@ export default function ExchangeSessionRoomPage() {
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Video Stage */}
         <div className="lg:col-span-8 min-w-0 space-y-4">
           <div className="surface-card overflow-hidden rounded-2xl p-4 sm:p-5">
-            {/* Clean No-Overlap, No-Overflow Multi-Participant Grid */}
             <div className={`grid w-full min-w-0 gap-3 ${gridCols}`}>
               {admitted.map((p) => {
                 const isYou = p.id === myId;
                 const pIsHost = p.id === hostId;
+                const rStream = remoteStreams[p.id];
+                const hasRemoteVideo =
+                  !isYou && Boolean(rStream) && rStream.getVideoTracks().length > 0 && p.camOn;
+
                 return (
                   <div
                     key={p.id}
                     className="relative flex w-full min-w-0 aspect-video flex-col items-center justify-center rounded-2xl border overflow-hidden pb-9"
                     style={{
-                      borderColor: isYou && camOn ? "var(--accent)" : "var(--border-subtle)",
+                      borderColor:
+                        (isYou && camOn) || hasRemoteVideo
+                          ? "var(--accent)"
+                          : "var(--border-subtle)",
                       backgroundColor: "var(--bg-surface-elevated)",
                     }}
                   >
@@ -706,6 +929,8 @@ export default function ExchangeSessionRoomPage() {
                           </div>
                         )}
                       </>
+                    ) : hasRemoteVideo && rStream ? (
+                      <RemoteVideo stream={rStream} />
                     ) : (
                       <div className="z-10 flex flex-col items-center text-center px-4">
                         <div
@@ -718,13 +943,12 @@ export default function ExchangeSessionRoomPage() {
                           {p.name}
                         </p>
                         <p className="mt-0.5 flex items-center gap-1.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                          <PulseDot size={6} color="#10b981" /> Connected live
-                          {p.camOn ? " · Cam on" : ""}
+                          <PulseDot size={6} color="#10b981" />{" "}
+                          {p.camOn ? "Connecting video…" : "Connected live"}
                         </p>
                       </div>
                     )}
 
-                    {/* Top-left badges */}
                     <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
                       {pIsHost && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm">
@@ -738,7 +962,6 @@ export default function ExchangeSessionRoomPage() {
                       )}
                     </div>
 
-                    {/* Clean bottom-left pill (never overlaps center button or text!) */}
                     <span
                       className="absolute bottom-2.5 left-3 z-20 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium backdrop-blur-md"
                       style={{
@@ -758,7 +981,6 @@ export default function ExchangeSessionRoomPage() {
               })}
             </div>
 
-            {/* Dedicated Full-Width Screen Share Stage */}
             {sharing && (
               <div
                 className="mt-4 overflow-hidden rounded-xl border"
@@ -793,7 +1015,6 @@ export default function ExchangeSessionRoomPage() {
               </div>
             )}
 
-            {/* Google Meet / Teams Control Dock */}
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
@@ -881,7 +1102,6 @@ export default function ExchangeSessionRoomPage() {
             </div>
           </div>
 
-          {/* Collaborative Workspace */}
           <div className="surface-card rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div
@@ -949,7 +1169,6 @@ export default function ExchangeSessionRoomPage() {
           </div>
         </div>
 
-        {/* Right Panel: Real Synced People & Agenda */}
         <aside className="lg:col-span-4 space-y-4">
           <div className="surface-card rounded-2xl p-4">
             <div
@@ -1152,8 +1371,8 @@ export default function ExchangeSessionRoomPage() {
             </h3>
             <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
               {isHost
-                ? "Everyone connected appears in real time. Mute, remove, lock the lobby, or pass the Host crown to anyone."
-                : "Only the current Host can manage participants or transfer the Host crown."}
+                ? "Video streams peer-to-peer with zero recording. Mute/Unmute, remove, lock the lobby, or pass the Host crown anytime."
+                : "Video streams peer-to-peer with zero recording. Only the current Host can manage participants."}
             </p>
           </div>
         </aside>
@@ -1164,7 +1383,7 @@ export default function ExchangeSessionRoomPage() {
         onClose={() => setShareOpen(false)}
         url={roomUrl}
         title="Invite people to this meeting"
-        subtitle="Share this room link. Anyone who opens it shows up live right here in real time."
+        subtitle="Share this room link. Anyone who opens it shows up live right here with peer-to-peer video."
         shareText="Join my live KINORA session room:"
       />
     </AppShell>
