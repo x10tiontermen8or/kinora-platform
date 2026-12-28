@@ -7,7 +7,9 @@ import { ArrowDownLeft, ArrowUpRight, Database, Download, Lock, Send, ShieldChec
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { CreditFlowChart } from "@/components/CreditFlowChart";
+import { CreditGoalPlanner } from "@/components/CreditGoalPlanner";
 import { CreditTipModal } from "@/components/CreditTipModal";
+import { LedgerStatementModal } from "@/components/LedgerStatementModal";
 import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { RollingCounter } from "@/components/RollingCounter";
@@ -123,6 +125,7 @@ export default function WalletPage() {
           >
             <Send className="h-3 w-3" /> Send / Tip
           </button>
+          <LedgerStatementModal ledger={ledger} balance={balance} />
           <button
             type="button"
             onClick={exportCsv}
@@ -205,6 +208,8 @@ export default function WalletPage() {
 
       {/* Interactive Credit Flow Chart (#13) */}
       <CreditFlowChart ledger={ledger} />
+
+      <CreditGoalPlanner currentBalance={balance} />
 
       {/* Ledger */}
       <div className="surface-card rounded-2xl overflow-hidden">
