@@ -7,7 +7,9 @@ import {
   Building2,
   CheckCircle2,
   FileClock,
+  Flag,
   Loader2,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   XCircle,
@@ -68,6 +70,23 @@ interface AuditLogRow {
   created_at: string;
 }
 
+interface FeatureFlagRow {
+  key: string;
+  enabled: boolean;
+  rollout_pct: number;
+  description: string;
+}
+
+interface ReconciliationRow {
+  id: string;
+  wallets_checked: number;
+  mismatches_found: number;
+  negative_balances: number;
+  unbalanced_groups: number;
+  status: string;
+  run_at: string;
+}
+
 export default function AdminPage() {
   const supabase = useMemo(() => createClient(), []);
   const { user, profile, openAuth } = useAuth();
@@ -80,6 +99,8 @@ export default function AdminPage() {
   const [wsReqs, setWsReqs] = useState<WorkspaceReqRow[]>([]);
   const [disputedMilestones, setDisputedMilestones] = useState<DisputedMilestoneRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
+  const [flags, setFlags] = useState<FeatureFlagRow[]>([]);
+  const [reconRuns, setReconRuns] = useState<ReconciliationRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -88,13 +109,15 @@ export default function AdminPage() {
     if (!supabase || !user || !isAdmin) return;
     setLoading(true);
     setError(null);
-    const [repRes, disRes, fraudRes, wsRes, msRes, logRes] = await Promise.all([
+    const [repRes, disRes, fraudRes, wsRes, msRes, logRes, flagRes, recRes] = await Promise.all([
       supabase.from("reports").select("id, target_type, reason, status, created_at").order("created_at", { ascending: false }).limit(20),
       supabase.from("disputes").select("id, exchange_id, reason, status, created_at").order("created_at", { ascending: false }).limit(20),
       supabase.from("fraud_flags").select("id, flag_type, severity, details, status, created_at").order("created_at", { ascending: false }).limit(20),
       supabase.from("workspace_requests").select("id, requested_name, kind, request_type, status, created_at").order("created_at", { ascending: false }).limit(20),
       supabase.from("paid_milestones").select("id, title, amount_minor, status, notes, paid_projects(title)").eq("status", "DISPUTED").limit(20),
       supabase.from("audit_logs").select("id, action, entity_type, created_at").order("created_at", { ascending: false }).limit(20),
+      supabase.from("feature_flags").select("key, enabled, rollout_pct, description").order("key"),
+      supabase.from("reconciliation_runs").select("id, wallets_checked, mismatches_found, negative_balances, unbalanced_groups, status, run_at").order("run_at", { ascending: false }).limit(5),
     ]);
     setLoading(false);
     if (repRes.error) {
@@ -111,6 +134,8 @@ export default function AdminPage() {
     setWsReqs((wsRes.data ?? []) as WorkspaceReqRow[]);
     setDisputedMilestones((msRes.data ?? []) as unknown as DisputedMilestoneRow[]);
     setAuditLogs((logRes.data ?? []) as AuditLogRow[]);
+    setFlags((flagRes.data ?? []) as FeatureFlagRow[]);
+    setReconRuns((recRes.data ?? []) as ReconciliationRow[]);
   }, [supabase, user, isAdmin]);
 
   useEffect(() => {
@@ -154,6 +179,37 @@ export default function AdminPage() {
     setBusyId(null);
     if (err) return toast(err.message, "error");
     toast(`Disputed milestone resolved (${resolution}).`, "success");
+    await load();
+  };
+
+  const toggleFlag = async (flag: FeatureFlagRow) => {
+    if (!supabase) return;
+    setBusyId(flag.key);
+    const { error: err } = await supabase.rpc("admin_set_feature_flag", {
+      p_key: flag.key,
+      p_enabled: !flag.enabled,
+      p_rollout_pct: flag.rollout_pct,
+    });
+    setBusyId(null);
+    if (err) return toast(err.message, "error");
+    toast(`Flag "${flag.key}" ${!flag.enabled ? "enabled" : "disabled"}.`, "success");
+    await load();
+  };
+
+  const runIntegrityChecks = async () => {
+    if (!supabase) return;
+    setBusyId("integrity");
+    const [rec, sybil] = await Promise.all([
+      supabase.rpc("reconcile_credit_ledger"),
+      supabase.rpc("run_anti_sybil_scan"),
+    ]);
+    setBusyId(null);
+    if (rec.error) return toast(rec.error.message, "error");
+    const status = (rec.data as { status?: string } | null)?.status ?? "OK";
+    toast(
+      `Reconciliation: ${status} · Anti-sybil scan complete (${sybil.error ? "warn" : "clean"}).`,
+      status === "OK" ? "success" : "error",
+    );
     await load();
   };
 
@@ -216,6 +272,87 @@ export default function AdminPage() {
                 {loading ? "…" : pendingWs}
               </p>
             </div>
+          </div>
+
+          {/* System Reliability: Ledger Reconciliation & Feature Flags (#2, #6, #7, #8) */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <section className="surface-card rounded-2xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+                  <Flag className="h-4 w-4" style={{ color: "var(--accent)" }} />
+                  Feature Flags &amp; Kill Switches
+                </h2>
+                <Badge tone="accent">MFA (aal2) recommended</Badge>
+              </div>
+              <div className="space-y-2">
+                {flags.map((f) => (
+                  <div
+                    key={f.key}
+                    className="flex items-center justify-between gap-3 rounded-xl border p-3 text-xs"
+                    style={{ backgroundColor: "var(--bg-surface-elevated)", borderColor: "var(--border-subtle)" }}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-mono font-semibold" style={{ color: "var(--text-primary)" }}>
+                        {f.key} <span className="font-normal" style={{ color: "var(--text-muted)" }}>({f.rollout_pct}%)</span>
+                      </p>
+                      <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                        {f.description}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busyId === f.key}
+                      onClick={() => void toggleFlag(f)}
+                      className="rounded-full px-3 py-1 text-[10px] font-semibold cursor-pointer shrink-0 disabled:opacity-50"
+                      style={{
+                        backgroundColor: f.enabled ? "rgba(16,185,129,0.16)" : "var(--bg-hover)",
+                        color: f.enabled ? "#10b981" : "var(--text-secondary)",
+                      }}
+                    >
+                      {f.enabled ? "ON" : "OFF"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="surface-card rounded-2xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+                  Ledger Reconciliation &amp; Integrity
+                </h2>
+                <button
+                  type="button"
+                  disabled={busyId === "integrity"}
+                  onClick={() => void runIntegrityChecks()}
+                  className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                  style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+                >
+                  <RefreshCw className={`h-3 w-3 ${busyId === "integrity" ? "animate-spin" : ""}`} />
+                  Run Invariant + Sybil Scan
+                </button>
+              </div>
+              {reconRuns.length === 0 ? (
+                <p className="py-6 text-center text-xs" style={{ color: "var(--text-muted)" }}>
+                  No reconciliation runs recorded yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {reconRuns.map((r) => (
+                    <div
+                      key={r.id}
+                      className="flex items-center justify-between rounded-xl border px-3 py-2 text-[11px]"
+                      style={{ backgroundColor: "var(--bg-surface-elevated)", borderColor: "var(--border-subtle)" }}
+                    >
+                      <span style={{ color: "var(--text-primary)" }}>
+                        Checked {r.wallets_checked} wallets · {r.mismatches_found} drift · {r.negative_balances} neg
+                      </span>
+                      <Badge tone={r.status === "OK" ? "success" : "warning"}>{r.status}</Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
 
           {/* Pending Workspace Requests */}

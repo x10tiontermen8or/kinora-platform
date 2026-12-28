@@ -19,10 +19,28 @@ export default function SettingsPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const exportData = async () => {
+    if (user) {
+      const res = await fetch("/api/v1/privacy/export");
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: "Export failed" }));
+        toast(err.error ?? "Could not export data.", "error");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "kinora-data-export.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Complete DPDP Postgres export (JSON) downloaded!", "success");
+      return;
+    }
+
     const payload = {
       exportedAt: new Date().toISOString(),
-      compliance: "India DPDP Act Data Export",
-      account: { id: user?.id ?? "preview", email: user?.email ?? "guest@kinora.app" },
+      compliance: "India DPDP Act Data Export (Preview)",
+      account: { id: "preview", email: "guest@kinora.app" },
       profile: profile ?? null,
       walletBalance: walletBalance ?? 0,
     };
@@ -33,11 +51,7 @@ export default function SettingsPage() {
     a.download = "kinora-my-data.json";
     a.click();
     URL.revokeObjectURL(url);
-
-    if (supabase && user) {
-      await supabase.from("data_requests").insert({ user_id: user.id, request_type: "EXPORT" });
-    }
-    toast("Your data export (JSON) has been downloaded.", "success");
+    toast("Preview data export (JSON) downloaded.", "success");
   };
 
   const requestDelete = async () => {
