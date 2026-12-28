@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { ReferralTracker } from "@/components/ReferralTracker";
 import { ShareModal } from "@/components/ShareModal";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
@@ -348,6 +349,8 @@ export default function CommunityPage() {
           </div>
         </div>
       )}
+
+      <ReferralTracker />
 
       <ShareModal
         open={shareOpen}

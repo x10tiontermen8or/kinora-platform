@@ -5,6 +5,7 @@ import { Clock, Download, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { NotificationPrefsCard } from "@/components/NotificationPrefsCard";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
@@ -105,6 +106,8 @@ export default function SettingsPage() {
             Join Pro waitlist
           </Button>
         </section>
+
+        <NotificationPrefsCard />
 
         {/* #17 DPDP Data Export & Delete */}
         <section className="surface-card rounded-2xl p-6 space-y-4 lg:col-span-2">

@@ -10,6 +10,8 @@ import { AvailabilityGrid } from "@/components/AvailabilityGrid";
 import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { SkillRoadmap } from "@/components/SkillRoadmap";
+import { MilestonesPanel } from "@/components/MilestonesPanel";
+import { WeeklyDigestCard } from "@/components/WeeklyDigestCard";
 import { useToast } from "@/components/ToastProvider";
 import { TrustBadges } from "@/components/TrustBadges";
 import { CURRENT_USER, PROOF_RECORDS } from "@/lib/mock-data";
@@ -407,6 +409,15 @@ export default function ProfilePage() {
 
         {/* Right column: 5-axis reputation + proof of work */}
         <div className="lg:col-span-5 space-y-6">
+          <MilestonesPanel completedSwaps={rep.completedCount} reliability={rep.reliability} />
+
+          <WeeklyDigestCard
+            username={profile?.username ?? CURRENT_USER.username}
+            swapsCompleted={rep.completedCount}
+            creditsBalance={100}
+            reliability={rep.reliability}
+          />
+
           <SpotlightCard className="p-6">
             <h3 className="text-sm font-semibold text-white mb-4">Multi-axis reputation</h3>
             <div className="space-y-4">

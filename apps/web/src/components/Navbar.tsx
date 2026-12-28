@@ -25,6 +25,7 @@ import {
 import { useAuth } from "./AuthProvider";
 import { CommandPalette } from "./CommandPalette";
 import { ConfirmModal } from "./ConfirmModal";
+import { LanguageToggle } from "./I18nProvider";
 import { NotificationsBell } from "./NotificationsBell";
 import { SoundToggle } from "./SoundToggle";
 import { ThemeSwitcher } from "./ThemeSwitcher";
@@ -141,6 +142,7 @@ export function Navbar({ showInlineNav = true }: { showInlineNav?: boolean }) {
 
           <div className="flex items-center gap-1.5 shrink-0">
             <CommandPalette />
+            <LanguageToggle />
             <SoundToggle />
             <ThemeSwitcher />
             <NotificationsBell />

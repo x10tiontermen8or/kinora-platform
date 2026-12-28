@@ -4,6 +4,7 @@ import { BRAND } from "@kinora/config";
 import { AmbientMesh } from "@/components/AmbientMesh";
 import { AuthProvider } from "@/components/AuthProvider";
 import { BackToTop } from "@/components/BackToTop";
+import { I18nProvider } from "@/components/I18nProvider";
 import { ScrollStoryRail } from "@/components/ScrollStoryRail";
 import { ShortcutsModal } from "@/components/ShortcutsModal";
 import { ToastProvider } from "@/components/ToastProvider";
@@ -43,15 +44,17 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-orange-500/25">
-        <AuthProvider>
-          <ToastProvider>
-            <ScrollStoryRail />
-            <AmbientMesh />
-            {children}
-            <ShortcutsModal />
-            <BackToTop />
-          </ToastProvider>
-        </AuthProvider>
+        <I18nProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <ScrollStoryRail />
+              <AmbientMesh />
+              {children}
+              <ShortcutsModal />
+              <BackToTop />
+            </ToastProvider>
+          </AuthProvider>
+        </I18nProvider>
       </body>
     </html>
   );

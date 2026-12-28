@@ -18,7 +18,9 @@ import {
 } from "lucide-react";
 import { AmbientBackdrop } from "./MotionPrimitives";
 import { useAuth } from "./AuthProvider";
+import { useI18n } from "./I18nProvider";
 import { Navbar } from "./Navbar";
+import { useUnreadMessagesCount } from "@/lib/useUnreadMessages";
 
 const SIDEBAR_ITEMS = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
@@ -54,8 +56,15 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const { user, profile, openAuth } = useAuth();
+  const { t } = useI18n();
+  const unreadCount = useUnreadMessagesCount();
   const isAdmin = profile?.is_admin === true;
   const visibleSidebarItems = isAdmin ? [...SIDEBAR_ITEMS, ADMIN_ITEM] : SIDEBAR_ITEMS;
+  const labelFor = (item: { href: string; label: string }) => {
+    const key = `nav.${item.label.toLowerCase()}`;
+    const translated = t(key);
+    return translated === key ? item.label : translated;
+  };
 
   return (
     <div className="relative min-h-screen" style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-primary)" }}>
@@ -82,7 +91,15 @@ export function AppShell({
                 }}
               >
                 <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
-                <span>{item.label}</span>
+                <span className="flex-1">{labelFor(item)}</span>
+                {item.href === "/messages" && unreadCount > 0 && (
+                  <span
+                    className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  >
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -169,7 +186,7 @@ export function AppShell({
               }}
             >
               <item.icon className="h-4 w-4" strokeWidth={active ? 2.2 : 1.7} />
-              <span>{item.label}</span>
+              <span>{labelFor(item)}</span>
             </Link>
           );
         })}
