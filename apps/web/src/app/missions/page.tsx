@@ -341,13 +341,14 @@ export default function MissionsPage() {
       action={
         <div className="flex items-center gap-2">
           {liveCount > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-500">
               <Database className="h-3.5 w-3.5" /> {liveCount} live
             </span>
           )}
           <button
             onClick={() => (user ? setModalOpen(true) : openAuth("signin"))}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+            style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
           >
             <Plus className="h-3.5 w-3.5" /> {user ? t("miss.newMission") : t("miss.signInCreate")}
           </button>
@@ -414,16 +415,16 @@ export default function MissionsPage() {
       <SpotlightCard className="mb-6 p-6">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+            <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: "var(--text-secondary)" }}>
               <span className="inline-flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5 text-violet-300" /> {t("miss.due")} {activeMission.deadlineLabel}
+                <Calendar className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} /> {t("miss.due")} {activeMission.deadlineLabel}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Coins className="h-3.5 w-3.5 text-amber-300" /> {activeMission.creditPool} {t("miss.creditPool")}
+                <Coins className="h-3.5 w-3.5 text-amber-500" /> {activeMission.creditPool} {t("miss.creditPool")}
               </span>
             </div>
-            <h2 className="mt-2 text-xl font-semibold text-white">{activeMission.title}</h2>
-            <p className="mt-1.5 text-sm text-slate-400">{activeMission.problemStatement}</p>
+            <h2 className="mt-2 text-xl font-semibold" style={{ color: "var(--text-primary)" }}>{activeMission.title}</h2>
+            <p className="mt-1.5 text-sm" style={{ color: "var(--text-secondary)" }}>{activeMission.problemStatement}</p>
           </div>
 
           <div className="flex flex-col items-start gap-3 lg:items-end shrink-0">
@@ -432,20 +433,22 @@ export default function MissionsPage() {
                 <div
                   key={mem.name}
                   title={`${mem.name} · ${mem.role}`}
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0B101D] bg-gradient-to-br ${mem.accent} text-[11px] font-semibold text-white`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 bg-gradient-to-br ${mem.accent} text-[11px] font-semibold text-white`}
+                  style={{ borderColor: "var(--bg-surface)" }}
                 >
                   {mem.initials}
                 </div>
               ))}
             </div>
             <div className="w-48">
-              <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+              <div className="flex justify-between text-[11px] mb-1" style={{ color: "var(--text-secondary)" }}>
                 <span>{t("miss.progress")}</span>
-                <span className="tabular-nums text-white font-medium">{pct}%</span>
+                <span className="tabular-nums font-semibold" style={{ color: "var(--text-primary)" }}>{pct}%</span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--ring-track)" }}>
                 <motion.div
-                  className="h-full rounded-full bg-gradient-to-r from-violet-500 via-sky-400 to-emerald-400"
+                  className="h-full rounded-full"
+                  style={{ backgroundColor: "var(--accent)" }}
                   animate={{ width: `${pct}%` }}
                   transition={{ duration: 0.6, ease: EASE_LUXURY }}
                 />
@@ -461,11 +464,21 @@ export default function MissionsPage() {
           value={newTaskTitle}
           onChange={(e) => setNewTaskTitle(e.target.value)}
           placeholder={t("miss.addTaskPh")}
-          className="flex-1 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50"
+          className="flex-1 rounded-full border px-4 py-2 text-xs outline-none focus:border-[var(--accent)]"
+          style={{
+            borderColor: "var(--border-default)",
+            backgroundColor: "var(--bg-input)",
+            color: "var(--text-primary)",
+          }}
         />
         <button
           type="submit"
-          className="rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-xs font-medium text-white hover:bg-white/12 cursor-pointer"
+          className="rounded-full border px-4 py-2 text-xs font-medium hover:bg-[var(--bg-hover)] cursor-pointer"
+          style={{
+            borderColor: "var(--border-default)",
+            backgroundColor: "var(--bg-surface)",
+            color: "var(--text-primary)",
+          }}
         >
           {t("miss.addTask")}
         </button>
@@ -478,12 +491,16 @@ export default function MissionsPage() {
           return (
             <div
               key={col.id}
-              className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3"
+              className="rounded-2xl border p-3"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-surface)",
+              }}
             >
               <div className="mb-3 flex items-center justify-between px-1.5">
                 <div className="flex items-center gap-2">
                   <span className={`h-2 w-2 rounded-full ${col.dot}`} />
-                  <span className="text-xs font-semibold text-slate-200">
+                  <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
                     {col.id === "TODO"
                       ? t("miss.colTodo")
                       : col.id === "IN_PROGRESS"
@@ -493,7 +510,7 @@ export default function MissionsPage() {
                           : t("miss.colDone")}
                   </span>
                 </div>
-                <span className="text-[11px] text-slate-500 tabular-nums">{items.length}</span>
+                <span className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>{items.length}</span>
               </div>
 
               <div className="space-y-2.5 min-h-[120px]">
@@ -687,43 +704,56 @@ export default function MissionsPage() {
               initial={{ opacity: 0, y: 20, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.96 }}
-              className="glass-panel w-full max-w-md rounded-3xl p-6"
+              className="surface-card w-full max-w-md rounded-3xl p-6"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-white">Start a new mission</h3>
+                <h3 className="text-lg font-semibold" style={{ color: "var(--text-primary)" }}>Start a new mission</h3>
                 <button
                   type="button"
+                  aria-label="Close"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-full p-1.5 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="rounded-full p-1.5 cursor-pointer hover:bg-[var(--bg-hover)]"
+                  style={{ color: "var(--text-secondary)" }}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               <div className="mt-4 space-y-3">
                 <div>
-                  <label className="text-xs text-slate-400">Mission title</label>
+                  <label className="text-xs" style={{ color: "var(--text-secondary)" }}>Mission title</label>
                   <input
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
                     placeholder="e.g. Build Campus Event App"
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white outline-none focus:border-violet-400/50"
+                    className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
+                    style={{
+                      borderColor: "var(--border-default)",
+                      backgroundColor: "var(--bg-input)",
+                      color: "var(--text-primary)",
+                    }}
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-400">Problem statement</label>
+                  <label className="text-xs" style={{ color: "var(--text-secondary)" }}>Problem statement</label>
                   <textarea
                     rows={3}
                     value={newProblem}
                     onChange={(e) => setNewProblem(e.target.value)}
                     placeholder="What are you building and who do you need?"
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white outline-none focus:border-violet-400/50 resize-none"
+                    className="mt-1 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)] resize-none"
+                    style={{
+                      borderColor: "var(--border-default)",
+                      backgroundColor: "var(--bg-input)",
+                      color: "var(--text-primary)",
+                    }}
                   />
                 </div>
               </div>
               <button
                 type="submit"
                 disabled={creating}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-white py-2.5 text-sm font-semibold text-[#05070D] hover:bg-violet-100 disabled:opacity-60 cursor-pointer"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
               >
                 {creating && <Loader2 className="h-4 w-4 animate-spin" />}
                 Create mission
