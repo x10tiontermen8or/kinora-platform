@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { PulseDot } from "@/components/PulseDot";
 import { RoomPresenceCursors } from "@/components/RoomPresenceCursors";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
@@ -46,8 +47,14 @@ export default function ExchangeSessionRoomPage() {
   const { user } = useAuth();
   const { toast } = useToast();
 
+  const localVideoRef = useRef<HTMLVideoElement | null>(null);
+  const screenVideoRef = useRef<HTMLVideoElement | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
+
   const [micOn, setMicOn] = useState(true);
-  const [camOn, setCamOn] = useState(true);
+  const [camOn, setCamOn] = useState(false);
+  const [camError, setCamError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const [running, setRunning] = useState(true);
   const [seconds, setSeconds] = useState(0);
@@ -57,6 +64,137 @@ export default function ExchangeSessionRoomPage() {
   const [saving, setSaving] = useState(false);
   const canPersist = Boolean(supabase && user && isUuid(exchangeId));
 
+  // Strictly ephemeral: immediately stop all tracks & erase video refs (never recorded)
+  const stopAllMedia = useCallback(() => {
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach((track) => track.stop());
+      localStreamRef.current = null;
+    }
+    if (localVideoRef.current) {
+      localVideoRef.current.srcObject = null;
+    }
+    if (screenStreamRef.current) {
+      screenStreamRef.current.getTracks().forEach((track) => track.stop());
+      screenStreamRef.current = null;
+    }
+    if (screenVideoRef.current) {
+      screenVideoRef.current.srcObject = null;
+    }
+    setCamOn(false);
+    setSharing(false);
+  }, []);
+
+  const startCamera = useCallback(async () => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setCamError("Camera/microphone API is not supported in this browser.");
+      return;
+    }
+    setCamError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: true,
+      });
+      // Immediately honor current mute state
+      stream.getAudioTracks().forEach((t) => {
+        t.enabled = micOn;
+      });
+      localStreamRef.current = stream;
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = stream;
+      }
+      setCamOn(true);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.name === "NotAllowedError"
+            ? "Camera permission denied. Allow camera & mic in your browser address bar, then retry."
+            : err.message
+          : "Could not access camera.";
+      setCamError(msg);
+      setCamOn(false);
+    }
+  }, [micOn]);
+
+  const toggleCamera = async () => {
+    if (camOn) {
+      // Stop video track immediately so the hardware camera LED turns off
+      if (localStreamRef.current) {
+        localStreamRef.current.getVideoTracks().forEach((t) => t.stop());
+        localStreamRef.current.getAudioTracks().forEach((t) => t.stop());
+        localStreamRef.current = null;
+      }
+      if (localVideoRef.current) localVideoRef.current.srcObject = null;
+      setCamOn(false);
+      toast("Camera stopped — live stream cleared from memory.", "info");
+    } else {
+      await startCamera();
+    }
+  };
+
+  const toggleMic = () => {
+    const next = !micOn;
+    setMicOn(next);
+    if (localStreamRef.current) {
+      localStreamRef.current.getAudioTracks().forEach((t) => {
+        t.enabled = next;
+      });
+    }
+  };
+
+  const toggleScreenShare = async () => {
+    if (sharing) {
+      if (screenStreamRef.current) {
+        screenStreamRef.current.getTracks().forEach((t) => t.stop());
+        screenStreamRef.current = null;
+      }
+      if (screenVideoRef.current) screenVideoRef.current.srcObject = null;
+      setSharing(false);
+      toast("Screen share stopped and cleared.", "info");
+      return;
+    }
+
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getDisplayMedia) {
+      toast("Screen sharing is not supported in this browser.", "error");
+      return;
+    }
+
+    try {
+      const screenStream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: false,
+      });
+      screenStreamRef.current = screenStream;
+      if (screenVideoRef.current) {
+        screenVideoRef.current.srcObject = screenStream;
+      }
+      // Auto-clean when user clicks browser's native "Stop sharing" button
+      const videoTrack = screenStream.getVideoTracks()[0];
+      if (videoTrack) {
+        videoTrack.onended = () => {
+          if (screenVideoRef.current) screenVideoRef.current.srcObject = null;
+          screenStreamRef.current = null;
+          setSharing(false);
+        };
+      }
+      setSharing(true);
+      toast("Screen share is live (not recorded).", "success");
+    } catch {
+      // User dismissed share picker
+    }
+  };
+
+  // Wipe all video/audio streams automatically on unmount or tab close
+  useEffect(() => {
+    const handleUnload = () => stopAllMedia();
+    window.addEventListener("beforeunload", handleUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleUnload);
+      stopAllMedia();
+    };
+  }, [stopAllMedia]);
+
+  // Load persisted notes/agenda (never video)
   useEffect(() => {
     if (!canPersist || !supabase) return;
     supabase
@@ -120,13 +258,14 @@ export default function ExchangeSessionRoomPage() {
   };
 
   const endSession = async () => {
+    stopAllMedia();
     setRunning(false);
     setEnded(true);
     if (canPersist) {
       const ok = await persistRoom({ end: true });
-      if (ok) toast(`Session logged to Supabase (${mm}:${ss}). Attendance proof saved!`, "success");
+      if (ok) toast(`Session ended (${mm}:${ss}). Live video cleared & attendance logged.`, "success");
     } else {
-      toast(`Session logged (${mm}:${ss}). Sign in with a live exchange to persist proof.`, "success");
+      toast(`Session ended (${mm}:${ss}). All live video & audio erased immediately.`, "success");
     }
   };
 
@@ -134,14 +273,18 @@ export default function ExchangeSessionRoomPage() {
     <AppShell
       eyebrow="Live Session Room"
       title={`Exchange Room · ${exchangeId.slice(0, 8)}`}
-      subtitle="Focused video, screen-share, agenda checklist, and shared notes with automatic attendance logging."
+      subtitle="Live-only camera & screen share — zero recording. All video and audio streams are erased immediately when you stop or leave."
       action={
         <div className="flex items-center gap-2">
+          <Badge tone="success">
+            <PulseDot size={6} /> Live only · Not recorded
+          </Badge>
           <Badge tone={ended ? "success" : "accent"}>
             <Clock className="h-3 w-3" /> {mm}:{ss}
           </Badge>
           <Link
             href="/exchanges"
+            onClick={() => stopAllMedia()}
             className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-hover)]"
             style={{
               borderColor: "var(--border-default)",
@@ -160,59 +303,98 @@ export default function ExchangeSessionRoomPage() {
         <div className="lg:col-span-8 space-y-4">
           <div className="surface-card rounded-2xl p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {/* Self Live Camera Tile */}
               <div
                 className="relative flex aspect-video items-center justify-center rounded-xl border overflow-hidden"
                 style={{
-                  borderColor: "var(--border-subtle)",
+                  borderColor: camOn ? "var(--accent)" : "var(--border-subtle)",
                   backgroundColor: "var(--bg-surface-elevated)",
                 }}
               >
-                <div className="text-center">
-                  <div
-                    className="mx-auto flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold text-white"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  >
-                    YOU
+                <video
+                  ref={localVideoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={`h-full w-full object-cover -scale-x-100 ${camOn ? "block" : "hidden"}`}
+                />
+                {!camOn && (
+                  <div className="text-center px-4">
+                    <div
+                      className="mx-auto flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold text-white"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    >
+                      YOU
+                    </div>
+                    <p className="mt-2 text-xs font-medium" style={{ color: "var(--text-primary)" }}>
+                      {ended ? "Session ended · stream erased" : "Camera is off"}
+                    </p>
+                    {!ended && (
+                      <button
+                        type="button"
+                        onClick={() => void startCamera()}
+                        className="mt-3 rounded-full px-4 py-1.5 text-[11px] font-semibold cursor-pointer transition-opacity hover:opacity-90"
+                        style={{
+                          backgroundColor: "var(--btn-primary-bg)",
+                          color: "var(--btn-primary-text)",
+                        }}
+                      >
+                        Start Live Camera
+                      </button>
+                    )}
+                    {camError && (
+                      <p className="mt-2 text-[10px] text-rose-500 max-w-[220px] mx-auto">
+                        {camError}
+                      </p>
+                    )}
                   </div>
-                  <p className="mt-2 text-xs font-medium" style={{ color: "var(--text-primary)" }}>
-                    {camOn ? "Camera preview ready" : "Camera turned off"}
-                  </p>
-                  <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-                    WebRTC / LiveKit signaling ready
-                  </p>
-                </div>
+                )}
                 <span
-                  className="absolute bottom-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-medium"
+                  className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-medium"
                   style={{
                     backgroundColor: "var(--bg-header)",
                     color: "var(--text-primary)",
                   }}
                 >
+                  {camOn && <PulseDot size={6} color="#10b981" />}
                   You · {micOn ? "Mic On" : "Muted"}
                 </span>
               </div>
 
+              {/* Screen Share / Partner Tile */}
               <div
                 className="relative flex aspect-video items-center justify-center rounded-xl border overflow-hidden"
                 style={{
-                  borderColor: "var(--border-subtle)",
+                  borderColor: sharing ? "var(--accent)" : "var(--border-subtle)",
                   backgroundColor: "var(--bg-surface-elevated)",
                 }}
               >
-                <div className="text-center">
-                  <div
-                    className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border text-lg font-semibold"
-                    style={{
-                      borderColor: "var(--border-default)",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    PT
+                <video
+                  ref={screenVideoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={`h-full w-full object-contain bg-black ${sharing ? "block" : "hidden"}`}
+                />
+                {!sharing && (
+                  <div className="text-center px-4">
+                    <div
+                      className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border text-lg font-semibold"
+                      style={{
+                        borderColor: "var(--border-default)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      PT
+                    </div>
+                    <p className="mt-2 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                      Waiting for partner to join
+                    </p>
+                    <p className="mt-0.5 text-[10px]" style={{ color: "var(--text-muted)" }}>
+                      Share your screen below to demo live
+                    </p>
                   </div>
-                  <p className="mt-2 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
-                    Waiting for partner to join
-                  </p>
-                </div>
+                )}
                 <span
                   className="absolute bottom-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-medium"
                   style={{
@@ -220,7 +402,7 @@ export default function ExchangeSessionRoomPage() {
                     color: "var(--text-secondary)",
                   }}
                 >
-                  Exchange Partner
+                  {sharing ? "Live Screen Share" : "Exchange Partner"}
                 </span>
               </div>
             </div>
@@ -229,8 +411,9 @@ export default function ExchangeSessionRoomPage() {
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
-                onClick={() => setMicOn((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium cursor-pointer"
+                onClick={toggleMic}
+                disabled={ended}
+                className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium cursor-pointer disabled:opacity-50"
                 style={{
                   borderColor: micOn ? "var(--border-default)" : "#e11d48",
                   backgroundColor: micOn ? "var(--bg-surface-elevated)" : "rgba(225,29,72,0.12)",
@@ -242,24 +425,23 @@ export default function ExchangeSessionRoomPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setCamOn((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium cursor-pointer"
+                onClick={() => void toggleCamera()}
+                disabled={ended}
+                className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium cursor-pointer disabled:opacity-50"
                 style={{
-                  borderColor: camOn ? "var(--border-default)" : "#e11d48",
-                  backgroundColor: camOn ? "var(--bg-surface-elevated)" : "rgba(225,29,72,0.12)",
-                  color: camOn ? "var(--text-primary)" : "#e11d48",
+                  borderColor: camOn ? "var(--accent)" : "var(--border-default)",
+                  backgroundColor: camOn ? "var(--bg-surface-elevated)" : "transparent",
+                  color: camOn ? "var(--accent-text)" : "var(--text-primary)",
                 }}
               >
                 {camOn ? <Video className="h-3.5 w-3.5" /> : <VideoOff className="h-3.5 w-3.5" />}
-                {camOn ? "Camera On" : "Camera Off"}
+                {camOn ? "Stop Camera" : "Turn On Camera"}
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setSharing((v) => !v);
-                  toast(!sharing ? "Screen share ready (connect LiveKit token in prod)." : "Screen share stopped.", "info");
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium cursor-pointer"
+                onClick={() => void toggleScreenShare()}
+                disabled={ended}
+                className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium cursor-pointer disabled:opacity-50"
                 style={{
                   borderColor: sharing ? "var(--accent)" : "var(--border-default)",
                   backgroundColor: sharing ? "var(--bg-surface-elevated)" : "transparent",
@@ -267,19 +449,19 @@ export default function ExchangeSessionRoomPage() {
                 }}
               >
                 <Monitor className="h-3.5 w-3.5" />
-                {sharing ? "Sharing" : "Share Screen"}
+                {sharing ? "Stop Sharing" : "Share Screen"}
               </button>
               {!ended ? (
                 <button
                   type="button"
-                  onClick={endSession}
+                  onClick={() => void endSession()}
                   className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white cursor-pointer hover:bg-rose-700"
                 >
                   <PhoneOff className="h-3.5 w-3.5" /> End &amp; Log Proof
                 </button>
               ) : (
                 <Badge tone="success">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Attendance Logged ({mm}:{ss})
+                  <ShieldCheck className="h-3.5 w-3.5" /> Video Erased · Attendance Logged ({mm}:{ss})
                 </Badge>
               )}
             </div>
@@ -351,11 +533,12 @@ export default function ExchangeSessionRoomPage() {
 
           <div className="surface-card rounded-2xl p-5 space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>
-              Trust protection
+              Zero-recording privacy
             </h3>
             <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              Attendance timestamps and completed checklist items stay tied to this exchange so
-              disputes resolve fairly and credits only release after mutual sign-off.
+              Video, audio, and screen-share streams run strictly live in memory and are never
+              recorded or uploaded. Hanging up, stopping the camera, or closing this tab releases
+              every media track immediately. Only attendance duration and your saved text notes are kept.
             </p>
           </div>
         </aside>
