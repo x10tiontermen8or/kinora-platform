@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { useI18n } from "@/components/I18nProvider";
 import { ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { KINORA_EASE } from "@/lib/motion";
 import {
@@ -42,6 +43,7 @@ const FIRST_STEPS = [
 
 export default function DashboardPage() {
   const { user, profile, walletBalance } = useAuth();
+  const { t } = useI18n();
   const topMatch = useMemo(() => rankMatches(CURRENT_USER, CANDIDATE_PROFILES)[0], []);
   const previewBalance = useMemo(() => INITIAL_LEDGER.reduce((s, tx) => s + tx.amount, 0), []);
   const balance = user && walletBalance !== null ? walletBalance : previewBalance;
@@ -57,18 +59,24 @@ export default function DashboardPage() {
     user?.email?.split("@")[0] ||
     null;
 
+  const translatedSteps = [
+    { ...FIRST_STEPS[0], title: t("dash.step1") },
+    { ...FIRST_STEPS[1], title: t("dash.step2") },
+    { ...FIRST_STEPS[2], title: t("dash.step3") },
+  ];
+
   const kpis = [
-    { label: "Credits", value: `${balance} cr`, icon: Coins },
-    { label: "Active swaps", value: `${activeSwaps}`, icon: Repeat2 },
-    { label: "Open tasks", value: `${openTasks}`, icon: Layers },
-    { label: "Verified proof", value: `${CURRENT_USER.reputation.completedCount}`, icon: Award },
+    { label: t("dash.kpiCredits"), value: `${balance} cr`, icon: Coins },
+    { label: t("dash.kpiSwaps"), value: `${activeSwaps}`, icon: Repeat2 },
+    { label: t("dash.kpiTasks"), value: `${openTasks}`, icon: Layers },
+    { label: t("dash.kpiProof"), value: `${CURRENT_USER.reputation.completedCount}`, icon: Award },
   ];
 
   return (
     <AppShell
-      eyebrow={firstName ? `Welcome back, ${firstName}` : "Home"}
-      title="Your next best swap is ready."
-      subtitle="One place to match with complementary builders, ship real work, and earn proof people actually trust."
+      eyebrow={firstName ? `Welcome back, ${firstName}` : t("dash.eyebrow")}
+      title={t("dash.title")}
+      subtitle={t("dash.subtitle")}
       showPreviewBanner
       action={
         <Link
@@ -80,7 +88,7 @@ export default function DashboardPage() {
             backgroundColor: "var(--bg-surface)",
           }}
         >
-          View my proof page
+          {t("dash.viewProof")}
         </Link>
       }
     >
@@ -103,10 +111,10 @@ export default function DashboardPage() {
                 className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em]"
                 style={{ color: "var(--accent-text)" }}
               >
-                <Sparkles className="h-3.5 w-3.5" /> Best match today · {topMatch.matchScore}% fit
+                <Sparkles className="h-3.5 w-3.5" /> {t("dash.bestMatch")} · {topMatch.matchScore}%
               </span>
               <h2 className="mt-1 text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
-                Swap with {topMatch.candidate.fullName}
+                {t("dash.swapWith")} {topMatch.candidate.fullName}
               </h2>
               <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                 {topMatch.reason}
@@ -120,7 +128,7 @@ export default function DashboardPage() {
                     color: "var(--btn-primary-text)",
                   }}
                 >
-                  Start swap <ArrowRight className="h-3.5 w-3.5" />
+                  {t("dash.startSwap")} <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <Link
                   href="/discover"
@@ -130,7 +138,7 @@ export default function DashboardPage() {
                     color: "var(--text-primary)",
                   }}
                 >
-                  <Compass className="h-3.5 w-3.5" /> Explore 3-way loops
+                  <Compass className="h-3.5 w-3.5" /> {t("dash.exploreLoops")}
                 </Link>
               </div>
             </div>
@@ -144,7 +152,7 @@ export default function DashboardPage() {
 
       {/* 2. Simple 3-Step Journey Strip */}
       <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-        {FIRST_STEPS.map((item) => (
+        {translatedSteps.map((item) => (
           <Link
             key={item.step}
             href={item.href}
@@ -199,16 +207,16 @@ export default function DashboardPage() {
             style={{ color: "var(--text-primary)" }}
           >
             <TrendingUp className="h-4 w-4" style={{ color: "var(--accent-text)" }} />
-            Most requested skills right now
+            {t("dash.trending")}
           </h2>
           <div className="flex items-center gap-3 text-[11px]" style={{ color: "var(--text-secondary)" }}>
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--accent)" }} />
-              Wanted
+              {t("dash.wanted")}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-sky-500" />
-              Offered
+              {t("dash.offered")}
             </span>
           </div>
         </div>

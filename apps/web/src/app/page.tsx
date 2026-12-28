@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { AmbientBackdrop, EASE_LUXURY, FadeIn, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
+import { useI18n } from "@/components/I18nProvider";
 import { Navbar } from "@/components/Navbar";
 import { BentoShowcase } from "@/components/BentoShowcase";
 import { InteractiveBento } from "@/components/InteractiveBento";
@@ -35,6 +36,7 @@ import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 const PILLAR_ICONS = [Users, Award, Briefcase];
 
 export default function LandingPage() {
+  const { t } = useI18n();
   const topMatches = useMemo(
     () => rankMatches(CURRENT_USER, CANDIDATE_PROFILES).slice(0, 3),
     [],
@@ -84,8 +86,7 @@ export default function LandingPage() {
               transition={{ duration: 0.65, delay: 0.16, ease: EASE_LUXURY }}
               className="mt-6 max-w-lg text-[15px] leading-relaxed text-slate-400 md:text-base"
             >
-              Exchange skills directly, unlock 3-way circular swaps, earn non-cash credits, and
-              ship real missions that turn into verified proof of work.
+              {t("hero.sub")}
             </motion.p>
 
             <motion.div
@@ -104,7 +105,7 @@ export default function LandingPage() {
                   }}
                 >
                   <Compass className="h-4 w-4" />
-                  Explore SmartMatch
+                  {t("hero.ctaPrimary")}
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </MagneticButton>
@@ -118,7 +119,7 @@ export default function LandingPage() {
                     backgroundColor: "var(--bg-surface)",
                   }}
                 >
-                  Browse missions
+                  {t("hero.ctaSecondary")}
                 </Link>
               </MagneticButton>
             </motion.div>
