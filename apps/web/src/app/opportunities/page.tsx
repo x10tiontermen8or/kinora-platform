@@ -382,6 +382,19 @@ export default function OpportunitiesPage() {
               <p className="mt-3 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
                 {invoicePreview.note}
               </p>
+              <div className="mt-4 flex items-center justify-end gap-2 no-print">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold cursor-pointer hover:opacity-90"
+                  style={{
+                    backgroundColor: "var(--btn-primary-bg)",
+                    color: "var(--btn-primary-text)",
+                  }}
+                >
+                  <FileText className="h-3.5 w-3.5" /> Print / Save PDF Invoice
+                </button>
+              </div>
             </motion.div>
           </motion.div>
         )}
