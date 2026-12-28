@@ -9,7 +9,9 @@ import { useAuth } from "@/components/AuthProvider";
 import { DraggableKanban } from "@/components/DraggableKanban";
 import { useI18n } from "@/components/I18nProvider";
 import { InlineEdit } from "@/components/InlineEdit";
+import { MissionTimeline } from "@/components/MissionTimeline";
 import { FileUploader } from "@/components/FileUploader";
+import { fireConfetti } from "@/lib/confetti";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { SplitAgreementCard } from "@/components/SplitAgreementCard";
 import { useToast } from "@/components/ToastProvider";
@@ -58,6 +60,7 @@ export default function MissionsPage() {
     status?: string;
   } | null>(null);
   const [missionQuery, setMissionQuery] = useState("");
+  const [boardView, setBoardView] = useState<"kanban" | "timeline">("kanban");
 
   const runAutoVerify = async () => {
     const trimmed = proofUrl.trim();
@@ -243,6 +246,8 @@ export default function MissionsPage() {
     }
     setProofTask(null);
     setProofUrl("");
+    fireConfetti();
+    toast("Task marked Done with proof attached!", "success");
   };
 
   const addQuickTask = async (e: React.FormEvent) => {
@@ -521,21 +526,43 @@ export default function MissionsPage() {
         </button>
       </form>
 
-      {/* True Drag-and-Drop Kanban (#6) with Undo Toasts (#7) */}
-      <DraggableKanban
-        tasks={activeMission.tasks}
-        columnLabel={(id) =>
-          id === "TODO"
-            ? t("miss.colTodo")
-            : id === "IN_PROGRESS"
-              ? t("miss.colProgress")
-              : id === "REVIEW"
-                ? t("miss.colReview")
-                : t("miss.colDone")
-        }
-        onMoveTask={(task, target) => void moveTask(task, target)}
-        onCycleTask={(task) => void cycleTask(task)}
-      />
+      {/* View toggle: Kanban vs Timeline / Gantt (#3) */}
+      <div className="mb-4 inline-flex rounded-full border p-0.5 gap-0.5" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-input)" }}>
+        {(["kanban", "timeline"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => setBoardView(v)}
+            className="rounded-full px-3.5 py-1 text-[11px] font-semibold capitalize cursor-pointer"
+            style={{
+              backgroundColor: boardView === v ? "var(--bg-surface-elevated)" : "transparent",
+              color: boardView === v ? "var(--text-primary)" : "var(--text-muted)",
+            }}
+          >
+            {v === "kanban" ? "Kanban Board" : "Timeline / Gantt"}
+          </button>
+        ))}
+      </div>
+
+      {/* True Drag-and-Drop Kanban (#6) with Undo Toasts (#7) OR Timeline (#3) */}
+      {boardView === "timeline" ? (
+        <MissionTimeline tasks={activeMission.tasks} onSelect={(task) => void cycleTask(task)} />
+      ) : (
+        <DraggableKanban
+          tasks={activeMission.tasks}
+          columnLabel={(id) =>
+            id === "TODO"
+              ? t("miss.colTodo")
+              : id === "IN_PROGRESS"
+                ? t("miss.colProgress")
+                : id === "REVIEW"
+                  ? t("miss.colReview")
+                  : t("miss.colDone")
+          }
+          onMoveTask={(task, target) => void moveTask(task, target)}
+          onCycleTask={(task) => void cycleTask(task)}
+        />
+      )}
 
       {/* Contribution Split Agreement */}
       <div className="mt-8">

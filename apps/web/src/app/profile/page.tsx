@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
 import { AvailabilityGrid } from "@/components/AvailabilityGrid";
+import { SlotMatrixPicker } from "@/components/SlotMatrixPicker";
 import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { SkillRoadmap } from "@/components/SkillRoadmap";
@@ -33,6 +34,7 @@ export default function ProfilePage() {
   const [location, setLocation] = useState(CURRENT_USER.location);
   const [savingProfile, setSavingProfile] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const [paintedSlots, setPaintedSlots] = useState<string[]>(["THU-EVENING", "SAT-AFTERNOON"]);
 
   const loadUserSkills = useCallback(async () => {
     if (!supabase || !user) return;
@@ -321,6 +323,13 @@ export default function ProfilePage() {
           </SpotlightCard>
 
           <AvailabilityGrid />
+
+          <SpotlightCard className="p-5">
+            <h3 className="mb-2 text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+              Quick Paint Availability Matrix
+            </h3>
+            <SlotMatrixPicker selected={paintedSlots} onChange={setPaintedSlots} />
+          </SpotlightCard>
 
           <SpotlightCard className="p-6 space-y-6">
             <div>

@@ -6,9 +6,11 @@ import type { CreditTransaction } from "@kinora/types";
 import { ArrowDownLeft, ArrowUpRight, Database, Download, Lock, Send, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { CreditFlowChart } from "@/components/CreditFlowChart";
 import { CreditTipModal } from "@/components/CreditTipModal";
 import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
+import { RollingCounter } from "@/components/RollingCounter";
 import { useToast } from "@/components/ToastProvider";
 import { ErrorBanner } from "@/components/ui";
 import { INITIAL_LEDGER } from "@/lib/mock-data";
@@ -166,7 +168,7 @@ export default function WalletPage() {
             className="mt-3 text-5xl font-semibold tracking-[-0.04em] tabular-nums"
             style={{ color: "var(--text-primary)" }}
           >
-            {balance}{" "}
+            <RollingCounter value={balance} />{" "}
             <span className="text-lg font-normal" style={{ color: "var(--text-muted)" }}>
               credits
             </span>
@@ -200,6 +202,9 @@ export default function WalletPage() {
           </SpotlightCard>
         </div>
       </div>
+
+      {/* Interactive Credit Flow Chart (#13) */}
+      <CreditFlowChart ledger={ledger} />
 
       {/* Ledger */}
       <div className="surface-card rounded-2xl overflow-hidden">
@@ -247,7 +252,7 @@ export default function WalletPage() {
                   initial={{ opacity: 0, x: -8 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.2), ease: EASE_LUXURY }}
-                  className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between hover:bg-[var(--bg-hover)] transition-colors"
+                  className="responsive-row flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between hover:bg-[var(--bg-hover)] transition-colors"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
                   <div className="flex items-center gap-3.5">
