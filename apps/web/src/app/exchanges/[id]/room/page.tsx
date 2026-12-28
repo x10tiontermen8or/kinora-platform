@@ -184,6 +184,13 @@ export default function ExchangeSessionRoomPage() {
     }
   };
 
+  // Attach screen share stream once the dedicated stage <video> mounts
+  useEffect(() => {
+    if (sharing && screenVideoRef.current && screenStreamRef.current) {
+      screenVideoRef.current.srcObject = screenStreamRef.current;
+    }
+  }, [sharing]);
+
   // Wipe all video/audio streams automatically on unmount or tab close
   useEffect(() => {
     const handleUnload = () => stopAllMedia();
@@ -361,40 +368,31 @@ export default function ExchangeSessionRoomPage() {
                 </span>
               </div>
 
-              {/* Screen Share / Partner Tile */}
+              {/* Dedicated Partner Tile (never overwritten by your own screen share) */}
               <div
                 className="relative flex aspect-video items-center justify-center rounded-xl border overflow-hidden"
                 style={{
-                  borderColor: sharing ? "var(--accent)" : "var(--border-subtle)",
+                  borderColor: "var(--border-subtle)",
                   backgroundColor: "var(--bg-surface-elevated)",
                 }}
               >
-                <video
-                  ref={screenVideoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className={`h-full w-full object-contain bg-black ${sharing ? "block" : "hidden"}`}
-                />
-                {!sharing && (
-                  <div className="text-center px-4">
-                    <div
-                      className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border text-lg font-semibold"
-                      style={{
-                        borderColor: "var(--border-default)",
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      PT
-                    </div>
-                    <p className="mt-2 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
-                      Waiting for partner to join
-                    </p>
-                    <p className="mt-0.5 text-[10px]" style={{ color: "var(--text-muted)" }}>
-                      Share your screen below to demo live
-                    </p>
+                <div className="text-center px-4">
+                  <div
+                    className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border text-lg font-semibold"
+                    style={{
+                      borderColor: "var(--border-default)",
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    PT
                   </div>
-                )}
+                  <p className="mt-2 text-xs font-medium" style={{ color: "var(--text-secondary)" }}>
+                    Waiting for partner to join
+                  </p>
+                  <p className="mt-0.5 text-[10px]" style={{ color: "var(--text-muted)" }}>
+                    Reserved exclusively for the other participant
+                  </p>
+                </div>
                 <span
                   className="absolute bottom-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-medium"
                   style={{
@@ -402,10 +400,45 @@ export default function ExchangeSessionRoomPage() {
                     color: "var(--text-secondary)",
                   }}
                 >
-                  {sharing ? "Live Screen Share" : "Exchange Partner"}
+                  Exchange Partner
                 </span>
               </div>
             </div>
+
+            {/* Dedicated Full-Width Screen Share Stage (appears only when you share) */}
+            {sharing && (
+              <div
+                className="mt-3 overflow-hidden rounded-xl border"
+                style={{
+                  borderColor: "var(--accent)",
+                  backgroundColor: "var(--bg-surface-elevated)",
+                }}
+              >
+                <div
+                  className="flex items-center justify-between border-b px-3 py-2 text-xs"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
+                  <span className="flex items-center gap-2 font-medium" style={{ color: "var(--text-primary)" }}>
+                    <PulseDot size={6} color="#10b981" />
+                    Your Live Screen Share · Not recorded
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void toggleScreenShare()}
+                    className="rounded-full px-3 py-1 text-[10px] font-semibold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer"
+                  >
+                    Stop Sharing
+                  </button>
+                </div>
+                <video
+                  ref={screenVideoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="aspect-video w-full object-contain bg-black"
+                />
+              </div>
+            )}
 
             {/* Room Controls */}
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
