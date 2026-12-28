@@ -10,6 +10,7 @@ import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { KineticProofCard } from "@/components/KineticProofCard";
 import { DeliverableGallery } from "@/components/DeliverableGallery";
 import { ShareModal } from "@/components/ShareModal";
+import { SwapActivityHeatmap } from "@/components/SwapActivityHeatmap";
 import { TrustBadges } from "@/components/TrustBadges";
 import { CANDIDATE_PROFILES, CURRENT_USER, PROOF_RECORDS } from "@/lib/mock-data";
 
@@ -102,6 +103,8 @@ export default function PublicPortfolioPage() {
               />
             </div>
           </SpotlightCard>
+
+          <SwapActivityHeatmap seedName={profile.username} totalSwaps={rep.completedCount} />
 
           <SpotlightCard className="p-6">
             <div className="flex items-center gap-2 mb-4">

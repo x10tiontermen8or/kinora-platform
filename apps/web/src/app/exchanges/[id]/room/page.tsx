@@ -31,6 +31,7 @@ import { LiveCodePad } from "@/components/LiveCodePad";
 import { LiveWhiteboard } from "@/components/LiveWhiteboard";
 import { PulseDot } from "@/components/PulseDot";
 import { RoomChat } from "@/components/RoomChat";
+import { RoomReactions } from "@/components/RoomReactions";
 import { SessionCopilot } from "@/components/SessionCopilot";
 import { ShareModal } from "@/components/ShareModal";
 import { Badge, Button } from "@/components/ui";
@@ -1302,6 +1303,7 @@ export default function ExchangeSessionRoomPage() {
                   {roomLocked ? "Lobby On" : "Open"}
                 </button>
               )}
+              <RoomReactions roomId={exchangeId} senderName={myName} />
               {!ended ? (
                 <button
                   type="button"
