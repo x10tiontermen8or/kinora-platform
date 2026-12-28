@@ -6,7 +6,9 @@ import type { Mission, MissionTask, TaskStatus } from "@kinora/types";
 import { ArrowRight, Calendar, CheckCircle2, Coins, Database, Loader2, Plus, Search, Sparkles, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { DraggableKanban } from "@/components/DraggableKanban";
 import { useI18n } from "@/components/I18nProvider";
+import { InlineEdit } from "@/components/InlineEdit";
 import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { SplitAgreementCard } from "@/components/SplitAgreementCard";
@@ -167,9 +169,10 @@ export default function MissionsPage() {
   const doneCount = activeMission.tasks.filter((t) => t.status === "DONE").length;
   const pct = Math.round((doneCount / Math.max(1, activeMission.tasks.length)) * 100);
 
-  const cycleTask = async (task: MissionTask) => {
-    const nextStatus = NEXT_STATUS[task.status];
-    if (nextStatus === "DONE") {
+  const moveTask = async (task: MissionTask, targetStatus: TaskStatus, skipUndo = false) => {
+    const prevStatus = task.status;
+    if (targetStatus === prevStatus) return;
+    if (targetStatus === "DONE") {
       setProofTask(task);
       setProofUrl(task.deliverableUrl ?? "");
       return;
@@ -180,13 +183,40 @@ export default function MissionsPage() {
           ? m
           : {
               ...m,
-              tasks: m.tasks.map((t) => (t.id === task.id ? { ...t, status: nextStatus } : t)),
+              tasks: m.tasks.map((tk) => (tk.id === task.id ? { ...tk, status: targetStatus } : tk)),
             },
       ),
     );
     if (isUuid(task.id) && supabase && user) {
-      await supabase.from("mission_tasks").update({ status: nextStatus }).eq("id", task.id);
+      await supabase.from("mission_tasks").update({ status: targetStatus }).eq("id", task.id);
     }
+    if (!skipUndo) {
+      toast(`Moved "${task.title}" → ${targetStatus.replace("_", " ")}`, "info", {
+        actionLabel: "Undo",
+        onAction: () => void moveTask({ ...task, status: targetStatus }, prevStatus, true),
+      });
+    }
+  };
+
+  const cycleTask = async (task: MissionTask) => {
+    await moveTask(task, NEXT_STATUS[task.status]);
+  };
+
+  const renameActiveMission = async (nextTitle: string) => {
+    setMissions((prev) =>
+      prev.map((m) => (m.id === activeMission.id ? { ...m, title: nextTitle } : m)),
+    );
+    if (isUuid(activeMission.id) && supabase && user) {
+      const { error } = await supabase
+        .from("missions")
+        .update({ title: nextTitle })
+        .eq("id", activeMission.id);
+      if (error) {
+        toast(`Could not rename mission: ${error.message}`, "error");
+        return;
+      }
+    }
+    toast("Mission title updated!", "success");
   };
 
   const confirmProofDone = async (e: React.FormEvent) => {
@@ -423,7 +453,14 @@ export default function MissionsPage() {
                 <Coins className="h-3.5 w-3.5 text-amber-500" /> {activeMission.creditPool} {t("miss.creditPool")}
               </span>
             </div>
-            <h2 className="mt-2 text-xl font-semibold" style={{ color: "var(--text-primary)" }}>{activeMission.title}</h2>
+            <h2 className="mt-2 text-xl font-semibold">
+              <InlineEdit
+                value={activeMission.title}
+                onSave={renameActiveMission}
+                ariaLabel="Edit mission title"
+                disabled={isUuid(activeMission.id) && !user}
+              />
+            </h2>
             <p className="mt-1.5 text-sm" style={{ color: "var(--text-secondary)" }}>{activeMission.problemStatement}</p>
           </div>
 
@@ -484,79 +521,21 @@ export default function MissionsPage() {
         </button>
       </form>
 
-      {/* Animated Kanban */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {COLUMNS.map((col) => {
-          const items = activeMission.tasks.filter((t) => t.status === col.id);
-          return (
-            <div
-              key={col.id}
-              className="rounded-2xl border p-3"
-              style={{
-                borderColor: "var(--border-subtle)",
-                backgroundColor: "var(--bg-surface)",
-              }}
-            >
-              <div className="mb-3 flex items-center justify-between px-1.5">
-                <div className="flex items-center gap-2">
-                  <span className={`h-2 w-2 rounded-full ${col.dot}`} />
-                  <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
-                    {col.id === "TODO"
-                      ? t("miss.colTodo")
-                      : col.id === "IN_PROGRESS"
-                        ? t("miss.colProgress")
-                        : col.id === "REVIEW"
-                          ? t("miss.colReview")
-                          : t("miss.colDone")}
-                  </span>
-                </div>
-                <span className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>{items.length}</span>
-              </div>
-
-              <div className="space-y-2.5 min-h-[120px]">
-                <AnimatePresence mode="popLayout">
-                  {items.map((task) => (
-                    <motion.button
-                      layout
-                      key={task.id}
-                      onClick={() => cycleTask(task)}
-                      initial={{ opacity: 0, scale: 0.94 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.94 }}
-                      transition={{ type: "spring", stiffness: 360, damping: 28 }}
-                      className="group w-full rounded-xl border p-3.5 text-left transition-colors hover:border-[var(--accent)] cursor-pointer"
-                      style={{
-                        borderColor: "var(--border-subtle)",
-                        backgroundColor: "var(--bg-surface-elevated)",
-                      }}
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span
-                          className="rounded-full px-2 py-0.5 text-[10px] font-medium"
-                          style={{
-                            backgroundColor: "var(--bg-hover)",
-                            color: "var(--text-secondary)",
-                          }}
-                        >
-                          {task.tags[0]}
-                        </span>
-                        <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" style={{ color: "var(--text-muted)" }} />
-                      </div>
-                      <p className="text-xs font-medium leading-snug" style={{ color: "var(--text-primary)" }}>
-                        {task.title}
-                      </p>
-                      <div className="mt-3 flex items-center justify-between text-[10px]" style={{ color: "var(--text-muted)" }}>
-                        <span>{task.assigneeName}</span>
-                        <span>{task.dueLabel}</span>
-                      </div>
-                    </motion.button>
-                  ))}
-                </AnimatePresence>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      {/* True Drag-and-Drop Kanban (#6) with Undo Toasts (#7) */}
+      <DraggableKanban
+        tasks={activeMission.tasks}
+        columnLabel={(id) =>
+          id === "TODO"
+            ? t("miss.colTodo")
+            : id === "IN_PROGRESS"
+              ? t("miss.colProgress")
+              : id === "REVIEW"
+                ? t("miss.colReview")
+                : t("miss.colDone")
+        }
+        onMoveTask={(task, target) => void moveTask(task, target)}
+        onCycleTask={(task) => void cycleTask(task)}
+      />
 
       {/* Contribution Split Agreement */}
       <div className="mt-8">
