@@ -1,87 +1,51 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Briefcase, CheckCircle2, FileText, MapPin, Plus, ShieldCheck, X } from "lucide-react";
+import { ArrowUpRight, Briefcase, CheckCircle2, Database, FileText, Loader2, MapPin, Plus, ShieldCheck, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY } from "@/components/MotionPrimitives";
+import { PaidEscrowPanel } from "@/components/PaidEscrowPanel";
+import { CardSkeleton } from "@/components/Skeletons";
 import { useToast } from "@/components/ToastProvider";
+import { Badge, ErrorBanner } from "@/components/ui";
+import { createClient } from "@/lib/supabase/client";
 
-interface Opportunity {
+interface OpportunityRow {
   id: string;
+  owner_id: string | null;
   title: string;
   org: string;
   kind: "FREELANCE" | "COBUILD" | "MENTORSHIP";
-  budget: string;
-  budgetInr: number;
+  budget_inr: number;
+  budget_label: string;
   location: string;
-  minSwaps: number;
+  min_swaps: number;
   skills: string[];
   summary: string;
 }
-
-const OPPORTUNITIES: Opportunity[] = [
-  {
-    id: "op-1",
-    title: "ESP32 Prototype Enclosure & Firmware Sprint",
-    org: "Kinetix Labs · Seed Startup",
-    kind: "FREELANCE",
-    budget: "₹18,000 fixed",
-    budgetInr: 18000,
-    location: "Remote · India",
-    minSwaps: 3,
-    skills: ["Arduino & IoT", "3D CAD & Printing"],
-    summary: "Two-week sprint to build and calibrate 3 air-quality demo kits ahead of investor day.",
-  },
-  {
-    id: "op-2",
-    title: "Design System Partner for EdTech App",
-    org: "Founders Cohort · Bengaluru",
-    kind: "COBUILD",
-    budget: "Paid + equity option",
-    budgetInr: 25000,
-    location: "Hybrid · Bengaluru",
-    minSwaps: 5,
-    skills: ["UI/UX Design", "Motion Design", "Frontend Dev"],
-    summary: "Work directly with 2 engineers to craft a clean dark component system from scratch.",
-  },
-  {
-    id: "op-3",
-    title: "Weekend Supabase & API Architecture Review",
-    org: "Maker Guild · Mumbai",
-    kind: "MENTORSHIP",
-    budget: "₹6,500 / session",
-    budgetInr: 6500,
-    location: "Remote",
-    minSwaps: 2,
-    skills: ["Backend APIs", "Product Strategy"],
-    summary: "Audit RLS policies, indexing, and auth flows for 4 early-stage student projects.",
-  },
-  {
-    id: "op-4",
-    title: "Launch Reel & Positioning Sprint",
-    org: "Orbit Tools",
-    kind: "FREELANCE",
-    budget: "₹12,000 fixed",
-    budgetInr: 12000,
-    location: "Remote · India",
-    minSwaps: 1,
-    skills: ["Video Editing", "Copywriting", "Growth Marketing"],
-    summary: "Turn a working beta demo into a crisp 45-second launch clip and landing narrative.",
-  },
-];
 
 const FILTERS = ["ALL", "FREELANCE", "COBUILD", "MENTORSHIP"] as const;
 type Filter = (typeof FILTERS)[number];
 
 export default function OpportunitiesPage() {
+  const supabase = useMemo(() => createClient(), []);
+  const { user, profile, openAuth } = useAuth();
   const { toast } = useToast();
   const { t } = useI18n();
+  const [section, setSection] = useState<"BOARD" | "ESCROW">("BOARD");
   const [filter, setFilter] = useState<Filter>("ALL");
-  const [selected, setSelected] = useState<Opportunity | null>(null);
-  const [applied, setApplied] = useState<string[]>([]);
+  const [opportunities, setOpportunities] = useState<OpportunityRow[]>([]);
+  const [applied, setApplied] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [selected, setSelected] = useState<OpportunityRow | null>(null);
   const [pitch, setPitch] = useState("");
+  const [applying, setApplying] = useState(false);
+
   const [invoicePreview, setInvoicePreview] = useState<{
     title: string;
     invoiceNumber: string;
@@ -92,12 +56,57 @@ export default function OpportunitiesPage() {
     note: string;
   } | null>(null);
 
-  const previewEscrowInvoice = async (op: Opportunity) => {
+  const [postOpen, setPostOpen] = useState(false);
+  const [posting, setPosting] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newOrg, setNewOrg] = useState("");
+  const [newKind, setNewKind] = useState<OpportunityRow["kind"]>("FREELANCE");
+  const [newBudget, setNewBudget] = useState("10000");
+  const [newLocation, setNewLocation] = useState("Remote · India");
+  const [newSkills, setNewSkills] = useState("Frontend Dev, UI/UX Design");
+  const [newSummary, setNewSummary] = useState("");
+
+  const load = useCallback(async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    const { data, error: err } = await supabase
+      .from("opportunities")
+      .select("id, owner_id, title, org, kind, budget_inr, budget_label, location, min_swaps, skills, summary")
+      .order("created_at", { ascending: false });
+
+    if (err) {
+      setLoading(false);
+      setError(`Could not load opportunities: ${err.message}`);
+      return;
+    }
+    setOpportunities((data ?? []) as OpportunityRow[]);
+
+    if (user) {
+      const { data: apps } = await supabase
+        .from("opportunity_applications")
+        .select("opportunity_id")
+        .eq("applicant_id", user.id);
+      setApplied(new Set((apps ?? []).map((a) => a.opportunity_id as string)));
+    } else {
+      setApplied(new Set());
+    }
+    setLoading(false);
+  }, [supabase, user]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const previewEscrowInvoice = async (op: OpportunityRow) => {
     try {
       const res = await fetch("/api/v1/payments/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId: op.id, amountInr: op.budgetInr, title: op.title }),
+        body: JSON.stringify({ projectId: op.id, amountInr: Number(op.budget_inr), title: op.title }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to generate preview");
@@ -112,72 +121,82 @@ export default function OpportunitiesPage() {
     }
   };
 
-  const [opportunities, setOpportunities] = useState<Opportunity[]>(OPPORTUNITIES);
-  const [postOpen, setPostOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newOrg, setNewOrg] = useState("");
-  const [newKind, setNewKind] = useState<Opportunity["kind"]>("FREELANCE");
-  const [newBudget, setNewBudget] = useState("10000");
-  const [newLocation, setNewLocation] = useState("Remote · India");
-  const [newSkills, setNewSkills] = useState("Frontend Dev, UI/UX Design");
-  const [newSummary, setNewSummary] = useState("");
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("kinora-custom-opps");
-      if (saved) {
-        const parsed = JSON.parse(saved) as Opportunity[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setOpportunities([...parsed, ...OPPORTUNITIES]);
-        }
-      }
-    } catch {
-      // Ignore storage error
-    }
-  }, []);
-
-  const visible = opportunities.filter((o) => filter === "ALL" || o.kind === filter);
-
-  const createService = (e: React.FormEvent) => {
+  const createService = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
-    const amt = Math.max(500, Number(newBudget) || 5000);
-    const created: Opportunity = {
-      id: `op-custom-${Date.now()}`,
-      title: newTitle.trim(),
-      org: newOrg.trim() || "Independent Builder",
-      kind: newKind,
-      budget: `₹${amt.toLocaleString("en-IN")}`,
-      budgetInr: amt,
-      location: newLocation.trim() || "Remote",
-      minSwaps: 1,
-      skills: newSkills
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-      summary: newSummary.trim() || "Direct collaboration or paid service offered on KINORA.",
-    };
-    setOpportunities((prev) => [created, ...prev]);
-    try {
-      const existing = JSON.parse(localStorage.getItem("kinora-custom-opps") || "[]") as Opportunity[];
-      localStorage.setItem("kinora-custom-opps", JSON.stringify([created, ...existing]));
-    } catch {
-      // Ignore storage error
+    if (!supabase) return;
+    if (!user) {
+      setPostOpen(false);
+      openAuth("signin");
+      return;
     }
+    if (!newTitle.trim()) return;
+    const amt = Math.max(500, Math.floor(Number(newBudget) || 5000));
+    setPosting(true);
+    const { data, error: insErr } = await supabase
+      .from("opportunities")
+      .insert({
+        owner_id: user.id,
+        title: newTitle.trim(),
+        org: newOrg.trim() || profile?.full_name || "Independent Builder",
+        kind: newKind,
+        budget_inr: amt,
+        budget_label: `₹${amt.toLocaleString("en-IN")}`,
+        location: newLocation.trim() || "Remote",
+        min_swaps: 1,
+        skills: newSkills.split(",").map((s) => s.trim()).filter(Boolean),
+        summary: newSummary.trim() || "Direct collaboration or paid service offered on KINORA.",
+        status: "OPEN",
+      })
+      .select("id, owner_id, title, org, kind, budget_inr, budget_label, location, min_swaps, skills, summary")
+      .single();
+    setPosting(false);
+
+    if (insErr) {
+      toast(insErr.message, "error");
+      return;
+    }
+
+    setOpportunities((prev) => [data as OpportunityRow, ...prev]);
     setNewTitle("");
     setNewOrg("");
     setNewSummary("");
     setPostOpen(false);
-    toast("Your service/gig is now live on the board!", "success");
+    toast("Service/gig published live to Supabase!", "success");
   };
 
-  const submitApply = (e: React.FormEvent) => {
+  const submitApply = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selected) return;
-    setApplied((prev) => [...prev, selected.id]);
+    if (!supabase || !selected) return;
+    if (!user) {
+      setSelected(null);
+      openAuth("signin");
+      return;
+    }
+    setApplying(true);
+    const { error: appErr } = await supabase.from("opportunity_applications").insert({
+      opportunity_id: selected.id,
+      applicant_id: user.id,
+      pitch: pitch.trim(),
+      portfolio_path: profile?.username ? `/u/${profile.username}` : null,
+    });
+    setApplying(false);
+
+    if (appErr) {
+      toast(appErr.message, "error");
+      return;
+    }
+
+    setApplied((prev) => {
+      const next = new Set(prev);
+      next.add(selected.id);
+      return next;
+    });
     setSelected(null);
     setPitch("");
+    toast("Application saved with your Proof Portfolio attached!", "success");
   };
+
+  const visible = opportunities.filter((o) => filter === "ALL" || o.kind === filter);
 
   return (
     <AppShell
@@ -185,134 +204,191 @@ export default function OpportunitiesPage() {
       title={t("opp.title")}
       subtitle={t("opp.subtitle")}
       action={
-        <button
-          type="button"
-          onClick={() => setPostOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold cursor-pointer hover:opacity-90"
-          style={{
-            backgroundColor: "var(--btn-primary-bg)",
-            color: "var(--btn-primary-text)",
-          }}
-        >
-          <Plus className="h-3.5 w-3.5" /> Offer Service / Post Gig
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="success">
+            <Database className="h-3 w-3" /> Live
+          </Badge>
+          <button
+            type="button"
+            onClick={() => (user ? setPostOpen(true) : openAuth("signin"))}
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold cursor-pointer hover:opacity-90"
+            style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+          >
+            <Plus className="h-3.5 w-3.5" /> Offer Service / Post Gig
+          </button>
+        </div>
       }
     >
-      <div className="mb-8 flex flex-wrap items-center gap-1.5">
-        {FILTERS.map((f) => {
-          const active = filter === f;
-          return (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                active ? "text-white" : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {active && (
-                <motion.span
-                  layoutId="opp-filter-pill"
-                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full border border-sky-400/35 bg-sky-500/20"
-                />
-              )}
-              <span className="relative z-10 capitalize">{f.toLowerCase()}</span>
-            </button>
-          );
-        })}
+      {/* Top switch: Open Board vs Paid Milestone Escrow */}
+      <div
+        className="mb-6 inline-flex rounded-full border p-1 gap-1"
+        style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-input)" }}
+      >
+        {(
+          [
+            { key: "BOARD", label: "Open Gigs & Services" },
+            { key: "ESCROW", label: "Paid Milestone Escrow" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setSection(tab.key)}
+            className="relative rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer transition-colors"
+            style={{ color: section === tab.key ? "var(--text-primary)" : "var(--text-secondary)" }}
+          >
+            {section === tab.key && (
+              <motion.span
+                layoutId="opp-section-pill"
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-full border"
+                style={{
+                  backgroundColor: "var(--bg-surface-elevated)",
+                  borderColor: "var(--border-default)",
+                }}
+              />
+            )}
+            <span className="relative z-10">{tab.label}</span>
+          </button>
+        ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {visible.map((op, i) => {
-          const isApplied = applied.includes(op.id);
-          return (
-            <motion.div
-              key={op.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: i * 0.05, ease: EASE_LUXURY }}
-              className="opportunity-card p-6 flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-sky-300">
-                    <Briefcase className="h-3 w-3" /> {op.kind}
-                  </span>
-                  <span className="text-xs font-semibold text-emerald-300 tabular-nums">
-                    {op.budget}
-                  </span>
-                </div>
+      {section === "ESCROW" ? (
+        <PaidEscrowPanel />
+      ) : (
+        <>
+          {error && (
+            <div className="mb-6">
+              <ErrorBanner message={error} onRetry={load} />
+            </div>
+          )}
 
-                <h3 className="mt-3 text-base font-semibold text-white">{op.title}</h3>
-                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400">
-                  {op.org} · <MapPin className="h-3 w-3" /> {op.location}
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-slate-300">{op.summary}</p>
+          <div className="mb-8 flex flex-wrap items-center gap-1.5">
+            {FILTERS.map((f) => {
+              const active = filter === f;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFilter(f)}
+                  className="relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                  style={{ color: active ? "var(--text-primary)" : "var(--text-secondary)" }}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="opp-filter-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full border"
+                      style={{
+                        borderColor: "var(--accent)",
+                        backgroundColor: "rgba(255, 102, 0, 0.12)",
+                      }}
+                    />
+                  )}
+                  <span className="relative z-10 capitalize">{f.toLowerCase()}</span>
+                </button>
+              );
+            })}
+          </div>
 
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {op.skills.map((s) => (
-                    <span
-                      key={s}
-                      className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10px] text-slate-300"
-                    >
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-5 border-t border-white/[0.06] pt-4 space-y-3">
-                <div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                    <span className="inline-flex items-center gap-1">
-                      <ShieldCheck className="h-3.5 w-3.5 text-violet-300" />
-                      Eligibility: {Math.min(11, op.minSwaps)}/{op.minSwaps} verified swaps
-                    </span>
-                    <span className="text-emerald-300 font-medium">Unlocked</span>
-                  </div>
-                  <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
-                    <div className="h-full w-full rounded-full bg-emerald-400" />
-                  </div>
-                </div>
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => previewEscrowInvoice(op)}
-                    className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
-                    style={{
-                      borderColor: "var(--border-default)",
-                      color: "var(--text-secondary)",
-                    }}
+          {loading ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <CardSkeleton />
+              <CardSkeleton />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {visible.map((op, i) => {
+                const isApplied = applied.has(op.id);
+                return (
+                  <motion.div
+                    key={op.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: i * 0.05, ease: EASE_LUXURY }}
+                    className="surface-card rounded-2xl p-6 flex flex-col justify-between"
                   >
-                    <FileText className="h-3.5 w-3.5" /> GST Preview
-                  </button>
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <Badge tone="accent">
+                          <Briefcase className="h-3 w-3" /> {op.kind}
+                        </Badge>
+                        <span className="text-xs font-semibold text-emerald-500 tabular-nums">
+                          {op.budget_label}
+                        </span>
+                      </div>
 
-                  <button
-                    disabled={isApplied}
-                    onClick={() => setSelected(op)}
-                    className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:cursor-default"
-                    style={{
-                      backgroundColor: isApplied ? "rgba(16, 185, 129, 0.12)" : "var(--btn-primary-bg)",
-                      color: isApplied ? "#10b981" : "var(--btn-primary-text)",
-                    }}
-                  >
-                    {isApplied ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Applied
-                      </>
-                    ) : (
-                      <>
-                        Apply <ArrowUpRight className="h-3.5 w-3.5" />
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
+                      <h3 className="mt-3 text-base font-semibold" style={{ color: "var(--text-primary)" }}>
+                        {op.title}
+                      </h3>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
+                        {op.org} · <MapPin className="h-3 w-3" /> {op.location}
+                      </p>
+                      <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                        {op.summary}
+                      </p>
 
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {(op.skills ?? []).map((s) => (
+                          <Badge key={s}>{s}</Badge>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-5 border-t pt-4 space-y-3" style={{ borderColor: "var(--border-subtle)" }}>
+                      <div>
+                        <div className="flex items-center justify-between text-[11px] mb-1" style={{ color: "var(--text-secondary)" }}>
+                          <span className="inline-flex items-center gap-1">
+                            <ShieldCheck className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
+                            Eligibility: {op.min_swaps} verified swaps target
+                          </span>
+                          <span className="text-emerald-500 font-medium">Open</span>
+                        </div>
+                        <div className="h-1 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--ring-track)" }}>
+                          <div className="h-full w-full rounded-full bg-emerald-500" />
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => previewEscrowInvoice(op)}
+                          className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
+                          style={{ borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
+                        >
+                          <FileText className="h-3.5 w-3.5" /> GST Preview
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={isApplied}
+                          onClick={() => (user ? setSelected(op) : openAuth("signin"))}
+                          className="inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-semibold transition-all cursor-pointer disabled:cursor-default"
+                          style={{
+                            backgroundColor: isApplied ? "rgba(16, 185, 129, 0.14)" : "var(--btn-primary-bg)",
+                            color: isApplied ? "#10b981" : "var(--btn-primary-text)",
+                          }}
+                        >
+                          {isApplied ? (
+                            <>
+                              <CheckCircle2 className="h-3.5 w-3.5" /> Applied
+                            </>
+                          ) : (
+                            <>
+                              Apply <ArrowUpRight className="h-3.5 w-3.5" />
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Apply Modal */}
       <AnimatePresence>
         {selected && (
           <motion.div
@@ -320,7 +396,7 @@ export default function OpportunitiesPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelected(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           >
             <motion.form
               role="dialog"
@@ -330,38 +406,53 @@ export default function OpportunitiesPage() {
               initial={{ opacity: 0, y: 18, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.96 }}
-              className="glass-panel w-full max-w-md rounded-3xl p-6"
+              className="surface-card w-full max-w-md rounded-2xl p-6"
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-sky-300">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--accent-text)" }}>
                     Apply with Proof Portfolio
                   </p>
-                  <h3 className="mt-1 text-base font-semibold text-white">{selected.title}</h3>
+                  <h3 className="mt-1 text-base font-semibold" style={{ color: "var(--text-primary)" }}>
+                    {selected.title}
+                  </h3>
                 </div>
                 <button
                   type="button"
+                  aria-label="Close"
                   onClick={() => setSelected(null)}
-                  className="rounded-full p-1.5 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+                  className="rounded-full p-1.5 cursor-pointer"
+                  style={{ color: "var(--text-secondary)" }}
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <p className="mt-3 text-xs text-slate-400">
-                Your public proof portfolio (<span className="text-violet-300">/u/gaurav</span>) will
-                be attached automatically.
+              <p className="mt-3 text-xs" style={{ color: "var(--text-secondary)" }}>
+                Your public proof portfolio (
+                <span className="font-mono" style={{ color: "var(--accent-text)" }}>
+                  /u/{profile?.username ?? "your-handle"}
+                </span>
+                ) will be attached automatically.
               </p>
               <textarea
                 rows={3}
                 value={pitch}
                 onChange={(e) => setPitch(e.target.value)}
                 placeholder="Share a quick note on your approach and availability..."
-                className="mt-3 w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-sky-400/50 resize-none"
+                className="mt-3 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)] resize-none"
+                style={{
+                  borderColor: "var(--border-default)",
+                  backgroundColor: "var(--bg-input)",
+                  color: "var(--text-primary)",
+                }}
               />
               <button
                 type="submit"
-                className="btn-sheen mt-4 w-full rounded-full bg-white py-2.5 text-sm font-semibold text-[#05070D] hover:bg-violet-100 cursor-pointer"
+                disabled={applying}
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold cursor-pointer hover:opacity-90 disabled:opacity-50"
+                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
               >
+                {applying && <Loader2 className="h-4 w-4 animate-spin" />}
                 Send application
               </button>
             </motion.form>
@@ -395,15 +486,16 @@ export default function OpportunitiesPage() {
                     Offer a Service / Post a Gig
                   </h3>
                   <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    Teach for money, offer freelance sprints, or recruit builders.
+                    Saved live in Supabase for everyone to discover.
                   </p>
                 </div>
-                <button type="button" onClick={() => setPostOpen(false)} className="p-1.5 rounded-lg cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+                <button type="button" aria-label="Close" onClick={() => setPostOpen(false)} className="p-1.5 rounded-lg cursor-pointer" style={{ color: "var(--text-secondary)" }}>
                   <X className="h-4 w-4" />
                 </button>
               </div>
               <input
                 required
+                minLength={3}
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="Service or gig title (e.g. 1-on-1 Arduino Coaching)"
@@ -431,7 +523,7 @@ export default function OpportunitiesPage() {
               <div className="grid grid-cols-2 gap-2.5">
                 <select
                   value={newKind}
-                  onChange={(e) => setNewKind(e.target.value as Opportunity["kind"])}
+                  onChange={(e) => setNewKind(e.target.value as OpportunityRow["kind"])}
                   className="rounded-xl border px-3 py-2 text-xs outline-none"
                   style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
                 >
@@ -464,9 +556,11 @@ export default function OpportunitiesPage() {
               />
               <button
                 type="submit"
-                className="w-full rounded-full py-2.5 text-xs font-semibold cursor-pointer hover:opacity-90"
+                disabled={posting}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold cursor-pointer hover:opacity-90 disabled:opacity-50"
                 style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
               >
+                {posting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 Publish listing
               </button>
             </motion.form>
@@ -482,7 +576,7 @@ export default function OpportunitiesPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setInvoicePreview(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           >
             <motion.div
               role="dialog"
@@ -505,21 +599,13 @@ export default function OpportunitiesPage() {
                     {invoicePreview.invoiceNumber}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setInvoicePreview(null)}
-                  className="p-1.5 rounded-lg cursor-pointer"
-                  style={{ color: "var(--text-secondary)" }}
-                >
+                <button type="button" aria-label="Close" onClick={() => setInvoicePreview(null)} className="p-1.5 rounded-lg cursor-pointer" style={{ color: "var(--text-secondary)" }}>
                   <X className="h-4 w-4" />
                 </button>
               </div>
               <div
                 className="mt-4 space-y-2 rounded-xl border p-4 text-xs"
-                style={{
-                  borderColor: "var(--border-subtle)",
-                  backgroundColor: "var(--bg-surface-elevated)",
-                }}
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface-elevated)" }}
               >
                 <div className="flex justify-between">
                   <span style={{ color: "var(--text-secondary)" }}>Milestone amount</span>
@@ -539,10 +625,7 @@ export default function OpportunitiesPage() {
                     ₹{invoicePreview.gstInr.toLocaleString("en-IN")}
                   </span>
                 </div>
-                <div
-                  className="flex justify-between border-t pt-2 font-semibold"
-                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
-                >
+                <div className="flex justify-between border-t pt-2 font-semibold" style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}>
                   <span>Total payable (INR)</span>
                   <span className="tabular-nums">
                     ₹{invoicePreview.totalPayableInr.toLocaleString("en-IN")}
@@ -557,10 +640,7 @@ export default function OpportunitiesPage() {
                   type="button"
                   onClick={() => window.print()}
                   className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold cursor-pointer hover:opacity-90"
-                  style={{
-                    backgroundColor: "var(--btn-primary-bg)",
-                    color: "var(--btn-primary-text)",
-                  }}
+                  style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
                 >
                   <FileText className="h-3.5 w-3.5" /> Print / Save PDF Invoice
                 </button>
