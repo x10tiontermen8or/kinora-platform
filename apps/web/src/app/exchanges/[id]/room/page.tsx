@@ -14,7 +14,6 @@ import {
   Mic,
   MicOff,
   Monitor,
-  NotebookPen,
   PhoneOff,
   Share2,
   ShieldCheck,
@@ -44,11 +43,11 @@ interface AgendaItem {
   done: boolean;
 }
 
-interface Participant {
+interface LiveMember {
   id: string;
   name: string;
   initials: string;
-  isYou: boolean;
+  joinedAt: number;
   muted: boolean;
   camOn: boolean;
   handRaised: boolean;
@@ -64,6 +63,17 @@ const DEFAULT_AGENDA: AgendaItem[] = [
 
 const isUuid = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
 
+function initialsFor(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? "")
+      .join("") || "U"
+  );
+}
+
 export default function ExchangeSessionRoomPage() {
   const params = useParams<{ id: string }>();
   const exchangeId = params?.id ?? "session";
@@ -71,13 +81,17 @@ export default function ExchangeSessionRoomPage() {
   const { user, profile } = useAuth();
   const { toast } = useToast();
 
-  const myName = profile?.full_name || user?.email?.split("@")[0] || "You";
-  const myInitials = myName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
+  // Stable unique identity per browser tab/user
+  const tabIdRef = useRef<string>("");
+  if (!tabIdRef.current) {
+    tabIdRef.current = `guest-${Math.random().toString(36).slice(2, 10)}`;
+  }
+  const myId = user?.id ?? tabIdRef.current;
+  const myName = profile?.full_name || user?.email?.split("@")[0] || "Guest";
+  const myInitials = initialsFor(myName);
+  const joinedAtRef = useRef<number>(Date.now());
 
+  const channelRef = useRef<ReturnType<NonNullable<typeof supabase>["channel"]> | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const screenVideoRef = useRef<HTMLVideoElement | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -88,45 +102,29 @@ export default function ExchangeSessionRoomPage() {
   const [camError, setCamError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
-  const [roomLocked, setRoomLocked] = useState(true);
-  const [hostId, setHostId] = useState<string>("me");
-  const [panelTab, setPanelTab] = useState<"people" | "checklist">("people");
-  const [collabTab, setCollabTab] = useState<"notes" | "whiteboard" | "code">("notes");
-  const [shareOpen, setShareOpen] = useState(false);
+  const [roomLocked, setRoomLocked] = useState(false);
+  const [myStatus, setMyStatus] = useState<"ADMITTED" | "WAITING">("ADMITTED");
+  const [removedByHost, setRemovedByHost] = useState(false);
 
-  // Multi-participant room roster + waiting lobby preview
-  const [participants, setParticipants] = useState<Participant[]>([
+  // Real synced participant list across ALL connected browsers
+  const [members, setMembers] = useState<LiveMember[]>([
     {
-      id: "me",
+      id: myId,
       name: myName,
-      initials: myInitials || "Y",
-      isYou: true,
+      initials: myInitials,
+      joinedAt: joinedAtRef.current,
       muted: false,
       camOn: false,
       handRaised: false,
       status: "ADMITTED",
     },
-    {
-      id: "p-ananya",
-      name: "Ananya Verma",
-      initials: "AV",
-      isYou: false,
-      muted: true,
-      camOn: false,
-      handRaised: false,
-      status: "WAITING",
-    },
-    {
-      id: "p-rohan",
-      name: "Rohan Mehta",
-      initials: "RM",
-      isYou: false,
-      muted: false,
-      camOn: false,
-      handRaised: false,
-      status: "WAITING",
-    },
   ]);
+
+  // Single authoritative host ID across the entire room
+  const [explicitHostId, setExplicitHostId] = useState<string | null>(null);
+  const [panelTab, setPanelTab] = useState<"people" | "checklist">("people");
+  const [collabTab, setCollabTab] = useState<"notes" | "whiteboard" | "code">("notes");
+  const [shareOpen, setShareOpen] = useState(false);
 
   const [running, setRunning] = useState(true);
   const [seconds, setSeconds] = useState(0);
@@ -135,45 +133,156 @@ export default function ExchangeSessionRoomPage() {
   const [ended, setEnded] = useState(false);
   const [saving, setSaving] = useState(false);
   const canPersist = Boolean(supabase && user && isUuid(exchangeId));
-  const isHost = hostId === "me";
 
-  const admitted = participants.filter((p) => p.status === "ADMITTED");
-  const waiting = participants.filter((p) => p.status === "WAITING");
+  const admitted = useMemo(() => members.filter((m) => m.status === "ADMITTED"), [members]);
+  const waiting = useMemo(() => members.filter((m) => m.status === "WAITING"), [members]);
 
-  // Keep own participant card synced with live mic/cam/hand state
+  // Earliest joined admitted user becomes Host automatically unless explicitly transferred
+  const hostId = useMemo(() => {
+    if (explicitHostId && admitted.some((m) => m.id === explicitHostId)) {
+      return explicitHostId;
+    }
+    if (admitted.length > 0) {
+      return [...admitted].sort((a, b) => a.joinedAt - b.joinedAt)[0].id;
+    }
+    return myId;
+  }, [explicitHostId, admitted, myId]);
+
+  const isHost = hostId === myId;
+  const hostMember = admitted.find((m) => m.id === hostId);
+
+  // Sync real multi-browser Presence + Host control broadcasts
   useEffect(() => {
-    setParticipants((prev) =>
-      prev.map((p) =>
-        p.id === "me"
-          ? { ...p, name: myName, initials: myInitials || "Y", muted: !micOn, camOn, handRaised }
-          : p,
-      ),
-    );
-  }, [myName, myInitials, micOn, camOn, handRaised]);
+    if (!supabase) return;
 
-  // Strictly ephemeral: immediately stop all tracks & erase video refs (never recorded)
+    const channel = supabase.channel(`meeting-room:${exchangeId}`, {
+      config: {
+        presence: { key: myId },
+        broadcast: { self: false },
+      },
+    });
+
+    const syncFromPresence = () => {
+      const state = channel.presenceState<LiveMember>();
+      const collected: LiveMember[] = [];
+      for (const entries of Object.values(state)) {
+        if (entries && entries.length > 0) {
+          collected.push(entries[entries.length - 1]);
+        }
+      }
+      collected.sort((a, b) => a.joinedAt - b.joinedAt);
+      if (collected.length > 0) {
+        setMembers(collected);
+      }
+    };
+
+    channel
+      .on("presence", { event: "sync" }, syncFromPresence)
+      .on("presence", { event: "join" }, syncFromPresence)
+      .on("presence", { event: "leave" }, syncFromPresence)
+      .on("broadcast", { event: "host_change" }, ({ payload }) => {
+        if (payload?.hostId) {
+          setExplicitHostId(String(payload.hostId));
+          toast(
+            payload.hostId === myId
+              ? "You are now the Host! You control the lobby and room."
+              : `${payload.hostName ?? "Another member"} is now the Host.`,
+            "info",
+          );
+        }
+      })
+      .on("broadcast", { event: "room_lock" }, ({ payload }) => {
+        if (typeof payload?.locked === "boolean") {
+          setRoomLocked(payload.locked);
+        }
+      })
+      .on("broadcast", { event: "admit" }, ({ payload }) => {
+        if (payload?.targetId === myId) {
+          setMyStatus("ADMITTED");
+          toast("The Host admitted you into the room!", "success");
+        }
+      })
+      .on("broadcast", { event: "mute" }, ({ payload }) => {
+        if (payload?.targetId === myId || payload?.targetId === "ALL") {
+          setMicOn(false);
+          if (localStreamRef.current) {
+            localStreamRef.current.getAudioTracks().forEach((t) => {
+              t.enabled = false;
+            });
+          }
+          toast("Muted by the Host.", "info");
+        }
+      })
+      .on("broadcast", { event: "remove" }, ({ payload }) => {
+        if (payload?.targetId === myId) {
+          if (localStreamRef.current) {
+            localStreamRef.current.getTracks().forEach((t) => t.stop());
+            localStreamRef.current = null;
+          }
+          setRemovedByHost(true);
+          toast("You were removed or declined by the Host.", "error");
+        }
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await channel.track({
+            id: myId,
+            name: myName,
+            initials: myInitials,
+            joinedAt: joinedAtRef.current,
+            muted: !micOn,
+            camOn,
+            handRaised,
+            status: myStatus,
+          } satisfies LiveMember);
+        }
+      });
+
+    channelRef.current = channel;
+
+    return () => {
+      void channel.untrack();
+      void supabase.removeChannel(channel);
+      channelRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [supabase, exchangeId, myId]);
+
+  // Re-track presence whenever our live state changes (name, mic, cam, hand, lobby status)
+  useEffect(() => {
+    const ch = channelRef.current;
+    if (!ch) return;
+    void ch.track({
+      id: myId,
+      name: myName,
+      initials: myInitials,
+      joinedAt: joinedAtRef.current,
+      muted: !micOn,
+      camOn,
+      handRaised,
+      status: myStatus,
+    } satisfies LiveMember);
+  }, [myId, myName, myInitials, micOn, camOn, handRaised, myStatus]);
+
+  // Strictly ephemeral media cleanup (zero recording)
   const stopAllMedia = useCallback(() => {
     if (localStreamRef.current) {
       localStreamRef.current.getTracks().forEach((track) => track.stop());
       localStreamRef.current = null;
     }
-    if (localVideoRef.current) {
-      localVideoRef.current.srcObject = null;
-    }
+    if (localVideoRef.current) localVideoRef.current.srcObject = null;
     if (screenStreamRef.current) {
       screenStreamRef.current.getTracks().forEach((track) => track.stop());
       screenStreamRef.current = null;
     }
-    if (screenVideoRef.current) {
-      screenVideoRef.current.srcObject = null;
-    }
+    if (screenVideoRef.current) screenVideoRef.current.srcObject = null;
     setCamOn(false);
     setSharing(false);
   }, []);
 
   const startCamera = useCallback(async () => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setCamError("Camera/microphone API is not supported in this browser.");
+      setCamError("Camera/microphone is not supported in this browser.");
       return;
     }
     setCamError(null);
@@ -186,16 +295,16 @@ export default function ExchangeSessionRoomPage() {
         t.enabled = micOn;
       });
       localStreamRef.current = stream;
-      if (localVideoRef.current) {
-        localVideoRef.current.srcObject = stream;
-      }
+      if (localVideoRef.current) localVideoRef.current.srcObject = stream;
       setCamOn(true);
     } catch (err) {
       const msg =
         err instanceof Error
-          ? err.name === "NotAllowedError"
-            ? "Camera permission denied. Allow camera & mic in your browser address bar, then retry."
-            : err.message
+          ? err.name === "NotReadableError" || /in use/i.test(err.message)
+            ? "Camera is already in use by another tab or app on this device."
+            : err.name === "NotAllowedError"
+              ? "Camera permission denied. Allow access in your browser address bar."
+              : err.message
           : "Could not access camera.";
       setCamError(msg);
       setCamOn(false);
@@ -210,7 +319,7 @@ export default function ExchangeSessionRoomPage() {
       }
       if (localVideoRef.current) localVideoRef.current.srcObject = null;
       setCamOn(false);
-      toast("Camera stopped — live stream cleared from memory.", "info");
+      toast("Camera stopped — live stream erased from memory.", "info");
     } else {
       await startCamera();
     }
@@ -234,7 +343,7 @@ export default function ExchangeSessionRoomPage() {
       }
       if (screenVideoRef.current) screenVideoRef.current.srcObject = null;
       setSharing(false);
-      toast("Screen share stopped and cleared.", "info");
+      toast("Screen share stopped and erased.", "info");
       return;
     }
 
@@ -277,49 +386,70 @@ export default function ExchangeSessionRoomPage() {
   }, [camOn]);
 
   useEffect(() => {
-    const handleUnload = () => stopAllMedia();
-    window.addEventListener("beforeunload", handleUnload);
+    const onUnload = () => stopAllMedia();
+    window.addEventListener("beforeunload", onUnload);
     return () => {
-      window.removeEventListener("beforeunload", handleUnload);
+      window.removeEventListener("beforeunload", onUnload);
       stopAllMedia();
     };
   }, [stopAllMedia]);
 
-  // Host actions
-  const admitParticipant = (id: string) => {
+  // Real Host Actions (broadcasted across ALL browsers)
+  const admitMember = (target: LiveMember) => {
     if (!isHost) return;
-    const p = participants.find((x) => x.id === id);
-    setParticipants((prev) =>
-      prev.map((x) => (x.id === id ? { ...x, status: "ADMITTED" } : x)),
+    setMembers((prev) =>
+      prev.map((m) => (m.id === target.id ? { ...m, status: "ADMITTED" } : m)),
     );
-    if (p) toast(`${p.name} admitted to the room.`, "success");
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "admit",
+      payload: { targetId: target.id },
+    });
+    toast(`${target.name} admitted!`, "success");
   };
 
-  const declineOrRemove = (id: string) => {
-    if (!isHost || id === "me") return;
-    const p = participants.find((x) => x.id === id);
-    setParticipants((prev) => prev.filter((x) => x.id !== id));
-    if (p) toast(`${p.name} ${p.status === "WAITING" ? "declined" : "removed from room"}.`, "info");
+  const removeOrDecline = (target: LiveMember) => {
+    if (!isHost || target.id === myId) return;
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "remove",
+      payload: { targetId: target.id },
+    });
+    setMembers((prev) => prev.filter((m) => m.id !== target.id));
+    toast(`${target.name} removed from the session.`, "info");
   };
 
-  const muteParticipant = (id: string) => {
+  const muteMember = (targetId: string) => {
     if (!isHost) return;
-    setParticipants((prev) => prev.map((x) => (x.id === id ? { ...x, muted: true } : x)));
-    if (id === "me" && micOn) toggleMic();
-    toast("Participant muted by host.", "info");
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "mute",
+      payload: { targetId },
+    });
+    toast(targetId === "ALL" ? "Muted all participants." : "Mute request sent.", "info");
   };
 
-  const muteAll = () => {
+  const transferHost = (target: LiveMember) => {
+    if (!isHost || target.id === myId) return;
+    setExplicitHostId(target.id);
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "host_change",
+      payload: { hostId: target.id, hostName: target.name },
+    });
+    toast(`${target.name} is now the Host!`, "success");
+  };
+
+  const toggleLobbyLock = () => {
     if (!isHost) return;
-    setParticipants((prev) => prev.map((x) => (x.id === hostId ? x : { ...x, muted: true })));
-    toast("Muted all participants.", "info");
-  };
-
-  const transferHost = (newHostId: string) => {
-    if (!isHost || newHostId === hostId) return;
-    const p = participants.find((x) => x.id === newHostId);
-    setHostId(newHostId);
-    if (p) toast(`${p.name} is now the Host and controls the lobby.`, "success");
+    const next = !roomLocked;
+    setRoomLocked(next);
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "room_lock",
+      payload: { locked: next },
+    });
+    toast(next ? "Waiting lobby locked." : "Room opened — anyone with link can join.", "info");
   };
 
   // Load persisted notes/agenda (never video)
@@ -347,12 +477,11 @@ export default function ExchangeSessionRoomPage() {
     async (opts?: { end?: boolean; nextAgenda?: AgendaItem[] }) => {
       if (!canPersist || !supabase) return false;
       setSaving(true);
-      const durationMinutes = Math.max(0, Math.round(seconds / 60));
       const payload: Record<string, unknown> = {
         exchange_id: exchangeId,
         agenda: opts?.nextAgenda ?? agenda,
         shared_notes: notes,
-        duration_minutes: durationMinutes,
+        duration_minutes: Math.max(0, Math.round(seconds / 60)),
         updated_at: new Date().toISOString(),
       };
       if (opts?.end) payload.ended_at = new Date().toISOString();
@@ -402,22 +531,44 @@ export default function ExchangeSessionRoomPage() {
       ? `${window.location.origin}/exchanges/${exchangeId}/room`
       : `https://kinora.app/exchanges/${exchangeId}/room`;
 
+  // Flexible Google Meet grid that supports 1, 2, 3, 4, 5, 6+ real participants cleanly
   const gridCols =
     admitted.length <= 1
-      ? "sm:grid-cols-1 max-w-2xl mx-auto"
+      ? "grid-cols-1 max-w-2xl mx-auto"
       : admitted.length === 2
-        ? "sm:grid-cols-2"
-        : "sm:grid-cols-2 xl:grid-cols-3";
+        ? "grid-cols-1 sm:grid-cols-2"
+        : admitted.length <= 4
+          ? "grid-cols-1 sm:grid-cols-2"
+          : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3";
+
+  if (removedByHost) {
+    return (
+      <AppShell eyebrow="Meeting Portal" title="You left the meeting" subtitle="The Host ended your access to this session room.">
+        <div className="surface-card max-w-md rounded-2xl p-6 space-y-4">
+          <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+            All local camera and microphone streams were immediately cleared.
+          </p>
+          <Link
+            href="/exchanges"
+            className="inline-flex rounded-full px-5 py-2 text-xs font-semibold"
+            style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+          >
+            Back to Exchanges
+          </Link>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell
-      eyebrow="Meeting Portal · Live Only"
+      eyebrow="Meeting Portal · Live Sync"
       title={`Room · ${exchangeId.slice(0, 8)}`}
-      subtitle="Multi-participant meeting room with host controls & waiting lobby. Zero recording — video erases the instant you leave."
+      subtitle={`Real-time synced meeting (${admitted.length} live). Only one Host controls the room — zero video recording.`}
       action={
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="success">
-            <PulseDot size={6} /> Live only · Not recorded
+            <PulseDot size={6} /> {admitted.length} Live · Not recorded
           </Badge>
           <Badge tone={ended ? "success" : "accent"}>
             <Clock className="h-3 w-3" /> {mm}:{ss}
@@ -451,7 +602,7 @@ export default function ExchangeSessionRoomPage() {
     >
       <RoomPresenceCursors roomId={exchangeId} userName={myName} />
 
-      {/* Host Lobby Banner (shows automatically when someone is waiting) */}
+      {/* Host Waiting Lobby Alert */}
       {isHost && waiting.length > 0 && !ended && (
         <div
           className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs"
@@ -462,75 +613,65 @@ export default function ExchangeSessionRoomPage() {
         >
           <span className="flex items-center gap-2 font-medium" style={{ color: "var(--text-primary)" }}>
             <UserCheck className="h-4 w-4" style={{ color: "var(--accent)" }} />
-            <strong>{waiting.length}</strong>{" "}
-            {waiting.length === 1 ? "person is" : "people are"} waiting in the lobby ({waiting.map((w) => w.name).join(", ")})
+            <strong>{waiting.length}</strong> waiting: {waiting.map((w) => w.name).join(", ")}
           </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPanelTab("people")}
-              className="rounded-full border px-3 py-1 font-medium cursor-pointer"
-              style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
-            >
-              Review lobby
-            </button>
-            <button
-              type="button"
-              onClick={() => waiting.forEach((w) => admitParticipant(w.id))}
-              className="rounded-full px-3.5 py-1 font-semibold cursor-pointer"
-              style={{
-                backgroundColor: "var(--btn-primary-bg)",
-                color: "var(--btn-primary-text)",
-              }}
-            >
-              Admit all
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => waiting.forEach(admitMember)}
+            className="rounded-full px-3.5 py-1 font-semibold cursor-pointer"
+            style={{
+              backgroundColor: "var(--btn-primary-bg)",
+              color: "var(--btn-primary-text)",
+            }}
+          >
+            Admit all
+          </button>
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Video Stage */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="surface-card rounded-2xl p-4">
-            {/* Multi-participant responsive grid */}
-            <div className={`grid grid-cols-1 gap-3 ${gridCols}`}>
+          <div className="surface-card rounded-2xl p-4 sm:p-5">
+            {/* Clean No-Overlap Multi-Participant Grid */}
+            <div className={`grid gap-3.5 ${gridCols}`}>
               {admitted.map((p) => {
+                const isYou = p.id === myId;
                 const pIsHost = p.id === hostId;
                 return (
                   <div
                     key={p.id}
-                    className="relative flex aspect-video items-center justify-center rounded-xl border overflow-hidden"
+                    className="relative flex min-h-[210px] aspect-video flex-col items-center justify-center rounded-2xl border overflow-hidden pb-10"
                     style={{
-                      borderColor: p.isYou && camOn ? "var(--accent)" : "var(--border-subtle)",
+                      borderColor: isYou && camOn ? "var(--accent)" : "var(--border-subtle)",
                       backgroundColor: "var(--bg-surface-elevated)",
                     }}
                   >
-                    {p.isYou ? (
+                    {isYou ? (
                       <>
                         <video
                           ref={localVideoRef}
                           autoPlay
                           playsInline
                           muted
-                          className={`h-full w-full object-cover -scale-x-100 ${camOn ? "block" : "hidden"}`}
+                          className={`absolute inset-0 h-full w-full object-cover -scale-x-100 ${camOn ? "block" : "hidden"}`}
                         />
                         {!camOn && (
-                          <div className="text-center px-4">
+                          <div className="z-10 flex flex-col items-center text-center px-4">
                             <div
-                              className="mx-auto flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold text-white"
+                              className="flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold text-white"
                               style={{ backgroundColor: "var(--accent)" }}
                             >
                               {p.initials}
                             </div>
-                            <p className="mt-2 text-xs font-medium" style={{ color: "var(--text-primary)" }}>
-                              {ended ? "Session ended · stream erased" : "Camera is off"}
+                            <p className="mt-2.5 text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+                              {p.name}
                             </p>
                             {!ended && (
                               <button
                                 type="button"
                                 onClick={() => void startCamera()}
-                                className="mt-3 rounded-full px-4 py-1.5 text-[11px] font-semibold cursor-pointer transition-opacity hover:opacity-90"
+                                className="mt-2.5 rounded-full px-4 py-1.5 text-[11px] font-semibold cursor-pointer transition-opacity hover:opacity-90"
                                 style={{
                                   backgroundColor: "var(--btn-primary-bg)",
                                   color: "var(--btn-primary-text)",
@@ -540,7 +681,7 @@ export default function ExchangeSessionRoomPage() {
                               </button>
                             )}
                             {camError && (
-                              <p className="mt-2 text-[10px] text-rose-500 max-w-[220px] mx-auto">
+                              <p className="mt-2 text-[10px] leading-snug text-rose-500 max-w-[240px]">
                                 {camError}
                               </p>
                             )}
@@ -548,59 +689,61 @@ export default function ExchangeSessionRoomPage() {
                         )}
                       </>
                     ) : (
-                      <div className="text-center px-4">
+                      <div className="z-10 flex flex-col items-center text-center px-4">
                         <div
-                          className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border text-lg font-semibold"
-                          style={{
-                            borderColor: "var(--border-default)",
-                            color: "var(--text-primary)",
-                          }}
+                          className="flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold text-white"
+                          style={{ backgroundColor: "#334155" }}
                         >
                           {p.initials}
                         </div>
-                        <p className="mt-2 text-xs font-medium" style={{ color: "var(--text-primary)" }}>
+                        <p className="mt-2.5 text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
                           {p.name}
                         </p>
-                        <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-                          Connected to room
+                        <p className="mt-0.5 flex items-center gap-1.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                          <PulseDot size={6} color="#10b981" /> Connected live
+                          {p.camOn ? " · Cam on" : ""}
                         </p>
                       </div>
                     )}
 
-                    {/* Top badges: Host crown + Raised hand */}
-                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                    {/* Top-left badges */}
+                    <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
                       {pIsHost && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/90 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm">
                           <Crown className="h-2.5 w-2.5" /> Host
                         </span>
                       )}
                       {p.handRaised && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-semibold text-white">
-                          <Hand className="h-2.5 w-2.5" /> Raised
+                        <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm">
+                          <Hand className="h-2.5 w-2.5" /> Hand raised
                         </span>
                       )}
                     </div>
 
-                    {/* Bottom name & mic badge */}
+                    {/* Clean bottom-left pill (never overlaps center button or text!) */}
                     <span
-                      className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-medium"
+                      className="absolute bottom-2.5 left-3 z-20 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-medium backdrop-blur-md"
                       style={{
-                        backgroundColor: "var(--bg-header)",
-                        color: "var(--text-primary)",
+                        backgroundColor: "rgba(15, 23, 42, 0.78)",
+                        color: "#FFFFFF",
                       }}
                     >
-                      {p.camOn && <PulseDot size={6} color="#10b981" />}
-                      {p.isYou ? "You" : p.name.split(" ")[0]} · {p.muted ? "Muted" : "Mic On"}
+                      {p.muted ? (
+                        <MicOff className="h-2.5 w-2.5 text-rose-400" />
+                      ) : (
+                        <Mic className="h-2.5 w-2.5 text-emerald-400" />
+                      )}
+                      {isYou ? "You" : p.name.split(" ")[0]}
                     </span>
                   </div>
                 );
               })}
             </div>
 
-            {/* Dedicated Full-Width Screen Share Stage (only shown while sharing) */}
+            {/* Dedicated Full-Width Screen Share Stage */}
             {sharing && (
               <div
-                className="mt-3 overflow-hidden rounded-xl border"
+                className="mt-4 overflow-hidden rounded-xl border"
                 style={{
                   borderColor: "var(--accent)",
                   backgroundColor: "var(--bg-surface-elevated)",
@@ -633,7 +776,7 @@ export default function ExchangeSessionRoomPage() {
             )}
 
             {/* Google Meet / Teams Control Dock */}
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={toggleMic}
@@ -693,16 +836,12 @@ export default function ExchangeSessionRoomPage() {
               {isHost && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setRoomLocked((l) => !l);
-                    toast(!roomLocked ? "Lobby enabled — host must admit new guests." : "Room opened — guests join directly.", "info");
-                  }}
+                  onClick={toggleLobbyLock}
                   className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium cursor-pointer"
                   style={{
                     borderColor: roomLocked ? "var(--accent)" : "var(--border-default)",
                     color: roomLocked ? "var(--accent-text)" : "var(--text-primary)",
                   }}
-                  title="Toggle Waiting Lobby lock"
                 >
                   {roomLocked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
                   {roomLocked ? "Lobby On" : "Open"}
@@ -724,7 +863,7 @@ export default function ExchangeSessionRoomPage() {
             </div>
           </div>
 
-          {/* Collaborative Workspace: Notes + Copilot / Whiteboard / Live Code */}
+          {/* Collaborative Workspace */}
           <div className="surface-card rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div
@@ -755,7 +894,7 @@ export default function ExchangeSessionRoomPage() {
                       const ok = await persistRoom();
                       if (ok) toast("Notes synced to Supabase!", "success");
                     } else {
-                      toast("Notes saved locally for this preview session.", "info");
+                      toast("Notes saved locally for this session.", "info");
                     }
                   }}
                 >
@@ -767,10 +906,6 @@ export default function ExchangeSessionRoomPage() {
 
             {collabTab === "notes" && (
               <div>
-                <h2 className="sr-only">
-                  <NotebookPen className="h-4 w-4" />
-                  Shared session notes
-                </h2>
                 <textarea
                   rows={4}
                   value={notes}
@@ -796,7 +931,7 @@ export default function ExchangeSessionRoomPage() {
           </div>
         </div>
 
-        {/* Right Panel: Participants / Host Controls & Checklist */}
+        {/* Right Panel: Real Synced People & Agenda */}
         <aside className="lg:col-span-4 space-y-4">
           <div className="surface-card rounded-2xl p-4">
             <div
@@ -832,7 +967,7 @@ export default function ExchangeSessionRoomPage() {
                 {isHost && admitted.length > 1 && (
                   <button
                     type="button"
-                    onClick={muteAll}
+                    onClick={() => muteMember("ALL")}
                     className="w-full rounded-xl border py-1.5 text-[11px] font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
                     style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
                   >
@@ -840,7 +975,6 @@ export default function ExchangeSessionRoomPage() {
                   </button>
                 )}
 
-                {/* Waiting Lobby */}
                 {waiting.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--accent-text)" }}>
@@ -862,7 +996,7 @@ export default function ExchangeSessionRoomPage() {
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
-                              onClick={() => admitParticipant(w.id)}
+                              onClick={() => admitMember(w)}
                               className="rounded-lg px-2 py-1 text-[10px] font-semibold cursor-pointer"
                               style={{
                                 backgroundColor: "var(--btn-primary-bg)",
@@ -873,7 +1007,7 @@ export default function ExchangeSessionRoomPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => declineOrRemove(w.id)}
+                              onClick={() => removeOrDecline(w)}
                               className="rounded-lg border p-1 text-rose-500 cursor-pointer"
                               style={{ borderColor: "rgba(244,63,94,0.35)" }}
                               title="Decline"
@@ -891,47 +1025,48 @@ export default function ExchangeSessionRoomPage() {
                   </div>
                 )}
 
-                {/* Admitted Roster + Host Transfer */}
                 <div className="space-y-2">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>
                     In meeting ({admitted.length})
                   </p>
                   {admitted.map((p) => {
+                    const isYou = p.id === myId;
                     const pIsHost = p.id === hostId;
                     return (
                       <div
                         key={p.id}
                         className="rounded-xl border p-2.5 text-xs space-y-2"
                         style={{
-                          borderColor: "var(--border-subtle)",
+                          borderColor: pIsHost ? "rgba(245,158,11,0.4)" : "var(--border-subtle)",
                           backgroundColor: "var(--bg-surface-elevated)",
                         }}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span
-                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
-                              style={{ backgroundColor: p.isYou ? "var(--accent)" : "#475569" }}
-                            >
-                              {p.initials}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate font-medium flex items-center gap-1" style={{ color: "var(--text-primary)" }}>
-                                {p.name}
-                                {pIsHost && <Crown className="h-3 w-3 text-amber-500 shrink-0" />}
-                              </p>
-                              <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-                                {pIsHost ? "Host" : p.isYou ? "You" : "Participant"} · {p.muted ? "Muted" : "Unmuted"}
-                              </p>
-                            </div>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
+                            style={{ backgroundColor: isYou ? "var(--accent)" : "#334155" }}
+                          >
+                            {p.initials}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-medium flex items-center gap-1" style={{ color: "var(--text-primary)" }}>
+                              {p.name}
+                              {pIsHost && <Crown className="h-3 w-3 text-amber-500 shrink-0" />}
+                            </p>
+                            <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                              {pIsHost ? "Host" : isYou ? "You" : "Participant"} · {p.muted ? "Muted" : "Unmuted"}
+                            </p>
                           </div>
                         </div>
 
-                        {isHost && !p.isYou && (
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                        {isHost && !isYou && (
+                          <div
+                            className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t"
+                            style={{ borderColor: "var(--border-subtle)" }}
+                          >
                             <button
                               type="button"
-                              onClick={() => transferHost(p.id)}
+                              onClick={() => transferHost(p)}
                               className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
                               style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
                             >
@@ -939,7 +1074,7 @@ export default function ExchangeSessionRoomPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => muteParticipant(p.id)}
+                              onClick={() => muteMember(p.id)}
                               className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
                               style={{ borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
                             >
@@ -947,7 +1082,7 @@ export default function ExchangeSessionRoomPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => declineOrRemove(p.id)}
+                              onClick={() => removeOrDecline(p)}
                               className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-medium text-rose-500 cursor-pointer"
                               style={{ borderColor: "rgba(244,63,94,0.3)" }}
                             >
@@ -984,12 +1119,12 @@ export default function ExchangeSessionRoomPage() {
 
           <div className="surface-card rounded-2xl p-4 space-y-1.5">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>
-              {isHost ? "You are the Host" : "Guest mode"}
+              {isHost ? "You are the Host" : `Host: ${hostMember?.name ?? "Room creator"}`}
             </h3>
             <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
               {isHost
-                ? "Admit guests from the lobby, mute or remove participants, lock the room, or pass Host controls to anyone in the call."
-                : "Host controls were transferred. Only the current Host can admit guests or manage the room."}
+                ? "Everyone connected appears in real time. Mute, remove, lock the lobby, or pass the Host crown to anyone."
+                : "Only the current Host can manage participants or transfer the Host crown."}
             </p>
           </div>
         </aside>
@@ -1000,7 +1135,7 @@ export default function ExchangeSessionRoomPage() {
         onClose={() => setShareOpen(false)}
         url={roomUrl}
         title="Invite people to this meeting"
-        subtitle="Share this live room link. New guests wait in the lobby until the Host admits them."
+        subtitle="Share this room link. Anyone who opens it shows up live right here in real time."
         shareText="Join my live KINORA session room:"
       />
     </AppShell>
