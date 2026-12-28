@@ -23,11 +23,13 @@ import { IllustratedEmpty } from "@/components/IllustratedEmpty";
 import { MemberHoverCard } from "@/components/MemberHoverCard";
 import { EASE_LUXURY, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { OrbitalLoopBuilder } from "@/components/OrbitalLoopBuilder";
+import { SavedSearchChips } from "@/components/SavedSearchChips";
 import { SkillConstellation } from "@/components/SkillConstellation";
 import { SkillDiffBridge } from "@/components/SkillDiffBridge";
 import { SkillGraphCanvas } from "@/components/SkillGraphCanvas";
 import { SmartFilterBar } from "@/components/SmartFilterBar";
 import { SwipeDiscoverDeck } from "@/components/SwipeDiscoverDeck";
+import { TimezoneOverlapBar } from "@/components/TimezoneOverlapBar";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
 
@@ -200,6 +202,17 @@ export default function DiscoverPage() {
       </div>
 
       {/* Interactive Orbital 3-way circular match spotlight (#9) */}
+      <SavedSearchChips
+        currentQuery={query}
+        currentMode={filter}
+        onApply={(preset) => {
+          setQuery(preset.query);
+          if ((FILTERS as readonly string[]).includes(preset.mode)) {
+            setFilter(preset.mode as FilterType);
+          }
+        }}
+      />
+
       {circularMatches.length > 0 && filter === "All" && !query && (
         <OrbitalLoopBuilder
           match={circularMatches[0]}
@@ -335,6 +348,14 @@ export default function DiscoverPage() {
                     <SkillDiffBridge
                       give={match.offerMatch[0] ?? match.candidate.skillsNeeded[0]?.skillName ?? "Your skill"}
                       get={match.needMatch[0] ?? match.candidate.skillsOffered[0]?.skillName ?? "Their skill"}
+                    />
+                  </div>
+
+                  {/* Timezone waking-hour overlap visualizer */}
+                  <div className="mt-3">
+                    <TimezoneOverlapBar
+                      candidateName={match.candidate.fullName}
+                      countryCode={match.candidate.countryCode}
                     />
                   </div>
 
