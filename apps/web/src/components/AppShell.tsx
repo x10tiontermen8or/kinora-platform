@@ -21,8 +21,11 @@ import {
 } from "lucide-react";
 import { AmbientBackdrop } from "./MotionPrimitives";
 import { useAuth } from "./AuthProvider";
+import { DynamicTabTitle } from "./DynamicTabTitle";
 import { useI18n } from "./I18nProvider";
 import { Navbar } from "./Navbar";
+import { OfflineBanner } from "./OfflineBanner";
+import { OnboardingTour } from "./OnboardingTour";
 import { PageTransition } from "./PageTransition";
 import { QuickCreateFab } from "./QuickCreateFab";
 import { useUnreadMessagesCount } from "@/lib/useUnreadMessages";
@@ -102,6 +105,9 @@ export function AppShell({
       </a>
 
       <AmbientBackdrop />
+      <DynamicTabTitle />
+      <OfflineBanner />
+      <OnboardingTour />
       <Navbar showInlineNav={false} />
 
       <div className="mx-auto flex max-w-[1440px]">
@@ -215,7 +221,7 @@ export function AppShell({
                 </p>
               )}
               <h1
-                className="text-2xl font-semibold tracking-[-0.03em] md:text-4xl"
+                className="fluid-title font-semibold"
                 style={{ color: "var(--text-primary)" }}
               >
                 {title}
