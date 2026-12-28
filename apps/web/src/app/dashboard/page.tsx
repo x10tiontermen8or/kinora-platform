@@ -152,49 +152,64 @@ export default function DashboardPage() {
 
       {/* 2. Simple 3-Step Journey Strip */}
       <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-        {translatedSteps.map((item) => (
-          <Link
+        {translatedSteps.map((item, idx) => (
+          <motion.div
             key={item.step}
-            href={item.href}
-            className="surface-card flex items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:border-[var(--accent)]"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -2 }}
+            transition={{ duration: 0.32, delay: 0.08 + idx * 0.06, ease: KINORA_EASE }}
           >
-            {item.done ? (
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
-            ) : (
-              <span
-                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold"
-                style={{
-                  borderColor: "var(--border-default)",
-                  color: "var(--text-secondary)",
-                }}
-              >
-                {item.step}
+            <Link
+              href={item.href}
+              className="surface-card flex items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors hover:border-[var(--accent)]"
+            >
+              {item.done ? (
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
+              ) : (
+                <span
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold"
+                  style={{
+                    borderColor: "var(--border-default)",
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  {item.step}
+                </span>
+              )}
+              <span className="text-xs font-medium flex-1" style={{ color: "var(--text-primary)" }}>
+                {item.title}
               </span>
-            )}
-            <span className="text-xs font-medium flex-1" style={{ color: "var(--text-primary)" }}>
-              {item.title}
-            </span>
-            <ArrowRight className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--text-muted)" }} />
-          </Link>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--text-muted)" }} />
+            </Link>
+          </motion.div>
         ))}
       </div>
 
       {/* 3. Compact KPI Row */}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {kpis.map((k) => {
+        {kpis.map((k, idx) => {
           const Icon = k.icon;
           return (
-            <SpotlightCard key={k.label} className="p-4">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-medium" style={{ color: "var(--text-secondary)" }}>
-                  {k.label}
-                </span>
-                <Icon className="h-3.5 w-3.5" style={{ color: "var(--accent-text)" }} />
-              </div>
-              <p className="text-2xl font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>
-                {k.value}
-              </p>
-            </SpotlightCard>
+            <motion.div
+              key={k.label}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -2 }}
+              transition={{ duration: 0.32, delay: 0.16 + idx * 0.05, ease: KINORA_EASE }}
+            >
+              <SpotlightCard className="p-4 h-full">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] font-medium" style={{ color: "var(--text-secondary)" }}>
+                    {k.label}
+                  </span>
+                  <Icon className="h-3.5 w-3.5" style={{ color: "var(--accent-text)" }} />
+                </div>
+                <p className="text-2xl font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>
+                  {k.value}
+                </p>
+              </SpotlightCard>
+            </motion.div>
           );
         })}
       </div>

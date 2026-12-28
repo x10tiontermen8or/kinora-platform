@@ -149,16 +149,21 @@
   animation: rotate-border 12s linear infinite;
 }
 
-/* Silky-smooth theme switch (no clip-path / blur repaint jitter) */
-html.theme-switching,
-html.theme-switching body,
-html.theme-switching header,
-html.theme-switching aside,
-html.theme-switching .surface-card {
-  transition:
-    background-color 200ms ease,
-    color 200ms ease,
-    border-color 200ms ease !important;
+/* Silky circular View Transition reveal with GPU-promoted snapshots */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none !important;
+  mix-blend-mode: normal;
+  pointer-events: none;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  will-change: clip-path;
 }
 
 /* Respect user reduced-motion accessibility setting */

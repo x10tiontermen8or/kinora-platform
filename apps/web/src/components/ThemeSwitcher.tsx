@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Moon, Sun } from "lucide-react";
 
 type Theme = "light" | "dark";
 
-/** Silky 1-click Light / Dark toggle with zero clip-path jitter and system auto-detection. */
+/** 1-click Light / Dark toggle with a buttery-smooth circular View Transition reveal. */
 export function ThemeSwitcher() {
   const [theme, setTheme] = useState<Theme>("dark");
 
@@ -32,15 +33,47 @@ export function ThemeSwitcher() {
     return () => mq.removeEventListener("change", onSystemChange);
   }, []);
 
-  const toggle = () => {
+  const toggle = (e: React.MouseEvent<HTMLButtonElement>) => {
     const next: Theme = theme === "dark" ? "light" : "dark";
-    const root = document.documentElement;
-    // Brief smooth color crossfade without heavy full-page clip-path repainting
-    root.classList.add("theme-switching");
-    setTheme(next);
-    root.setAttribute("data-theme", next);
-    localStorage.setItem("kinora-theme", next);
-    window.setTimeout(() => root.classList.remove("theme-switching"), 240);
+    const apply = () => {
+      flushSync(() => setTheme(next));
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("kinora-theme", next);
+    };
+
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
+    };
+
+    if (!prefersReduced && typeof doc.startViewTransition === "function") {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const maxRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+      const transition = doc.startViewTransition(apply);
+      void transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${maxRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 500,
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+            fill: "forwards",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        );
+      });
+    } else {
+      apply();
+    }
   };
 
   return (
@@ -48,7 +81,7 @@ export function ThemeSwitcher() {
       onClick={toggle}
       title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
       aria-label={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
-      className="inline-flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-150 active:scale-95 cursor-pointer shrink-0 hover:bg-[var(--bg-hover)]"
+      className="inline-flex h-8 w-8 items-center justify-center rounded-full border transition-transform duration-150 active:scale-90 cursor-pointer shrink-0 hover:bg-[var(--bg-hover)]"
       style={{
         borderColor: "var(--border-default)",
         backgroundColor: "var(--bg-surface-elevated)",
