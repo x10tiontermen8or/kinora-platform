@@ -58,6 +58,15 @@ const RTC_CONFIG: RTCConfiguration = {
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
+    ...(process.env.NEXT_PUBLIC_TURN_URL
+      ? [
+          {
+            urls: process.env.NEXT_PUBLIC_TURN_URL,
+            username: process.env.NEXT_PUBLIC_TURN_USERNAME || undefined,
+            credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL || undefined,
+          },
+        ]
+      : []),
   ],
 };
 
@@ -287,6 +296,14 @@ export default function ExchangeSessionRoomPage() {
       };
 
       pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "disconnected") {
+          try {
+            pc.restartIce();
+          } catch {
+            // Browser may not support restartIce in this state
+          }
+          return;
+        }
         if (pc.connectionState === "failed" || pc.connectionState === "closed") {
           setRemoteStreams((prev) => {
             if (!(peerId in prev)) return prev;
@@ -1299,6 +1316,41 @@ export default function ExchangeSessionRoomPage() {
                 </Badge>
               )}
             </div>
+
+            {ended && (
+              <div
+                className="mt-5 rounded-xl border p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                style={{
+                  borderColor: "rgba(16, 185, 129, 0.35)",
+                  backgroundColor: "rgba(16, 185, 129, 0.08)",
+                }}
+              >
+                <div className="space-y-0.5">
+                  <p className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+                    Session wrapped ({mm}:{ss}) · Log proof &amp; review
+                  </p>
+                  <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+                    All media streams were cleared immediately. Record your deliverable proof or submit your double-blind 5-axis review next.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Link
+                    href="/missions"
+                    className="rounded-full border px-3 py-1.5 text-[11px] font-medium hover:bg-[var(--bg-hover)]"
+                    style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+                  >
+                    Attach Mission Proof
+                  </Link>
+                  <Link
+                    href="/exchanges"
+                    className="rounded-full px-3 py-1.5 text-[11px] font-semibold"
+                    style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+                  >
+                    Leave 5-Axis Review
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="surface-card rounded-2xl p-5 space-y-4">

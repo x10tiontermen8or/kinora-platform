@@ -235,20 +235,21 @@ export default function ExchangesPage() {
                       {req.exchange_type}
                       {req.proposed_credits ? ` · ${req.proposed_credits} cr` : ""}
                     </span>
-                    <p className="mt-2 text-sm text-white">{req.description}</p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
+                    <p className="mt-2 text-sm" style={{ color: "var(--text-primary)" }}>{req.description}</p>
+                    <p className="mt-0.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
                       {isReceiver ? "Incoming request" : "Sent by you · awaiting response"}
                     </p>
                   </div>
                   {isReceiver ? (
                     <button
                       onClick={() => handleAcceptRequest(req.id)}
-                      className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100 cursor-pointer shrink-0"
+                      className="rounded-full px-4 py-2 text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0"
+                      style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
                     >
                       Accept request
                     </button>
                   ) : (
-                    <span className="text-xs text-slate-500 shrink-0">Pending</span>
+                    <span className="text-xs shrink-0" style={{ color: "var(--text-muted)" }}>Pending</span>
                   )}
                 </div>
               </SpotlightCard>
@@ -337,25 +338,33 @@ export default function ExchangesPage() {
               <SpotlightCard className="p-5 md:p-6">
                 <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                   <div className="flex items-start gap-3.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-                      <Icon className="h-4.5 w-4.5 text-violet-300" />
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+                      style={{
+                        borderColor: "var(--border-default)",
+                        backgroundColor: "var(--bg-surface-elevated)",
+                        color: "var(--accent)",
+                      }}
+                    >
+                      <Icon className="h-4.5 w-4.5" />
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${
-                            STATUS_STYLE[ex.status] ?? "border-white/10 text-slate-300"
+                            STATUS_STYLE[ex.status] ?? ""
                           }`}
+                          style={STATUS_STYLE[ex.status] ? undefined : { borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
                         >
                           {ex.status}
                         </span>
-                        <span className="text-[11px] font-medium text-slate-500">
+                        <span className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
                           {ex.type}
                           {ex.creditAmount ? ` · ${ex.creditAmount} credits` : ""}
                         </span>
                       </div>
-                      <h3 className="mt-2 text-base font-semibold text-white">{ex.title}</h3>
-                      <p className="mt-1 max-w-2xl text-sm text-slate-400">{ex.description}</p>
+                      <h3 className="mt-2 text-base font-semibold" style={{ color: "var(--text-primary)" }}>{ex.title}</h3>
+                      <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--text-secondary)" }}>{ex.description}</p>
                     </div>
                   </div>
 
@@ -388,21 +397,25 @@ export default function ExchangesPage() {
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-col gap-3 border-t border-white/[0.06] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div
+                  className="mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
                   <div className="flex flex-wrap items-center gap-2.5">
                     {ex.participants.map((p) => (
                       <div
                         key={p.userId}
-                        className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${
+                        className="flex items-center gap-2 rounded-full border px-3 py-1 text-xs"
+                        style={
                           p.completionConfirmed
-                            ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-200"
-                            : "border-white/10 bg-white/[0.03] text-slate-300"
-                        }`}
+                            ? { borderColor: "rgba(16, 185, 129, 0.35)", backgroundColor: "rgba(16, 185, 129, 0.1)", color: "#10b981" }
+                            : { borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface-elevated)", color: "var(--text-primary)" }
+                        }
                       >
                         <span className="font-semibold">{p.initials}</span>
-                        <span className="text-slate-400">· {p.offers}</span>
+                        <span style={{ color: p.completionConfirmed ? "#10b981" : "var(--text-secondary)" }}>· {p.offers}</span>
                         {p.completionConfirmed && (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                         )}
                       </div>
                     ))}
@@ -429,18 +442,19 @@ export default function ExchangesPage() {
                       </button>
                       <button
                         onClick={() => confirmMyPart(ex.id)}
-                        className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer shrink-0"
+                        className="rounded-full px-4 py-2 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+                        style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
                       >
                         {ex.status === "PENDING" ? t("exch.accept") : t("exch.confirm")}
                       </button>
                     </div>
                   ) : ex.status !== "COMPLETED" ? (
-                    <span className="text-xs text-slate-500 shrink-0">
+                    <span className="text-xs shrink-0" style={{ color: "var(--text-muted)" }}>
                       {t("exch.waiting")}
                     </span>
                   ) : (
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-500">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Verified
                       </span>
                       <button
@@ -455,7 +469,8 @@ export default function ExchangesPage() {
                             exchangeId: ex.id,
                           });
                         }}
-                        className="inline-flex items-center gap-1 rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-1.5 text-[11px] font-medium text-violet-200 hover:bg-violet-500/25 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-medium hover:bg-[var(--bg-hover)] cursor-pointer"
+                        style={{ borderColor: "var(--accent)", color: "var(--accent-text)", backgroundColor: "var(--bg-surface-elevated)" }}
                       >
                         <Star className="h-3 w-3" /> Leave review
                       </button>
@@ -471,7 +486,8 @@ export default function ExchangesPage() {
                             exchangeId: ex.id,
                           });
                         }}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/10 text-slate-500 hover:border-rose-400/40 hover:text-rose-300 cursor-pointer"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full border hover:border-rose-500/40 hover:text-rose-500 cursor-pointer"
+                        style={{ borderColor: "var(--border-default)", color: "var(--text-muted)" }}
                         title="Report or block"
                       >
                         <Flag className="h-3 w-3" />
