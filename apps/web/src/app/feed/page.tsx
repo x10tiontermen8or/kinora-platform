@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, CheckCircle2, ExternalLink, Plus, Repeat2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { FeedDensityBar, type FeedDensity } from "@/components/FeedDensityBar";
 import { Badge } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { KINORA_SPRING } from "@/lib/motion";
@@ -69,6 +70,7 @@ export default function ProofFeedPage() {
   const [items, setItems] = useState<FeedItem[]>(DEFAULT_ITEMS);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("ALL");
   const [upvoted, setUpvoted] = useState<string[]>([]);
+  const [density, setDensity] = useState<FeedDensity>("editorial");
   const [postOpen, setPostOpen] = useState(false);
 
   const [title, setTitle] = useState("");
@@ -185,13 +187,31 @@ export default function ProofFeedPage() {
         })}
       </div>
 
-      <div className="space-y-3">
+      <div className="mb-4">
+        <FeedDensityBar value={density} onChange={setDensity} count={visible.length} />
+      </div>
+
+      <div
+        className={
+          density === "grid"
+            ? "grid grid-cols-1 gap-4 md:grid-cols-2"
+            : density === "compact"
+              ? "space-y-2"
+              : "space-y-3"
+        }
+      >
         {visible.map((item) => {
           const liked = upvoted.includes(item.id);
           return (
             <article
               key={item.id}
-              className="surface-card rounded-2xl p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+              className={`surface-card rounded-2xl flex flex-col gap-3 ${
+                density === "compact"
+                  ? "px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  : density === "grid"
+                    ? "p-5 justify-between"
+                    : "p-5 sm:flex-row sm:items-center sm:justify-between"
+              }`}
             >
               <div className="space-y-1.5 max-w-2xl">
                 <div className="flex flex-wrap items-center gap-2">
