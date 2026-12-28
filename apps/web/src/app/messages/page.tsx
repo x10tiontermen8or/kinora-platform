@@ -6,6 +6,8 @@ import { Database, Lock, Send, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { EASE_LUXURY } from "@/components/MotionPrimitives";
+import { QuickReplyBar } from "@/components/QuickReplyBar";
+import { TypingWave } from "@/components/TypingWave";
 import { createClient } from "@/lib/supabase/client";
 
 interface Thread {
@@ -433,13 +435,18 @@ export default function MessagesPage() {
                 );
               })}
             </AnimatePresence>
+            <div className="pt-1">
+              <TypingWave name={activeThread.name.split(" ")[0]} />
+            </div>
             <div ref={bottomRef} />
           </div>
 
+          <div className="border-t px-4 pt-2.5" style={{ borderColor: "var(--border-subtle)" }}>
+            <QuickReplyBar draft={draft} onInsert={(text) => setDraft(text)} />
+          </div>
           <form
             onSubmit={handleSend}
-            className="flex items-center gap-2 border-t p-4"
-            style={{ borderColor: "var(--border-subtle)" }}
+            className="flex items-center gap-2 px-4 pb-4"
           >
             <input
               value={draft}
