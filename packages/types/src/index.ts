@@ -179,3 +179,62 @@ export interface ProofRecord {
   verifiedBy: string;
   skills: string[];
 }
+
+export type OpportunityKind = "FREELANCE" | "COBUILD" | "MENTORSHIP";
+
+export type PaidProjectStatus =
+  | "DRAFT"
+  | "FUNDED"
+  | "IN_PROGRESS"
+  | "RELEASED"
+  | "DISPUTED"
+  | "CANCELLED";
+
+export type PaidMilestoneStatus =
+  | "PENDING"
+  | "FUNDED"
+  | "SUBMITTED"
+  | "APPROVED"
+  | "RELEASED"
+  | "DISPUTED"
+  | "REFUNDED";
+
+export interface PaidMilestoneRecord {
+  id: string;
+  project_id: string;
+  title: string;
+  amount_minor: number;
+  status: PaidMilestoneStatus;
+  deliverable_url: string | null;
+  notes: string | null;
+  due_date: string | null;
+  submitted_at: string | null;
+  released_at: string | null;
+}
+
+export interface PaidInvoiceRecord {
+  id: string;
+  project_id: string;
+  invoice_number: string;
+  gst_rate_pct: number;
+  subtotal_minor: number;
+  tax_minor: number;
+  total_minor: number;
+  issued_at: string;
+}
+
+export interface PaidProjectRecord {
+  id: string;
+  client_id: string;
+  builder_id: string | null;
+  opportunity_id: string | null;
+  title: string;
+  scope: string;
+  currency: "INR" | "USD";
+  total_amount_minor: number;
+  platform_fee_bps: number;
+  status: PaidProjectStatus;
+  created_at: string;
+  paid_milestones: PaidMilestoneRecord[];
+  paid_invoices: PaidInvoiceRecord[];
+}
