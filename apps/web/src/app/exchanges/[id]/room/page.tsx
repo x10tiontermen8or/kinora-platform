@@ -151,6 +151,7 @@ export default function ExchangeSessionRoomPage() {
   } | null>(null);
   const remoteScreenVideoRef = useRef<HTMLVideoElement | null>(null);
   const [micOn, setMicOn] = useState(true);
+  const [speaking, setSpeaking] = useState(false);
   const [camOn, setCamOn] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -804,6 +805,49 @@ export default function ExchangeSessionRoomPage() {
     }
   }, [camOn]);
 
+  // #16 Web Audio AnalyserNode active-speaker border pulse on local microphone
+  useEffect(() => {
+    if (!camOn || !micOn || !localStreamRef.current) {
+      setSpeaking(false);
+      return;
+    }
+    const audioTracks = localStreamRef.current.getAudioTracks();
+    if (audioTracks.length === 0) return;
+
+    let ctx: AudioContext | null = null;
+    let raf = 0;
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      ctx = new AudioCtx();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      const src = ctx.createMediaStreamSource(localStreamRef.current);
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+
+      const tick = () => {
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        setSpeaking(rms > 0.045);
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    } catch {
+      // AudioContext unavailable or blocked
+    }
+
+    return () => {
+      cancelAnimationFrame(raf);
+      setSpeaking(false);
+      if (ctx) void ctx.close().catch(() => {});
+    };
+  }, [camOn, micOn]);
+
   useEffect(() => {
     const onUnload = () => stopAllMedia();
     window.addEventListener("beforeunload", onUnload);
@@ -1069,12 +1113,18 @@ export default function ExchangeSessionRoomPage() {
                 return (
                   <div
                     key={p.id}
-                    className="relative flex w-full min-w-0 aspect-video flex-col items-center justify-center rounded-2xl border overflow-hidden pb-9"
+                    className="relative flex w-full min-w-0 aspect-video flex-col items-center justify-center rounded-2xl border overflow-hidden pb-9 transition-shadow duration-150"
                     style={{
                       borderColor:
-                        (isYou && camOn) || hasRemoteVideo
-                          ? "var(--accent)"
-                          : "var(--border-subtle)",
+                        isYou && speaking
+                          ? "#10b981"
+                          : (isYou && camOn) || hasRemoteVideo
+                            ? "var(--accent)"
+                            : "var(--border-subtle)",
+                      boxShadow:
+                        isYou && speaking
+                          ? "0 0 0 3px rgba(16,185,129,0.55), 0 0 24px rgba(16,185,129,0.35)"
+                          : undefined,
                       backgroundColor: "var(--bg-surface-elevated)",
                     }}
                   >
@@ -1148,6 +1198,11 @@ export default function ExchangeSessionRoomPage() {
                       {p.handRaised && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm">
                           <Hand className="h-2.5 w-2.5" /> Hand raised
+                        </span>
+                      )}
+                      {isYou && speaking && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm">
+                          Speaking
                         </span>
                       )}
                     </div>
