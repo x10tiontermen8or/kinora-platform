@@ -17,5 +17,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --filter @kinora/web... --frozen-lockfile
+      - run: node --test packages/matching/test/matching.test.mjs
+      - run: python3 -m py_compile scripts/analytics/fraud_graph_check.py
       - run: pnpm --filter @kinora/web typecheck
       - run: pnpm --filter @kinora/web build
