@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY } from "@/components/MotionPrimitives";
+import { OpportunityApplicantsPanel } from "@/components/OpportunityApplicantsPanel";
 import { PaidEscrowPanel } from "@/components/PaidEscrowPanel";
 import { CardSkeleton } from "@/components/Skeletons";
 import { useToast } from "@/components/ToastProvider";
@@ -35,7 +36,7 @@ export default function OpportunitiesPage() {
   const { user, profile, openAuth } = useAuth();
   const { toast } = useToast();
   const { t } = useI18n();
-  const [section, setSection] = useState<"BOARD" | "ESCROW">("BOARD");
+  const [section, setSection] = useState<"BOARD" | "ESCROW" | "INBOX">("BOARD");
   const [filter, setFilter] = useState<Filter>("ALL");
   const [opportunities, setOpportunities] = useState<OpportunityRow[]>([]);
   const [applied, setApplied] = useState<Set<string>>(new Set());
@@ -228,6 +229,7 @@ export default function OpportunitiesPage() {
           [
             { key: "BOARD", label: "Open Gigs & Services" },
             { key: "ESCROW", label: "Paid Milestone Escrow" },
+            { key: "INBOX", label: "Owner Inbox" },
           ] as const
         ).map((tab) => (
           <button
@@ -255,6 +257,8 @@ export default function OpportunitiesPage() {
 
       {section === "ESCROW" ? (
         <PaidEscrowPanel />
+      ) : section === "INBOX" ? (
+        <OpportunityApplicantsPanel onConverted={() => setSection("ESCROW")} />
       ) : (
         <>
           {error && (
