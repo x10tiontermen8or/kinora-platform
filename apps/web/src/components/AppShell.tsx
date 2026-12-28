@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,6 +10,8 @@ import {
   LayoutDashboard,
   Layers,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Repeat2,
   Settings,
   Shield,
@@ -22,6 +24,7 @@ import { useAuth } from "./AuthProvider";
 import { useI18n } from "./I18nProvider";
 import { Navbar } from "./Navbar";
 import { PageTransition } from "./PageTransition";
+import { QuickCreateFab } from "./QuickCreateFab";
 import { useUnreadMessagesCount } from "@/lib/useUnreadMessages";
 
 const SIDEBAR_ITEMS = [
@@ -39,8 +42,8 @@ const SIDEBAR_ITEMS = [
 ];
 
 const ADMIN_ITEM = { href: "/admin", label: "Admin", icon: Shield };
-
 const BOTTOM_ITEMS = SIDEBAR_ITEMS.slice(0, 5);
+const RAIL_KEY = "kinora-sidebar-collapsed";
 
 export function AppShell({
   eyebrow,
@@ -63,6 +66,28 @@ export function AppShell({
   const unreadCount = useUnreadMessagesCount();
   const isAdmin = profile?.is_admin === true;
   const visibleSidebarItems = isAdmin ? [...SIDEBAR_ITEMS, ADMIN_ITEM] : SIDEBAR_ITEMS;
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(RAIL_KEY) === "1");
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const toggleRail = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(RAIL_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
   const labelFor = (item: { href: string; label: string }) => {
     const key = `nav.${item.label.toLowerCase()}`;
     const translated = t(key);
@@ -71,45 +96,88 @@ export function AppShell({
 
   return (
     <div className="relative min-h-screen" style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-primary)" }}>
+      {/* #18 Accessibility Skip-to-Content Link */}
+      <a href="#kinora-main" className="skip-link">
+        Skip to main content
+      </a>
+
       <AmbientBackdrop />
       <Navbar showInlineNav={false} />
 
       <div className="mx-auto flex max-w-[1440px]">
-        {/* Labeled desktop sidebar rail */}
+        {/* #4 Collapsible Desktop Icon-Rail Sidebar (64px <-> 224px) */}
         <aside
-          className="hidden lg:flex w-56 shrink-0 flex-col gap-1 border-r px-3 py-6 sticky top-14 h-[calc(100vh-3.5rem)]"
+          className={`hidden lg:flex shrink-0 flex-col justify-between border-r py-5 sticky top-14 h-[calc(100vh-3.5rem)] transition-[width] duration-200 ${
+            collapsed ? "w-16 px-2" : "w-56 px-3"
+          }`}
           style={{ borderColor: "var(--border-subtle)" }}
         >
-          {visibleSidebarItems.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium transition-colors"
-                style={{
-                  backgroundColor: active ? "var(--bg-surface-elevated)" : "transparent",
-                  color: active ? "var(--text-primary)" : "var(--text-secondary)",
-                  border: active ? "1px solid var(--border-subtle)" : "1px solid transparent",
-                }}
-              >
-                <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.8} />
-                <span className="flex-1">{labelFor(item)}</span>
-                {item.href === "/messages" && unreadCount > 0 && (
-                  <span
-                    className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  >
-                    {unreadCount > 9 ? "9+" : unreadCount}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+          <div className="flex flex-col gap-1">
+            {visibleSidebarItems.map((item) => {
+              const active = pathname === item.href;
+              const label = labelFor(item);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={collapsed ? label : undefined}
+                  aria-label={label}
+                  className={`relative flex items-center rounded-xl py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-hover)] ${
+                    collapsed ? "justify-center px-0" : "gap-3 px-3"
+                  }`}
+                  style={{
+                    backgroundColor: active ? "var(--bg-surface-elevated)" : "transparent",
+                    color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                    border: active ? "1px solid var(--card-hover-border)" : "1px solid transparent",
+                  }}
+                >
+                  <item.icon className="h-4 w-4 shrink-0" strokeWidth={active ? 2.1 : 1.8} />
+                  {!collapsed && <span className="flex-1 truncate">{label}</span>}
+                  {item.href === "/messages" && unreadCount > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white ${
+                        collapsed ? "absolute -right-0.5 -top-0.5 text-[8px] px-1" : ""
+                      }`}
+                      style={{ backgroundColor: "var(--accent)" }}
+                    >
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleRail}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={`mt-4 flex items-center rounded-xl border py-2 text-[11px] font-medium cursor-pointer hover:bg-[var(--bg-hover)] transition-colors ${
+              collapsed ? "justify-center px-0" : "gap-2 px-3"
+            }`}
+            style={{
+              borderColor: "var(--border-subtle)",
+              color: "var(--text-muted)",
+            }}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <>
+                <PanelLeftClose className="h-3.5 w-3.5" />
+                <span>Collapse rail</span>
+              </>
+            )}
+          </button>
         </aside>
 
         {/* Main content canvas */}
-        <main className="flex-1 min-w-0 px-4 pb-24 pt-7 md:px-8 md:pt-9 lg:pb-16">
+        <main
+          id="kinora-main"
+          tabIndex={-1}
+          className="flex-1 min-w-0 px-4 pb-28 pt-7 md:px-8 md:pt-9 lg:pb-16 outline-none"
+        >
           {showPreviewBanner && !user && (
             <div
               className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-xs"
@@ -168,9 +236,12 @@ export function AppShell({
         </main>
       </div>
 
+      {/* #20 Mobile Quick-Create Speed-Dial FAB */}
+      <QuickCreateFab />
+
       {/* Labeled mobile/tablet 5-item bottom tab bar */}
       <nav
-        className="fixed bottom-0 inset-x-0 z-40 flex lg:hidden items-center justify-around border-t px-1 py-1.5 backdrop-blur-md"
+        className="fixed bottom-0 inset-x-0 z-40 flex lg:hidden items-center justify-around border-t px-1 py-1.5 backdrop-blur-md no-print"
         style={{
           backgroundColor: "var(--bg-header)",
           borderColor: "var(--border-subtle)",
