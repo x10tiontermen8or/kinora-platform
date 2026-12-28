@@ -11,7 +11,7 @@ export function Button({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
   const base =
-    "inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
+    "inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all duration-150 active:scale-[0.97] hover:opacity-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100";
 
   const styles: Record<ButtonVariant, React.CSSProperties> = {
     primary: {
