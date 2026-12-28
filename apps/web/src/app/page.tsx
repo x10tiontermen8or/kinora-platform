@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { AmbientBackdrop, EASE_LUXURY, FadeIn, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
+import { HeroParticleField } from "@/components/HeroParticleField";
 import { useI18n } from "@/components/I18nProvider";
 import { Navbar } from "@/components/Navbar";
 import { BentoShowcase } from "@/components/BentoShowcase";
@@ -47,6 +48,7 @@ export default function LandingPage() {
       <ScrollProgress />
       <LandingDotNav />
       <AmbientBackdrop />
+      <HeroParticleField />
       <Navbar />
 
       {/* HERO */}

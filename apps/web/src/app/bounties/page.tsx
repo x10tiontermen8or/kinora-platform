@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { CardSkeleton } from "@/components/Skeletons";
 import { Badge, Button, ErrorBanner } from "@/components/ui";
+import { fireConfetti } from "@/lib/confetti";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
 
@@ -109,6 +110,7 @@ export default function BountiesPage() {
     const row = data as RegistrationRow;
     setRegistrations((prev) => ({ ...prev, [row.bounty_id]: row }));
     toast(`Team "${row.team_name}" registered for "${teamTarget.title}"!`, "success");
+    fireConfetti();
     setTeamName("");
     setTeamTarget(null);
   };
