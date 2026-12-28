@@ -125,12 +125,20 @@ export default function ExchangeSessionRoomPage() {
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
 
-  // Active peer connections keyed by remote peer ID
+  // Active peer connections keyed by remote peer ID (camera/mic + dedicated screen share)
   const peersRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
+  const screenPeersRef = useRef<Map<string, RTCPeerConnection>>(new Map());
+  const pendingScreenIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
   const membersRef = useRef<LiveMember[]>([]);
 
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
+  const [remoteScreen, setRemoteScreen] = useState<{
+    peerId: string;
+    name: string;
+    stream: MediaStream;
+  } | null>(null);
+  const remoteScreenVideoRef = useRef<HTMLVideoElement | null>(null);
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(false);
   const [camError, setCamError] = useState<string | null>(null);
@@ -203,6 +211,50 @@ export default function ExchangeSessionRoomPage() {
       return next;
     });
   }, []);
+
+  const closeScreenPeer = useCallback((peerId: string) => {
+    const pc = screenPeersRef.current.get(peerId);
+    if (pc) {
+      pc.onicecandidate = null;
+      pc.ontrack = null;
+      pc.close();
+      screenPeersRef.current.delete(peerId);
+    }
+    pendingScreenIceRef.current.delete(peerId);
+    setRemoteScreen((prev) => (prev?.peerId === peerId ? null : prev));
+  }, []);
+
+  const sendScreenOfferTo = useCallback(
+    async (peerId: string) => {
+      if (peerId === myId || !channelRef.current || !screenStreamRef.current) return;
+      try {
+        closeScreenPeer(peerId);
+        const pc = new RTCPeerConnection(RTC_CONFIG);
+        screenStreamRef.current.getTracks().forEach((track) => {
+          pc.addTrack(track, screenStreamRef.current!);
+        });
+        pc.onicecandidate = (e) => {
+          if (!e.candidate || !channelRef.current) return;
+          void channelRef.current.send({
+            type: "broadcast",
+            event: "rtc-screen-ice",
+            payload: { from: myId, to: peerId, candidate: e.candidate.toJSON() },
+          });
+        };
+        screenPeersRef.current.set(peerId, pc);
+        const offer = await pc.createOffer({ offerToReceiveVideo: false, offerToReceiveAudio: false });
+        await pc.setLocalDescription(offer);
+        void channelRef.current.send({
+          type: "broadcast",
+          event: "rtc-screen-offer",
+          payload: { from: myId, fromName: myName, to: peerId, sdp: offer },
+        });
+      } catch {
+        // Ignore transient screen signaling error
+      }
+    },
+    [myId, myName, closeScreenPeer],
+  );
 
   // Create/get RTCPeerConnection for a remote peer
   const getOrCreatePeer = useCallback(
@@ -318,11 +370,18 @@ export default function ExchangeSessionRoomPage() {
       Array.from(peersRef.current.keys()).forEach((peerId) => {
         if (!activeIds.has(peerId)) closePeer(peerId);
       });
+      Array.from(screenPeersRef.current.keys()).forEach((peerId) => {
+        if (!activeIds.has(peerId)) closeScreenPeer(peerId);
+      });
 
       // Deterministic offerer (avoid SDP glare): lower ID initiates when joining
       collected.forEach((m) => {
         if (m.id !== myId && !peersRef.current.has(m.id) && myId < m.id) {
           void sendOfferTo(m.id);
+        }
+        // If we are currently sharing our screen, send it to any newly joined peer
+        if (m.id !== myId && screenStreamRef.current && !screenPeersRef.current.has(m.id)) {
+          void sendScreenOfferTo(m.id);
         }
       });
     };
@@ -390,6 +449,75 @@ export default function ExchangeSessionRoomPage() {
           return next;
         });
       })
+      // --- Dedicated Screen Share WebRTC Signaling ---
+      .on("broadcast", { event: "rtc-screen-offer" }, async ({ payload }) => {
+        if (!payload || payload.to !== myId || !payload.from || !payload.sdp) return;
+        try {
+          closeScreenPeer(payload.from);
+          const pc = new RTCPeerConnection(RTC_CONFIG);
+          pc.onicecandidate = (e) => {
+            if (!e.candidate) return;
+            void channel.send({
+              type: "broadcast",
+              event: "rtc-screen-ice",
+              payload: { from: myId, to: payload.from, candidate: e.candidate.toJSON() },
+            });
+          };
+          pc.ontrack = (e) => {
+            const stream = e.streams?.[0] ?? new MediaStream([e.track]);
+            setRemoteScreen({
+              peerId: payload.from,
+              name: payload.fromName ?? "Participant",
+              stream,
+            });
+          };
+          screenPeersRef.current.set(payload.from, pc);
+          await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          const queued = pendingScreenIceRef.current.get(payload.from) ?? [];
+          for (const cand of queued) {
+            await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+          }
+          pendingScreenIceRef.current.delete(payload.from);
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          void channel.send({
+            type: "broadcast",
+            event: "rtc-screen-answer",
+            payload: { from: myId, to: payload.from, sdp: answer },
+          });
+        } catch {
+          // Ignore malformed screen SDP
+        }
+      })
+      .on("broadcast", { event: "rtc-screen-answer" }, async ({ payload }) => {
+        if (!payload || payload.to !== myId || !payload.from || !payload.sdp) return;
+        const pc = screenPeersRef.current.get(payload.from);
+        if (!pc) return;
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          const queued = pendingScreenIceRef.current.get(payload.from) ?? [];
+          for (const cand of queued) {
+            await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+          }
+          pendingScreenIceRef.current.delete(payload.from);
+        } catch {
+          // Ignore stale screen answer
+        }
+      })
+      .on("broadcast", { event: "rtc-screen-ice" }, async ({ payload }) => {
+        if (!payload || payload.to !== myId || !payload.from || !payload.candidate) return;
+        const pc = screenPeersRef.current.get(payload.from);
+        if (pc && pc.remoteDescription) {
+          await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
+        } else {
+          const list = pendingScreenIceRef.current.get(payload.from) ?? [];
+          list.push(payload.candidate);
+          pendingScreenIceRef.current.set(payload.from, list);
+        }
+      })
+      .on("broadcast", { event: "screen-stopped" }, ({ payload }) => {
+        if (payload?.from) closeScreenPeer(payload.from);
+      })
       // --- Host Controls ---
       .on("broadcast", { event: "host_change" }, ({ payload }) => {
         if (payload?.hostId) {
@@ -456,6 +584,7 @@ export default function ExchangeSessionRoomPage() {
 
     return () => {
       Array.from(peersRef.current.keys()).forEach((id) => closePeer(id));
+      Array.from(screenPeersRef.current.keys()).forEach((id) => closeScreenPeer(id));
       void channel.untrack();
       void supabase.removeChannel(channel);
       channelRef.current = null;
@@ -495,9 +624,15 @@ export default function ExchangeSessionRoomPage() {
       event: "cam-stopped",
       payload: { from: myId },
     });
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "screen-stopped",
+      payload: { from: myId },
+    });
+    Array.from(screenPeersRef.current.keys()).forEach((id) => closeScreenPeer(id));
     setCamOn(false);
     setSharing(false);
-  }, [myId]);
+  }, [myId, closeScreenPeer]);
 
   const startCamera = useCallback(async () => {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
@@ -568,9 +703,15 @@ export default function ExchangeSessionRoomPage() {
 
   const toggleScreenShare = async () => {
     if (sharing) {
+      Array.from(screenPeersRef.current.keys()).forEach((id) => closeScreenPeer(id));
       screenStreamRef.current?.getTracks().forEach((t) => t.stop());
       screenStreamRef.current = null;
       if (screenVideoRef.current) screenVideoRef.current.srcObject = null;
+      void channelRef.current?.send({
+        type: "broadcast",
+        event: "screen-stopped",
+        payload: { from: myId },
+      });
       setSharing(false);
       toast("Screen share stopped and erased.", "info");
       return;
@@ -590,13 +731,25 @@ export default function ExchangeSessionRoomPage() {
       const videoTrack = screenStream.getVideoTracks()[0];
       if (videoTrack) {
         videoTrack.onended = () => {
+          Array.from(screenPeersRef.current.keys()).forEach((id) => closeScreenPeer(id));
           if (screenVideoRef.current) screenVideoRef.current.srcObject = null;
           screenStreamRef.current = null;
+          void channelRef.current?.send({
+            type: "broadcast",
+            event: "screen-stopped",
+            payload: { from: myId },
+          });
           setSharing(false);
         };
       }
       setSharing(true);
-      toast("Screen share is live (not recorded).", "success");
+      // Broadcast live shared screen to every admitted participant in the room!
+      membersRef.current.forEach((m) => {
+        if (m.id !== myId && m.status === "ADMITTED") {
+          void sendScreenOfferTo(m.id);
+        }
+      });
+      toast("Screen share is streaming live to everyone (not recorded).", "success");
     } catch {
       // User dismissed share picker
     }
@@ -607,6 +760,13 @@ export default function ExchangeSessionRoomPage() {
       screenVideoRef.current.srcObject = screenStreamRef.current;
     }
   }, [sharing]);
+
+  useEffect(() => {
+    if (remoteScreen && remoteScreenVideoRef.current) {
+      remoteScreenVideoRef.current.srcObject = remoteScreen.stream;
+      void remoteScreenVideoRef.current.play().catch(() => {});
+    }
+  }, [remoteScreen]);
 
   useEffect(() => {
     if (camOn && localVideoRef.current && localStreamRef.current) {
@@ -1010,6 +1170,33 @@ export default function ExchangeSessionRoomPage() {
                   autoPlay
                   playsInline
                   muted
+                  className="aspect-video w-full object-contain bg-black"
+                />
+              </div>
+            )}
+
+            {/* Incoming Live Screen Share from another participant */}
+            {remoteScreen && (
+              <div
+                className="mt-4 overflow-hidden rounded-xl border"
+                style={{
+                  borderColor: "var(--accent)",
+                  backgroundColor: "var(--bg-surface-elevated)",
+                }}
+              >
+                <div
+                  className="flex items-center justify-between border-b px-3 py-2 text-xs"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
+                  <span className="flex items-center gap-2 font-medium" style={{ color: "var(--text-primary)" }}>
+                    <PulseDot size={6} color="#10b981" />
+                    {remoteScreen.name} is sharing their screen · Live only
+                  </span>
+                </div>
+                <video
+                  ref={remoteScreenVideoRef}
+                  autoPlay
+                  playsInline
                   className="aspect-video w-full object-contain bg-black"
                 />
               </div>
