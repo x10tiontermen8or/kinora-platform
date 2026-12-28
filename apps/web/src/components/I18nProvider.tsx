@@ -2,7 +2,18 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 
-export type Locale = "en" | "hi";
+export type Locale = "en" | "hi" | "ta" | "te" | "mr" | "bn";
+
+const LOCALE_LABELS: Record<Locale, string> = {
+  en: "EN",
+  hi: "हि",
+  ta: "த",
+  te: "తె",
+  mr: "म",
+  bn: "বা",
+};
+
+const LOCALE_ORDER: Locale[] = ["en", "hi", "ta", "te", "mr", "bn"];
 
 const DICTIONARY: Record<Locale, Record<string, string>> = {
   en: {
@@ -209,6 +220,66 @@ const DICTIONARY: Record<Locale, Record<string, string>> = {
     "comm.tools": "टूल्स",
     "comm.joinHub": "हब से जुड़ें",
   },
+  ta: {
+    "nav.home": "முகப்பு",
+    "nav.discover": "கண்டறி",
+    "nav.exchanges": "பரிமாற்றம்",
+    "nav.missions": "பணிகள்",
+    "nav.messages": "செய்திகள்",
+    "nav.community": "சமூகம்",
+    "nav.opportunities": "வாய்ப்புகள்",
+    "nav.wallet": "வாலட்",
+    "nav.profile": "சுயவிவரம்",
+    "nav.settings": "அமைப்புகள்",
+    "dash.title": "உங்கள் அடுத்த சிறந்த பரிமாற்றம் தயார்.",
+    "hero.ctaPrimary": "SmartMatch பார்க்க",
+    "hero.ctaSecondary": "பணிகளைப் பார்க்க",
+  },
+  te: {
+    "nav.home": "హోమ్",
+    "nav.discover": "కనుగొనండి",
+    "nav.exchanges": "మార్పిడులు",
+    "nav.missions": "మిషన్లు",
+    "nav.messages": "సందేశాలు",
+    "nav.community": "కమ్యూనిటీ",
+    "nav.opportunities": "అవకాశాలు",
+    "nav.wallet": "వాలెట్",
+    "nav.profile": "ప్రొఫైల్",
+    "nav.settings": "సెట్టింగ్‌లు",
+    "dash.title": "మీ తదుపరి ఉత్తమ స్వాప్ సిద్ధంగా ఉంది.",
+    "hero.ctaPrimary": "SmartMatch చూడండి",
+    "hero.ctaSecondary": "మిషన్లు చూడండి",
+  },
+  mr: {
+    "nav.home": "होम",
+    "nav.discover": "शोधा",
+    "nav.exchanges": "एक्सचेंज",
+    "nav.missions": "मिशन",
+    "nav.messages": "संदेश",
+    "nav.community": "समुदाय",
+    "nav.opportunities": "संधी",
+    "nav.wallet": "वॉलेट",
+    "nav.profile": "प्रोफाइल",
+    "nav.settings": "सेटिंग्ज",
+    "dash.title": "तुमचा पुढील सर्वोत्तम स्वॅप तयार आहे.",
+    "hero.ctaPrimary": "SmartMatch पहा",
+    "hero.ctaSecondary": "मिशन पहा",
+  },
+  bn: {
+    "nav.home": "হোম",
+    "nav.discover": "খুঁজুন",
+    "nav.exchanges": "বিনিময়",
+    "nav.missions": "মিশন",
+    "nav.messages": "বার্তা",
+    "nav.community": "কমিউনিটি",
+    "nav.opportunities": "সুযোগ",
+    "nav.wallet": "ওয়ালেট",
+    "nav.profile": "প্রোফাইল",
+    "nav.settings": "সেটিংস",
+    "dash.title": "আপনার পরবর্তী সেরা সোয়াপ প্রস্তুত।",
+    "hero.ctaPrimary": "SmartMatch দেখুন",
+    "hero.ctaSecondary": "মিশন দেখুন",
+  },
 };
 
 interface I18nContextValue {
@@ -232,8 +303,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("kinora-locale");
-      if (saved === "en" || saved === "hi") {
+      const saved = localStorage.getItem("kinora-locale") as Locale | null;
+      if (saved && LOCALE_ORDER.includes(saved)) {
         setLocale(saved);
         document.documentElement.lang = saved;
       }
@@ -244,7 +315,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const toggleLocale = () => {
     setLocale((prev) => {
-      const next: Locale = prev === "en" ? "hi" : "en";
+      const next = LOCALE_ORDER[(LOCALE_ORDER.indexOf(prev) + 1) % LOCALE_ORDER.length];
       document.documentElement.lang = next;
       try {
         localStorage.setItem("kinora-locale", next);
@@ -270,7 +341,7 @@ export function LanguageToggle() {
     <button
       type="button"
       onClick={toggleLocale}
-      title={locale === "en" ? "हिंदी में बदलें" : "Switch to English"}
+      title={`Language: ${locale.toUpperCase()} (click to cycle EN / HI / TA / TE / MR / BN)`}
       aria-label="Toggle language"
       className="hidden sm:inline-flex h-8 items-center justify-center rounded-full border px-2.5 text-[10px] font-semibold cursor-pointer shrink-0 transition-colors hover:bg-[var(--bg-hover)]"
       style={{
@@ -279,7 +350,7 @@ export function LanguageToggle() {
         color: "var(--text-primary)",
       }}
     >
-      {locale === "en" ? "EN" : "हि"}
+      {LOCALE_LABELS[locale]}
     </button>
   );
 }
