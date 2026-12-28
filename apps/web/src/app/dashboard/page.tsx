@@ -19,6 +19,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
 import { ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
+import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
 import { KINORA_EASE } from "@/lib/motion";
 import {
   CANDIDATE_PROFILES,
@@ -215,6 +216,10 @@ export default function DashboardPage() {
       </div>
 
       {/* 4. Trending Skills (No dev jargon) */}
+      <div className="mb-6">
+        <WeeklyGoalCard initialCompleted={activeSwaps} />
+      </div>
+
       <SpotlightCard className="p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <h2
