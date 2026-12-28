@@ -295,7 +295,12 @@ export default function WalletPage() {
           )}
         </div>
       </div>
-      <CreditTipModal open={tipOpen} maxBalance={Math.max(0, balance)} onClose={() => setTipOpen(false)} />
+      <CreditTipModal
+        open={tipOpen}
+        maxBalance={Math.max(0, balance)}
+        onClose={() => setTipOpen(false)}
+        onSuccess={loadLedger}
+      />
     </AppShell>
   );
 }
