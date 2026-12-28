@@ -18,6 +18,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
+import { CommunityPulseCard } from "@/components/CommunityPulseCard";
 import { LeaderboardsPanel } from "@/components/LeaderboardsPanel";
 import { ReferralTracker } from "@/components/ReferralTracker";
 import { ShareModal } from "@/components/ShareModal";
@@ -147,6 +148,8 @@ export default function CommunityPage() {
       </div>
 
       {/* #1 Chapters */}
+      <CommunityPulseCard />
+
       {tab === "Chapters" && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {CHAPTERS.map((c) => (
