@@ -9,6 +9,7 @@ import { AppShell } from "@/components/AppShell";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { KineticProofCard } from "@/components/KineticProofCard";
 import { DeliverableGallery } from "@/components/DeliverableGallery";
+import { PortfolioEmbedCard } from "@/components/PortfolioEmbedCard";
 import { PortfolioModeSwitcher, type PortfolioViewMode } from "@/components/PortfolioModeSwitcher";
 import { PortfolioScrollRail } from "@/components/PortfolioScrollRail";
 import { ShareModal } from "@/components/ShareModal";
@@ -254,6 +255,14 @@ export default function PublicPortfolioPage() {
               Verify Open Badge (JSON-LD)
             </a>
           </SpotlightCard>
+
+          <div className="no-print">
+            <PortfolioEmbedCard
+              username={profile.username}
+              fullName={profile.fullName}
+              completedCount={profile.reputation.completedCount}
+            />
+          </div>
         </div>
       </div>
 
