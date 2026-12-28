@@ -21,11 +21,14 @@ import { Navbar } from "@/components/Navbar";
 import { BentoShowcase } from "@/components/BentoShowcase";
 import { InteractiveBento } from "@/components/InteractiveBento";
 import { KineticHeadline } from "@/components/KineticHeadline";
+import { LandingDotNav } from "@/components/LandingDotNav";
+import { LandingFaq } from "@/components/LandingFaq";
 import { LiveActivityTicker } from "@/components/LiveActivityTicker";
 import { MagneticButton } from "@/components/MagneticButton";
 import { OrbitalVisualizer } from "@/components/OrbitalVisualizer";
 import { ScrollProgress } from "@/components/ScrollProgress";
 import { ScrollShowcase } from "@/components/ScrollShowcase";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SwapPlayground } from "@/components/SwapPlayground";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 
@@ -40,11 +43,12 @@ export default function LandingPage() {
   return (
     <div className="relative min-h-screen overflow-hidden">
       <ScrollProgress />
+      <LandingDotNav />
       <AmbientBackdrop />
       <Navbar />
 
       {/* HERO */}
-      <section className="mx-auto max-w-6xl px-4 pb-24 pt-14 md:pt-24">
+      <section id="hero" className="mx-auto max-w-6xl px-4 pb-24 pt-14 md:pt-24">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <motion.div
@@ -153,10 +157,14 @@ export default function LandingPage() {
       </section>
 
       {/* SCROLL-DRIVEN ECOSYSTEM STORY */}
-      <ScrollShowcase />
+      <div id="story">
+        <ScrollShowcase />
+      </div>
 
       {/* LIVE INTERACTIVE BENTO PREVIEW */}
-      <InteractiveBento />
+      <div id="interactive">
+        <InteractiveBento />
+      </div>
 
       {/* INTERACTIVE DEMO PLAYGROUND */}
       <section className="mx-auto max-w-6xl px-4 py-10">
@@ -303,14 +311,11 @@ export default function LandingPage() {
             </div>
           </div>
         </FadeIn>
-
-        <footer className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/[0.06] pt-6 text-xs text-slate-500 sm:flex-row">
-          <span>
-            {BRAND.name} · Working codename · {BRAND.tagline}
-          </span>
-          <span>Web + Android (Expo) · Supabase PostgreSQL</span>
-        </footer>
       </section>
+
+      <LandingFaq />
+
+      <SiteFooter />
     </div>
   );
 }

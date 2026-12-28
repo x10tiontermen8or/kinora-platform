@@ -20,6 +20,7 @@ import { AmbientBackdrop } from "./MotionPrimitives";
 import { useAuth } from "./AuthProvider";
 import { useI18n } from "./I18nProvider";
 import { Navbar } from "./Navbar";
+import { PageTransition } from "./PageTransition";
 import { useUnreadMessagesCount } from "@/lib/useUnreadMessages";
 
 const SIDEBAR_ITEMS = [
@@ -161,7 +162,7 @@ export function AppShell({
             {action && <div className="shrink-0">{action}</div>}
           </div>
 
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
 
