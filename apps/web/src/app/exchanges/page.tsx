@@ -45,6 +45,7 @@ export default function ExchangesPage() {
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("ALL");
   const [search, setSearch] = useState("");
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [exchanges, setExchanges] = useState<Exchange[]>(INITIAL_EXCHANGES);
   const [liveRequests, setLiveRequests] = useState<PendingRequestRow[]>([]);
@@ -321,21 +322,29 @@ export default function ExchangesPage() {
         </div>
       </div>
 
-      <div className="space-y-4">
-        {visible.map((ex, i) => {
-          const myParticipant = ex.participants.find(
-            (p) => p.userId === (user?.id ?? "u-gaurav") || p.userId === "u-gaurav",
-          );
-          const Icon =
-            ex.type === "CIRCULAR" ? RefreshCw : ex.type === "CREDIT" ? Coins : Repeat2;
-          return (
-            <motion.div
-              key={ex.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: i * 0.05, ease: EASE_LUXURY }}
-            >
-              <SpotlightCard className="p-5 md:p-6">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-start">
+        <div className="space-y-4 xl:col-span-7">
+          {visible.map((ex, i) => {
+            const myParticipant = ex.participants.find(
+              (p) => p.userId === (user?.id ?? "u-gaurav") || p.userId === "u-gaurav",
+            );
+            const Icon =
+              ex.type === "CIRCULAR" ? RefreshCw : ex.type === "CREDIT" ? Coins : Repeat2;
+            const isInspected = (inspectedId ?? visible[0]?.id) === ex.id;
+            return (
+              <motion.div
+                key={ex.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: i * 0.05, ease: EASE_LUXURY }}
+                onClick={() => setInspectedId(ex.id)}
+                className="cursor-pointer"
+              >
+                <div
+                  className="rounded-2xl transition-all"
+                  style={isInspected ? { boxShadow: "0 0 0 1.5px var(--card-hover-border)" } : undefined}
+                >
+                <SpotlightCard className="p-5 md:p-6">
                 <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                   <div className="flex items-start gap-3.5">
                     <div
@@ -496,9 +505,103 @@ export default function ExchangesPage() {
                   )}
                 </div>
               </SpotlightCard>
+              </div>
             </motion.div>
           );
         })}
+        </div>
+
+        {/* #1 Linear-style Sticky Master–Detail Inspector (desktop xl+) */}
+        {(() => {
+          const active = visible.find((v) => v.id === inspectedId) ?? visible[0];
+          if (!active) return null;
+          return (
+            <aside className="hidden xl:block xl:col-span-5 sticky top-20">
+              <div className="surface-card rounded-2xl p-6 space-y-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--accent-text)" }}>
+                      Live Exchange Inspector · {active.type}
+                    </p>
+                    <h3 className="mt-1 text-lg font-semibold" style={{ color: "var(--text-primary)" }}>
+                      {active.title}
+                    </h3>
+                  </div>
+                  <span
+                    className="rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase"
+                    style={{ borderColor: "var(--card-hover-border)", color: "var(--text-primary)", backgroundColor: "var(--card-hover-glow)" }}
+                  >
+                    {active.status}
+                  </span>
+                </div>
+
+                <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  {active.description}
+                </p>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-xl border p-3" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface-elevated)" }}>
+                    <p className="text-[10px] uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Schedule</p>
+                    <p className="mt-1 font-medium" style={{ color: "var(--text-primary)" }}>{active.scheduleLabel}</p>
+                  </div>
+                  <div className="rounded-xl border p-3" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface-elevated)" }}>
+                    <p className="text-[10px] uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>Credits / Terms</p>
+                    <p className="mt-1 font-medium" style={{ color: "var(--text-primary)" }}>
+                      {active.creditAmount ? `${active.creditAmount} cr escrow` : "Direct 1:1 swap"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--text-muted)" }}>
+                    Participants ({active.participants.length})
+                  </p>
+                  {active.participants.map((p) => (
+                    <div
+                      key={p.userId}
+                      className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs"
+                      style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface-elevated)" }}
+                    >
+                      <div>
+                        <p className="font-semibold" style={{ color: "var(--text-primary)" }}>{p.name}</p>
+                        <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>Offers {p.offers}</p>
+                      </div>
+                      <span className={p.completionConfirmed ? "text-emerald-500 font-medium text-[11px]" : "text-[11px]"} style={p.completionConfirmed ? undefined : { color: "var(--text-muted)" }}>
+                        {p.completionConfirmed ? "✓ Confirmed" : "Pending"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                  <Link
+                    href={`/exchanges/${active.id}/room`}
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold hover:opacity-90"
+                    style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+                  >
+                    <Video className="h-3.5 w-3.5" /> Open Live Room
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ics = buildExchangeIcs({
+                        title: `KINORA Exchange: ${active.title}`,
+                        description: active.description,
+                        startIso: new Date(Date.now() + 86400_000).toISOString(),
+                      });
+                      downloadIcsFile(`kinora-exchange-${active.id}.ics`, ics);
+                      toast("Calendar invite (.ics) downloaded!", "success");
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2.5 text-xs font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
+                    style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+                  >
+                    <Calendar className="h-3.5 w-3.5" /> .ics
+                  </button>
+                </div>
+              </div>
+            </aside>
+          );
+        })()}
       </div>
 
       <ReviewAndSafetyModal
