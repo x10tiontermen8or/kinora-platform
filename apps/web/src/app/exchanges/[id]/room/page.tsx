@@ -27,6 +27,9 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { AudioWaveform } from "@/components/AudioWaveform";
+import { ConnectionHealthPill } from "@/components/ConnectionHealthPill";
+import { LiveCaptionsBar } from "@/components/LiveCaptionsBar";
+import { SessionTimerBar } from "@/components/SessionTimerBar";
 import { useAuth } from "@/components/AuthProvider";
 import { LiveCodePad } from "@/components/LiveCodePad";
 import { LiveWhiteboard } from "@/components/LiveWhiteboard";
@@ -1380,6 +1383,8 @@ export default function ExchangeSessionRoomPage() {
                   </button>
                 ))}
               </div>
+              <ConnectionHealthPill />
+              <LiveCaptionsBar />
               <RoomReactions roomId={exchangeId} senderName={myName} />
               {!ended ? (
                 <button
@@ -1395,6 +1400,12 @@ export default function ExchangeSessionRoomPage() {
                 </Badge>
               )}
             </div>
+
+            {!ended && (
+              <div className="mt-4">
+                <SessionTimerBar />
+              </div>
+            )}
 
             {ended && (
               <div
