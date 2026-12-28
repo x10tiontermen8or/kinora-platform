@@ -9,6 +9,8 @@ import { AppShell } from "@/components/AppShell";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { KineticProofCard } from "@/components/KineticProofCard";
 import { DeliverableGallery } from "@/components/DeliverableGallery";
+import { PortfolioModeSwitcher, type PortfolioViewMode } from "@/components/PortfolioModeSwitcher";
+import { PortfolioScrollRail } from "@/components/PortfolioScrollRail";
 import { ShareModal } from "@/components/ShareModal";
 import { SwapActivityHeatmap } from "@/components/SwapActivityHeatmap";
 import { TrustBadges } from "@/components/TrustBadges";
@@ -18,6 +20,7 @@ export default function PublicPortfolioPage() {
   const params = useParams<{ username: string }>();
   const username = (params?.username ?? "gaurav").toLowerCase();
   const [shareOpen, setShareOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<PortfolioViewMode>("visitor");
 
   const profile = useMemo(() => {
     const all = [CURRENT_USER, ...CANDIDATE_PROFILES];
@@ -69,8 +72,32 @@ export default function PublicPortfolioPage() {
         </div>
       }
     >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <PortfolioModeSwitcher mode={viewMode} onChange={setViewMode} />
+      </div>
+
+      <PortfolioScrollRail />
+
+      {viewMode === "social" && (
+        <div
+          className="surface-card mb-6 rounded-2xl p-6 max-w-xl"
+          style={{ borderColor: "var(--card-hover-border)", background: "linear-gradient(135deg, var(--bg-surface-elevated), var(--card-hover-glow))" }}
+        >
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--accent-text)" }}>
+            OpenGraph Social Preview · kinora.app/u/{profile.username}
+          </p>
+          <h2 className="mt-2 text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
+            {profile.fullName} — Verified Builder
+          </h2>
+          <p className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
+            {rep.completedCount} verified collaborations · {rep.reliability}% reliability · {profile.skillsOffered.slice(0, 3).map((s) => s.skillName).join(" · ")}
+          </p>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7 space-y-6">
+          <div id="pf-overview" className="scroll-mt-28">
           <SpotlightCard className="p-6">
             <div className="flex items-start gap-4">
               <div
@@ -103,9 +130,13 @@ export default function PublicPortfolioPage() {
               />
             </div>
           </SpotlightCard>
+          </div>
 
-          <SwapActivityHeatmap seedName={profile.username} totalSwaps={rep.completedCount} />
+          <div id="pf-heatmap" className="scroll-mt-28">
+            <SwapActivityHeatmap seedName={profile.username} totalSwaps={rep.completedCount} />
+          </div>
 
+          <div id="pf-proof" className="scroll-mt-28">
           <SpotlightCard className="p-6">
             <div className="flex items-center gap-2 mb-4">
               <Award className="h-4 w-4 text-emerald-500" />
@@ -138,9 +169,10 @@ export default function PublicPortfolioPage() {
               ))}
             </div>
           </SpotlightCard>
+          </div>
         </div>
 
-        <div className="lg:col-span-5 space-y-6">
+        <div id="pf-skills" className="lg:col-span-5 space-y-6 scroll-mt-28">
           <KineticProofCard
             fullName={profile.fullName}
             username={profile.username}
