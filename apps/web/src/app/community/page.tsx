@@ -18,8 +18,10 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
+import { LeaderboardsPanel } from "@/components/LeaderboardsPanel";
 import { ReferralTracker } from "@/components/ReferralTracker";
 import { ShareModal } from "@/components/ShareModal";
+import { SkillChallengesPanel } from "@/components/SkillChallengesPanel";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { downloadIcsFile, buildExchangeIcs } from "@/lib/calendar";
@@ -364,6 +366,10 @@ export default function CommunityPage() {
           </div>
         </div>
       )}
+
+      <SkillChallengesPanel />
+
+      <LeaderboardsPanel />
 
       <ReferralTracker />
 

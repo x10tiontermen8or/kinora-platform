@@ -28,8 +28,11 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { LiveCodePad } from "@/components/LiveCodePad";
+import { LiveWhiteboard } from "@/components/LiveWhiteboard";
 import { PulseDot } from "@/components/PulseDot";
 import { RoomPresenceCursors } from "@/components/RoomPresenceCursors";
+import { SessionCopilot } from "@/components/SessionCopilot";
 import { ShareModal } from "@/components/ShareModal";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
@@ -88,6 +91,7 @@ export default function ExchangeSessionRoomPage() {
   const [roomLocked, setRoomLocked] = useState(true);
   const [hostId, setHostId] = useState<string>("me");
   const [panelTab, setPanelTab] = useState<"people" | "checklist">("people");
+  const [collabTab, setCollabTab] = useState<"notes" | "whiteboard" | "code">("notes");
   const [shareOpen, setShareOpen] = useState(false);
 
   // Multi-participant room roster + waiting lobby preview
@@ -720,41 +724,75 @@ export default function ExchangeSessionRoomPage() {
             </div>
           </div>
 
-          {/* Shared Notes */}
-          <div className="surface-card rounded-2xl p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                <NotebookPen className="h-4 w-4" style={{ color: "var(--accent)" }} />
-                Shared session notes
-              </h2>
-              <Button
-                variant="secondary"
-                disabled={saving}
-                onClick={async () => {
-                  if (canPersist) {
-                    const ok = await persistRoom();
-                    if (ok) toast("Notes synced to Supabase!", "success");
-                  } else {
-                    toast("Notes saved locally for this preview session.", "info");
-                  }
-                }}
+          {/* Collaborative Workspace: Notes + Copilot / Whiteboard / Live Code */}
+          <div className="surface-card rounded-2xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                className="inline-flex gap-1 rounded-xl border p-1"
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-input)" }}
               >
-                {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {canPersist ? "Save to Supabase" : "Save notes"}
-              </Button>
+                {(["notes", "whiteboard", "code"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setCollabTab(t)}
+                    className="rounded-lg px-3 py-1 text-xs font-medium capitalize cursor-pointer"
+                    style={{
+                      backgroundColor: collabTab === t ? "var(--bg-surface-elevated)" : "transparent",
+                      color: collabTab === t ? "var(--text-primary)" : "var(--text-secondary)",
+                    }}
+                  >
+                    {t === "notes" ? "Notes" : t === "whiteboard" ? "Whiteboard" : "Code Pad"}
+                  </button>
+                ))}
+              </div>
+              {collabTab === "notes" && (
+                <Button
+                  variant="secondary"
+                  disabled={saving}
+                  onClick={async () => {
+                    if (canPersist) {
+                      const ok = await persistRoom();
+                      if (ok) toast("Notes synced to Supabase!", "success");
+                    } else {
+                      toast("Notes saved locally for this preview session.", "info");
+                    }
+                  }}
+                >
+                  {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {canPersist ? "Save to Supabase" : "Save notes"}
+                </Button>
+              )}
             </div>
-            <textarea
-              rows={4}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Write key takeaways, links, action items, or deliverable specs during the call..."
-              className="w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none resize-none focus:border-[var(--accent)]"
-              style={{
-                borderColor: "var(--border-default)",
-                backgroundColor: "var(--bg-input)",
-                color: "var(--text-primary)",
-              }}
-            />
+
+            {collabTab === "notes" && (
+              <div>
+                <h2 className="sr-only">
+                  <NotebookPen className="h-4 w-4" />
+                  Shared session notes
+                </h2>
+                <textarea
+                  rows={4}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Write key takeaways, links, action items, or deliverable specs during the call..."
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none resize-none focus:border-[var(--accent)]"
+                  style={{
+                    borderColor: "var(--border-default)",
+                    backgroundColor: "var(--bg-input)",
+                    color: "var(--text-primary)",
+                  }}
+                />
+                <SessionCopilot
+                  notes={notes}
+                  agendaDone={agenda.filter((a) => a.done).length}
+                  agendaTotal={agenda.length}
+                />
+              </div>
+            )}
+
+            {collabTab === "whiteboard" && <LiveWhiteboard roomId={exchangeId} />}
+            {collabTab === "code" && <LiveCodePad roomId={exchangeId} />}
           </div>
         </div>
 

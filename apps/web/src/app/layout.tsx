@@ -5,6 +5,7 @@ import { AmbientMesh } from "@/components/AmbientMesh";
 import { AuthProvider } from "@/components/AuthProvider";
 import { BackToTop } from "@/components/BackToTop";
 import { I18nProvider } from "@/components/I18nProvider";
+import { PwaRegister } from "@/components/PwaRegister";
 import { ScrollStoryRail } from "@/components/ScrollStoryRail";
 import { ShortcutsModal } from "@/components/ShortcutsModal";
 import { ToastProvider } from "@/components/ToastProvider";
@@ -49,6 +50,7 @@ export default function RootLayout({
             <ToastProvider>
               <ScrollStoryRail />
               <AmbientMesh />
+              <PwaRegister />
               {children}
               <ShortcutsModal />
               <BackToTop />

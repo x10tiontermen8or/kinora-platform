@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import { AmbientBackdrop, EASE_LUXURY } from "@/components/MotionPrimitives";
+import { OnboardingSkillGraph } from "@/components/OnboardingSkillGraph";
 import { useAuth } from "@/components/AuthProvider";
 import { createClient } from "@/lib/supabase/client";
 import { MASTER_SKILLS } from "@/lib/mock-data";
@@ -122,6 +123,15 @@ export default function OnboardingPage() {
               <h1 className="text-2xl font-semibold tracking-tight text-white">
                 Pick what you offer &amp; want.
               </h1>
+              <OnboardingSkillGraph
+                offered={offered}
+                needed={needed}
+                onToggle={(skill, kind) =>
+                  kind === "OFFER"
+                    ? toggle(offered, setOffered, skill)
+                    : toggle(needed, setNeeded, skill)
+                }
+              />
               <div>
                 <p className="text-xs text-violet-300 mb-2">Skills I can teach</p>
                 <div className="flex flex-wrap gap-1.5">

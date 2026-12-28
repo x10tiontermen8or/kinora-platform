@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Briefcase,
   Compass,
+  Flame,
   LayoutDashboard,
   Layers,
   MessageSquare,
@@ -30,6 +31,7 @@ const SIDEBAR_ITEMS = [
   { href: "/missions", label: "Missions", icon: Layers },
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/community", label: "Community", icon: Users },
+  { href: "/feed", label: "Proof Feed", icon: Flame },
   { href: "/opportunities", label: "Opportunities", icon: Briefcase },
   { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/profile", label: "Profile", icon: User },
