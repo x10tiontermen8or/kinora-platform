@@ -30,6 +30,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { LiveCodePad } from "@/components/LiveCodePad";
 import { LiveWhiteboard } from "@/components/LiveWhiteboard";
 import { PulseDot } from "@/components/PulseDot";
+import { RoomChat } from "@/components/RoomChat";
 import { SessionCopilot } from "@/components/SessionCopilot";
 import { ShareModal } from "@/components/ShareModal";
 import { Badge, Button } from "@/components/ui";
@@ -166,7 +167,7 @@ export default function ExchangeSessionRoomPage() {
   }, [members]);
 
   const [explicitHostId, setExplicitHostId] = useState<string | null>(null);
-  const [panelTab, setPanelTab] = useState<"people" | "checklist">("people");
+  const [panelTab, setPanelTab] = useState<"people" | "chat" | "checklist">("people");
   const [collabTab, setCollabTab] = useState<"notes" | "whiteboard" | "code">("notes");
   const [shareOpen, setShareOpen] = useState(false);
 
@@ -531,7 +532,18 @@ export default function ExchangeSessionRoomPage() {
         }
       })
       .on("broadcast", { event: "room_lock" }, ({ payload }) => {
-        if (typeof payload?.locked === "boolean") setRoomLocked(payload.locked);
+        if (typeof payload?.locked === "boolean") {
+          setRoomLocked(payload.locked);
+        }
+      })
+      .on("broadcast", { event: "lock_sync_request" }, () => {
+        if (isHost && roomLocked) {
+          void channel.send({
+            type: "broadcast",
+            event: "room_lock",
+            payload: { locked: true, forLateJoiner: true },
+          });
+        }
       })
       .on("broadcast", { event: "admit" }, ({ payload }) => {
         if (payload?.targetId === myId) {
@@ -1359,34 +1371,47 @@ export default function ExchangeSessionRoomPage() {
         <aside className="lg:col-span-4 space-y-4">
           <div className="surface-card rounded-2xl p-4">
             <div
-              className="mb-4 grid grid-cols-2 gap-1 rounded-xl border p-1"
+              className="mb-4 grid grid-cols-3 gap-1 rounded-xl border p-1"
               style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-input)" }}
             >
               <button
                 type="button"
                 onClick={() => setPanelTab("people")}
-                className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium cursor-pointer"
+                className="flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium cursor-pointer"
                 style={{
                   backgroundColor: panelTab === "people" ? "var(--bg-surface-elevated)" : "transparent",
                   color: panelTab === "people" ? "var(--text-primary)" : "var(--text-secondary)",
                 }}
               >
-                <Users className="h-3.5 w-3.5" /> People ({admitted.length})
+                <Users className="h-3 w-3" /> ({admitted.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanelTab("chat")}
+                className="flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium cursor-pointer"
+                style={{
+                  backgroundColor: panelTab === "chat" ? "var(--bg-surface-elevated)" : "transparent",
+                  color: panelTab === "chat" ? "var(--text-primary)" : "var(--text-secondary)",
+                }}
+              >
+                Chat
               </button>
               <button
                 type="button"
                 onClick={() => setPanelTab("checklist")}
-                className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium cursor-pointer"
+                className="flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-medium cursor-pointer"
                 style={{
                   backgroundColor: panelTab === "checklist" ? "var(--bg-surface-elevated)" : "transparent",
                   color: panelTab === "checklist" ? "var(--text-primary)" : "var(--text-secondary)",
                 }}
               >
-                <CheckCircle2 className="h-3.5 w-3.5" /> Agenda
+                <CheckCircle2 className="h-3 w-3" /> Agenda
               </button>
             </div>
 
-            {panelTab === "people" ? (
+            {panelTab === "chat" ? (
+              <RoomChat roomId={exchangeId} userId={myId} userName={myName} />
+            ) : panelTab === "people" ? (
               <div className="space-y-4">
                 {isHost && admitted.length > 1 && (
                   <button
