@@ -75,16 +75,16 @@
   box-shadow: var(--shadow-glow-violet);
 }
 
-/* Accessible keyboard focus ring */
+/* Accessible keyboard focus ring matched to brand accent */
 :where(a, button, input, textarea, select):focus-visible {
-  outline: 2px solid rgba(167, 139, 250, 0.75);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Minimal dark scrollbar */
+/* Theme-aware minimal scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -92,10 +92,11 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--border-default);
   border-radius: var(--radius-pill);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--text-muted);
+}
 }
