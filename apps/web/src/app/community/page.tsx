@@ -57,6 +57,17 @@ export default function CommunityPage() {
   const { toast } = useToast();
   const { profile } = useAuth();
   const { t } = useI18n();
+  const tabLabel = (name: Tab) => {
+    const map: Record<Tab, string> = {
+      Chapters: t("comm.chapters"),
+      "Skill Drops": t("comm.drops"),
+      Feed: t("comm.feed"),
+      "Demo Day": t("comm.demoDay"),
+      Mentors: t("comm.mentors"),
+      Tools: t("comm.tools"),
+    };
+    return map[name] ?? name;
+  };
   const [tab, setTab] = useState<Tab>("Chapters");
   const [joinedDrops, setJoinedDrops] = useState<string[]>([]);
   const [votedFeed, setVotedFeed] = useState<string[]>([]);
@@ -106,12 +117,12 @@ export default function CommunityPage() {
         className="mb-7 inline-flex flex-wrap gap-1 rounded-2xl border p-1"
         style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
       >
-        {TABS.map((t) => {
-          const active = tab === t;
+        {TABS.map((tabItem) => {
+          const active = tab === tabItem;
           return (
             <button
-              key={t}
-              onClick={() => setTab(t)}
+              key={tabItem}
+              onClick={() => setTab(tabItem)}
               className="relative rounded-xl px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors"
               style={{
                 color: active ? "#FFFFFF" : "var(--text-secondary)",
@@ -125,7 +136,9 @@ export default function CommunityPage() {
                   style={{ backgroundColor: "var(--accent)" }}
                 />
               )}
-              <span className="relative z-10">{t}</span>
+              <span className="relative z-10">
+                {tabLabel(tabItem)}
+              </span>
             </button>
           );
         })}
@@ -153,7 +166,7 @@ export default function CommunityPage() {
                 </p>
               </div>
               <Button variant="secondary" onClick={() => toast(`Requested to join ${c.name}`, "success")}>
-                Join hub
+                {t("comm.joinHub")}
               </Button>
             </motion.div>
           ))}

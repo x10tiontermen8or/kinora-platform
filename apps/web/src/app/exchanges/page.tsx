@@ -265,12 +265,12 @@ export default function ExchangesPage() {
             backgroundColor: "var(--bg-input)",
           }}
         >
-          {TABS.map((t) => {
-            const active = tab === t;
+          {TABS.map((tabKey) => {
+            const active = tab === tabKey;
             return (
               <button
-                key={t}
-                onClick={() => setTab(t)}
+                key={tabKey}
+                onClick={() => setTab(tabKey)}
                 className="relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer"
                 style={{
                   color: active ? "var(--text-primary)" : "var(--text-secondary)",
@@ -287,7 +287,15 @@ export default function ExchangesPage() {
                     }}
                   />
                 )}
-                <span className="relative z-10 capitalize">{t.toLowerCase()}</span>
+                <span className="relative z-10">
+                  {tabKey === "ALL"
+                    ? t("exch.all")
+                    : tabKey === "ACTIVE"
+                      ? t("exch.active")
+                      : tabKey === "PENDING"
+                        ? t("exch.pending")
+                        : t("exch.completed")}
+                </span>
               </button>
             );
           })}
@@ -301,7 +309,7 @@ export default function ExchangesPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter exchanges..."
+            placeholder={t("exch.filterPh")}
             className="w-full rounded-full border py-1.5 pl-9 pr-3 text-xs outline-none focus:border-[var(--accent)]"
             style={{
               borderColor: "var(--border-default)",
@@ -411,24 +419,24 @@ export default function ExchangesPage() {
                           backgroundColor: "var(--bg-surface-elevated)",
                         }}
                       >
-                        <Video className="h-3 w-3" /> Session Room
+                        <Video className="h-3 w-3" /> {t("exch.sessionRoom")}
                       </Link>
                       <button
                         onClick={() => setDisputeTarget({ id: ex.id, title: ex.title })}
                         className="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] font-medium text-rose-500 hover:bg-rose-500/20 cursor-pointer"
                       >
-                        Dispute
+                        {t("exch.dispute")}
                       </button>
                       <button
                         onClick={() => confirmMyPart(ex.id)}
                         className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer shrink-0"
                       >
-                        {ex.status === "PENDING" ? "Accept & join cycle" : "Confirm my completion"}
+                        {ex.status === "PENDING" ? t("exch.accept") : t("exch.confirm")}
                       </button>
                     </div>
                   ) : ex.status !== "COMPLETED" ? (
                     <span className="text-xs text-slate-500 shrink-0">
-                      Waiting for other participant(s)
+                      {t("exch.waiting")}
                     </span>
                   ) : (
                     <div className="flex items-center gap-2 shrink-0">

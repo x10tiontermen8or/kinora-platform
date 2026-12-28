@@ -349,7 +349,7 @@ export default function MissionsPage() {
             onClick={() => (user ? setModalOpen(true) : openAuth("signin"))}
             className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5" /> {user ? "New mission" : "Sign in to create"}
+            <Plus className="h-3.5 w-3.5" /> {user ? t("miss.newMission") : t("miss.signInCreate")}
           </button>
         </div>
       }
@@ -399,7 +399,7 @@ export default function MissionsPage() {
           <input
             value={missionQuery}
             onChange={(e) => setMissionQuery(e.target.value)}
-            placeholder="Filter missions..."
+            placeholder={t("miss.filterPh")}
             className="w-full rounded-full border py-1.5 pl-9 pr-3 text-xs outline-none focus:border-[var(--accent)]"
             style={{
               borderColor: "var(--border-default)",
@@ -416,10 +416,10 @@ export default function MissionsPage() {
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
               <span className="inline-flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5 text-violet-300" /> Due {activeMission.deadlineLabel}
+                <Calendar className="h-3.5 w-3.5 text-violet-300" /> {t("miss.due")} {activeMission.deadlineLabel}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Coins className="h-3.5 w-3.5 text-amber-300" /> {activeMission.creditPool} credit pool
+                <Coins className="h-3.5 w-3.5 text-amber-300" /> {activeMission.creditPool} {t("miss.creditPool")}
               </span>
             </div>
             <h2 className="mt-2 text-xl font-semibold text-white">{activeMission.title}</h2>
@@ -440,7 +440,7 @@ export default function MissionsPage() {
             </div>
             <div className="w-48">
               <div className="flex justify-between text-[11px] text-slate-400 mb-1">
-                <span>Progress</span>
+                <span>{t("miss.progress")}</span>
                 <span className="tabular-nums text-white font-medium">{pct}%</span>
               </div>
               <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
@@ -460,14 +460,14 @@ export default function MissionsPage() {
         <input
           value={newTaskTitle}
           onChange={(e) => setNewTaskTitle(e.target.value)}
-          placeholder="Add a task to this mission..."
+          placeholder={t("miss.addTaskPh")}
           className="flex-1 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50"
         />
         <button
           type="submit"
           className="rounded-full border border-white/12 bg-white/[0.06] px-4 py-2 text-xs font-medium text-white hover:bg-white/12 cursor-pointer"
         >
-          Add task
+          {t("miss.addTask")}
         </button>
       </form>
 
@@ -483,7 +483,15 @@ export default function MissionsPage() {
               <div className="mb-3 flex items-center justify-between px-1.5">
                 <div className="flex items-center gap-2">
                   <span className={`h-2 w-2 rounded-full ${col.dot}`} />
-                  <span className="text-xs font-semibold text-slate-200">{col.label}</span>
+                  <span className="text-xs font-semibold text-slate-200">
+                    {col.id === "TODO"
+                      ? t("miss.colTodo")
+                      : col.id === "IN_PROGRESS"
+                        ? t("miss.colProgress")
+                        : col.id === "REVIEW"
+                          ? t("miss.colReview")
+                          : t("miss.colDone")}
+                  </span>
                 </div>
                 <span className="text-[11px] text-slate-500 tabular-nums">{items.length}</span>
               </div>
