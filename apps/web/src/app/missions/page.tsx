@@ -9,6 +9,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { DraggableKanban } from "@/components/DraggableKanban";
 import { useI18n } from "@/components/I18nProvider";
 import { InlineEdit } from "@/components/InlineEdit";
+import { MissionHealthStrip } from "@/components/MissionHealthStrip";
 import { MissionTimeline } from "@/components/MissionTimeline";
 import { FileUploader } from "@/components/FileUploader";
 import { fireConfetti } from "@/lib/confetti";
@@ -43,6 +44,7 @@ export default function MissionsPage() {
   const [activeId, setActiveId] = useState(INITIAL_MISSIONS[0].id);
   const [liveCount, setLiveCount] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newProblem, setNewProblem] = useState("");
   const [newTaskTitle, setNewTaskTitle] = useState("");
@@ -447,6 +449,7 @@ export default function MissionsPage() {
       </div>
 
       {/* Mission overview banner */}
+      {!zenMode && (
       <SpotlightCard className="mb-6 p-6">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
@@ -499,6 +502,13 @@ export default function MissionsPage() {
           </div>
         </div>
       </SpotlightCard>
+      )}
+
+      <MissionHealthStrip
+        tasks={activeMission.tasks}
+        zen={zenMode}
+        onToggleZen={() => setZenMode((z) => !z)}
+      />
 
       {/* Quick task adder */}
       <form onSubmit={addQuickTask} className="mb-6 flex gap-2 max-w-md">
