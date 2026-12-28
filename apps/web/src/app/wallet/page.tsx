@@ -3,9 +3,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import type { CreditTransaction } from "@kinora/types";
-import { ArrowDownLeft, ArrowUpRight, Database, Download, Lock, ShieldCheck } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Database, Download, Lock, Send, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { CreditTipModal } from "@/components/CreditTipModal";
 import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { useToast } from "@/components/ToastProvider";
@@ -22,6 +23,7 @@ export default function WalletPage() {
   const { t } = useI18n();
   const { toast } = useToast();
   const [filter, setFilter] = useState<Filter>("ALL");
+  const [tipOpen, setTipOpen] = useState(false);
   const [liveLedger, setLiveLedger] = useState<CreditTransaction[] | null>(null);
   const [ledgerError, setLedgerError] = useState<string | null>(null);
 
@@ -107,7 +109,18 @@ export default function WalletPage() {
       title={t("wal.title")}
       subtitle={user ? t("wal.subtitleLive") : t("wal.subtitlePreview")}
       action={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTipOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer hover:opacity-90"
+            style={{
+              backgroundColor: "var(--btn-primary-bg)",
+              color: "var(--btn-primary-text)",
+            }}
+          >
+            <Send className="h-3 w-3" /> Send / Tip
+          </button>
           <button
             type="button"
             onClick={exportCsv}
@@ -282,6 +295,7 @@ export default function WalletPage() {
           )}
         </div>
       </div>
+      <CreditTipModal open={tipOpen} maxBalance={Math.max(0, balance)} onClose={() => setTipOpen(false)} />
     </AppShell>
   );
 }
