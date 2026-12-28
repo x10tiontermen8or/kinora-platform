@@ -111,11 +111,43 @@ export function CommandPalette() {
   }, [open]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const raw = query.trim();
+    const q = raw.toLowerCase();
     if (!q) return allCommands;
-    return allCommands.filter(
+
+    const dynamic: CommandItem[] = [];
+    if (q.startsWith("swap ")) {
+      const target = raw.slice(5).trim();
+      dynamic.push({
+        id: "act-swap",
+        label: `Find matches for "${target}"`,
+        hint: "Zero-click jump straight to SmartMatch Discovery",
+        href: `/discover?q=${encodeURIComponent(target)}`,
+        icon: Compass,
+      });
+    } else if (q.startsWith("mission ")) {
+      const title = raw.slice(8).trim();
+      dynamic.push({
+        id: "act-mission",
+        label: `Open Missions to start "${title}"`,
+        hint: "Zero-click jump to Missions Workspace",
+        href: `/missions`,
+        icon: Layers,
+      });
+    } else if (q.includes("room") || q.includes("meet") || q.includes("call")) {
+      dynamic.push({
+        id: "act-room",
+        label: "Jump into Live Meeting Portal",
+        hint: "Open /exchanges/ex-2/room with camera & whiteboard",
+        href: "/exchanges/ex-2/room",
+        icon: Repeat2,
+      });
+    }
+
+    const staticHits = allCommands.filter(
       (c) => c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q),
     );
+    return [...dynamic, ...staticHits];
   }, [query, allCommands]);
 
   const run = (item: CommandItem) => {

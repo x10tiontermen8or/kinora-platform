@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { findCircularMatches, rankMatches } from "@kinora/matching";
 import { exchangeRequestSchema } from "@kinora/validation";
@@ -45,6 +45,15 @@ export default function DiscoverPage() {
   const [credits, setCredits] = useState(30);
   const [formError, setFormError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get("q");
+      if (q) setQuery(q);
+    } catch {
+      // Ignore query parse error
+    }
+  }, []);
 
   const matches = useMemo(() => rankMatches(CURRENT_USER, CANDIDATE_PROFILES), []);
   const circularMatches = useMemo(
