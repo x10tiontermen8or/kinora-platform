@@ -26,6 +26,7 @@ import {
   VideoOff,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { AudioWaveform } from "@/components/AudioWaveform";
 import { useAuth } from "@/components/AuthProvider";
 import { LiveCodePad } from "@/components/LiveCodePad";
 import { LiveWhiteboard } from "@/components/LiveWhiteboard";
@@ -180,6 +181,7 @@ export default function ExchangeSessionRoomPage() {
   const [explicitHostId, setExplicitHostId] = useState<string | null>(null);
   const [panelTab, setPanelTab] = useState<"people" | "chat" | "checklist">("people");
   const [collabTab, setCollabTab] = useState<"notes" | "whiteboard" | "code">("notes");
+  const [roomLayout, setRoomLayout] = useState<"gallery" | "spotlight" | "focus">("gallery");
   const [shareOpen, setShareOpen] = useState(false);
 
   const [running, setRunning] = useState(true);
@@ -1004,11 +1006,15 @@ export default function ExchangeSessionRoomPage() {
       : `https://kinora.app/exchanges/${exchangeId}/room`;
 
   const gridCols =
-    admitted.length <= 1
-      ? "grid-cols-1 max-w-2xl mx-auto"
-      : admitted.length <= 4
-        ? "grid-cols-1 sm:grid-cols-2"
-        : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3";
+    roomLayout === "spotlight"
+      ? "grid-cols-1"
+      : roomLayout === "focus"
+        ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+        : admitted.length <= 1
+          ? "grid-cols-1 max-w-2xl mx-auto"
+          : admitted.length <= 4
+            ? "grid-cols-1 sm:grid-cols-2"
+            : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3";
 
   if (removedByHost) {
     return (
@@ -1201,8 +1207,8 @@ export default function ExchangeSessionRoomPage() {
                         </span>
                       )}
                       {isYou && speaking && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm">
-                          Speaking
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/90 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm">
+                          <AudioWaveform active={true} /> Speaking
                         </span>
                       )}
                     </div>
@@ -1358,6 +1364,22 @@ export default function ExchangeSessionRoomPage() {
                   {roomLocked ? "Lobby On" : "Open"}
                 </button>
               )}
+              <div className="inline-flex rounded-full border p-0.5 gap-0.5" style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-surface-elevated)" }}>
+                {(["gallery", "spotlight", "focus"] as const).map((lay) => (
+                  <button
+                    key={lay}
+                    type="button"
+                    onClick={() => setRoomLayout(lay)}
+                    className="rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize cursor-pointer"
+                    style={{
+                      backgroundColor: roomLayout === lay ? "var(--card-hover-glow)" : "transparent",
+                      color: roomLayout === lay ? "var(--text-primary)" : "var(--text-muted)",
+                    }}
+                  >
+                    {lay}
+                  </button>
+                ))}
+              </div>
               <RoomReactions roomId={exchangeId} senderName={myName} />
               {!ended ? (
                 <button

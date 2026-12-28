@@ -27,6 +27,17 @@ export function LiveWhiteboard({ roomId }: { roomId: string }) {
   const [brushSize, setBrushSize] = useState(2.6);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [stickies, setStickies] = useState<Array<{ id: string; text: string; x: number; y: number }>>([]);
+
+  const addSticky = () => {
+    const label = window.prompt("Quick sticky note text:", "Key idea...");
+    if (!label || !label.trim()) return;
+    setStickies((prev) => [
+      ...prev.slice(-5),
+      { id: `${Date.now()}`, text: label.trim().slice(0, 60), x: 14 + (prev.length * 10) % 52, y: 14 + (prev.length * 12) % 44 },
+    ]);
+  };
 
   const pushSnapshot = () => {
     const canvas = canvasRef.current;
@@ -234,6 +245,27 @@ export function LiveWhiteboard({ roomId }: { roomId: string }) {
           </button>
           <button
             type="button"
+            onClick={addSticky}
+            title="Add sticky note"
+            className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
+            style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+          >
+            + Note
+          </button>
+          <select
+            aria-label="Whiteboard zoom"
+            value={zoom}
+            onChange={(e) => setZoom(Number(e.target.value))}
+            className="rounded-full border px-2 py-1 text-[10px] font-medium cursor-pointer"
+            style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+          >
+            <option value={0.75}>75%</option>
+            <option value={1}>100%</option>
+            <option value={1.25}>125%</option>
+            <option value={1.5}>150%</option>
+          </select>
+          <button
+            type="button"
             onClick={exportPng}
             title="Export whiteboard PNG"
             className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
@@ -261,7 +293,8 @@ export function LiveWhiteboard({ roomId }: { roomId: string }) {
       >
         <canvas
           ref={canvasRef}
-          className="h-full w-full touch-none cursor-crosshair"
+          className="h-full w-full touch-none cursor-crosshair transition-transform duration-150"
+          style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}
           onPointerDown={(e) => {
             pushSnapshot();
             drawingRef.current = true;
@@ -302,6 +335,25 @@ export function LiveWhiteboard({ roomId }: { roomId: string }) {
             lastRef.current = null;
           }}
         />
+        {stickies.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setStickies((prev) => prev.filter((x) => x.id !== s.id))}
+            title="Click to remove sticky note"
+            style={{ left: `${s.x}%`, top: `${s.y}%` }}
+            className="absolute max-w-[140px] rounded-lg border border-amber-400/50 bg-amber-100 px-2.5 py-1.5 text-left text-[10px] font-medium text-amber-950 shadow-md cursor-pointer"
+          >
+            {s.text}
+          </button>
+        ))}
+        {/* Mini zoom minimap badge (#2) */}
+        <span
+          className="pointer-events-none absolute top-2 right-2 rounded border px-1.5 py-0.5 text-[9px] font-mono"
+          style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-header)", color: "var(--text-muted)" }}
+        >
+          {Math.round(zoom * 100)}%
+        </span>
         <span
           className="pointer-events-none absolute bottom-2 right-2.5 flex items-center gap-1 text-[10px]"
           style={{ color: "var(--text-muted)" }}
