@@ -30,7 +30,6 @@ import { useAuth } from "@/components/AuthProvider";
 import { LiveCodePad } from "@/components/LiveCodePad";
 import { LiveWhiteboard } from "@/components/LiveWhiteboard";
 import { PulseDot } from "@/components/PulseDot";
-import { RoomPresenceCursors } from "@/components/RoomPresenceCursors";
 import { SessionCopilot } from "@/components/SessionCopilot";
 import { ShareModal } from "@/components/ShareModal";
 import { Badge, Button } from "@/components/ui";
@@ -211,6 +210,17 @@ export default function ExchangeSessionRoomPage() {
             });
           }
           toast("Muted by the Host.", "info");
+        }
+      })
+      .on("broadcast", { event: "unmute" }, ({ payload }) => {
+        if (payload?.targetId === myId) {
+          setMicOn(true);
+          if (localStreamRef.current) {
+            localStreamRef.current.getAudioTracks().forEach((t) => {
+              t.enabled = true;
+            });
+          }
+          toast("Unmuted by the Host.", "success");
         }
       })
       .on("broadcast", { event: "remove" }, ({ payload }) => {
@@ -426,7 +436,17 @@ export default function ExchangeSessionRoomPage() {
       event: "mute",
       payload: { targetId },
     });
-    toast(targetId === "ALL" ? "Muted all participants." : "Mute request sent.", "info");
+    toast(targetId === "ALL" ? "Muted all participants." : "Participant muted.", "info");
+  };
+
+  const unmuteMember = (targetId: string) => {
+    if (!isHost) return;
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "unmute",
+      payload: { targetId },
+    });
+    toast("Unmute request sent to participant.", "success");
   };
 
   const transferHost = (target: LiveMember) => {
@@ -600,8 +620,6 @@ export default function ExchangeSessionRoomPage() {
         </div>
       }
     >
-      <RoomPresenceCursors roomId={exchangeId} userName={myName} />
-
       {/* Host Waiting Lobby Alert */}
       {isHost && waiting.length > 0 && !ended && (
         <div
@@ -631,17 +649,17 @@ export default function ExchangeSessionRoomPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Video Stage */}
-        <div className="lg:col-span-8 space-y-4">
-          <div className="surface-card rounded-2xl p-4 sm:p-5">
-            {/* Clean No-Overlap Multi-Participant Grid */}
-            <div className={`grid gap-3.5 ${gridCols}`}>
+        <div className="lg:col-span-8 min-w-0 space-y-4">
+          <div className="surface-card overflow-hidden rounded-2xl p-4 sm:p-5">
+            {/* Clean No-Overlap, No-Overflow Multi-Participant Grid */}
+            <div className={`grid w-full min-w-0 gap-3 ${gridCols}`}>
               {admitted.map((p) => {
                 const isYou = p.id === myId;
                 const pIsHost = p.id === hostId;
                 return (
                   <div
                     key={p.id}
-                    className="relative flex min-h-[210px] aspect-video flex-col items-center justify-center rounded-2xl border overflow-hidden pb-10"
+                    className="relative flex w-full min-w-0 aspect-video flex-col items-center justify-center rounded-2xl border overflow-hidden pb-9"
                     style={{
                       borderColor: isYou && camOn ? "var(--accent)" : "var(--border-subtle)",
                       backgroundColor: "var(--bg-surface-elevated)",
@@ -1074,11 +1092,22 @@ export default function ExchangeSessionRoomPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => muteMember(p.id)}
+                              onClick={() => (p.muted ? unmuteMember(p.id) : muteMember(p.id))}
                               className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-medium cursor-pointer hover:bg-[var(--bg-hover)]"
-                              style={{ borderColor: "var(--border-default)", color: "var(--text-secondary)" }}
+                              style={{
+                                borderColor: p.muted ? "var(--accent)" : "var(--border-default)",
+                                color: p.muted ? "var(--accent-text)" : "var(--text-secondary)",
+                              }}
                             >
-                              <MicOff className="h-3 w-3" /> Mute
+                              {p.muted ? (
+                                <>
+                                  <Mic className="h-3 w-3" /> Unmute
+                                </>
+                              ) : (
+                                <>
+                                  <MicOff className="h-3 w-3" /> Mute
+                                </>
+                              )}
                             </button>
                             <button
                               type="button"
