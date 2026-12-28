@@ -206,6 +206,18 @@ export default function PublicPortfolioPage() {
             >
               Propose a skill exchange
             </Link>
+            <a
+              href={`/api/v1/credentials/${profile.username}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex w-full items-center justify-center rounded-full border py-2 text-[11px] font-medium transition-colors hover:bg-[var(--bg-hover)] no-print"
+              style={{
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-secondary)",
+              }}
+            >
+              Verify Open Badge (JSON-LD)
+            </a>
           </SpotlightCard>
         </div>
       </div>
