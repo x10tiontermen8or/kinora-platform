@@ -1,11 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUp, CheckCircle2, ExternalLink, Repeat2, Sparkles } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUp, CheckCircle2, ExternalLink, Plus, Repeat2, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/components/AuthProvider";
 import { Badge } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
+import { KINORA_SPRING } from "@/lib/motion";
+import { createClient } from "@/lib/supabase/client";
 
 interface FeedItem {
   id: string;
@@ -19,7 +23,7 @@ interface FeedItem {
   tag: string;
 }
 
-const ITEMS: FeedItem[] = [
+const DEFAULT_ITEMS: FeedItem[] = [
   {
     id: "pf1",
     author: "Meera Nair",
@@ -53,27 +57,93 @@ const ITEMS: FeedItem[] = [
     votes: 54,
     tag: "UI/UX",
   },
-  {
-    id: "pf4",
-    author: "Rohan Mehta",
-    username: "rohan",
-    title: "First 100 Campus Builders Launch Playbook",
-    summary: "Referral loop, 48h Skill Drops, and Demo Day mechanics that turn learners into repeat shippers.",
-    artifact: "VIDEO",
-    link: "/community",
-    votes: 28,
-    tag: "Growth",
-  },
 ];
 
 const FILTERS = ["ALL", "GITHUB_PR", "FIGMA", "LIVE_URL", "VIDEO"] as const;
 
 export default function ProofFeedPage() {
+  const supabase = useMemo(() => createClient(), []);
+  const { user, profile } = useAuth();
   const { toast } = useToast();
+
+  const [items, setItems] = useState<FeedItem[]>(DEFAULT_ITEMS);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("ALL");
   const [upvoted, setUpvoted] = useState<string[]>([]);
+  const [postOpen, setPostOpen] = useState(false);
 
-  const visible = ITEMS.filter((i) => filter === "ALL" || i.artifact === filter);
+  const [title, setTitle] = useState("");
+  const [summary, setSummary] = useState("");
+  const [artifact, setArtifact] = useState<FeedItem["artifact"]>("LIVE_URL");
+  const [link, setLink] = useState("");
+  const [tag, setTag] = useState("Build");
+
+  const loadLiveProofs = useCallback(async () => {
+    if (!supabase) return;
+    const { data } = await supabase
+      .from("proof_verifications")
+      .select("id, provider, artifact_url, verified_title, verified_status, metadata")
+      .order("verified_at", { ascending: false })
+      .limit(12);
+    if (data && data.length > 0) {
+      const mapped: FeedItem[] = data.map((row) => ({
+        id: row.id,
+        author: "Community Builder",
+        username: "gaurav",
+        title: row.verified_title || row.artifact_url,
+        summary: `Verified ${String(row.provider).replace("_", " ")} deliverable (${row.verified_status ?? "VERIFIED"}).`,
+        artifact:
+          row.provider === "GITHUB_PR"
+            ? "GITHUB_PR"
+            : row.provider === "FIGMA"
+              ? "FIGMA"
+              : "LIVE_URL",
+        link: row.artifact_url,
+        votes: 12,
+        tag: "Verified",
+      }));
+      setItems([...mapped, ...DEFAULT_ITEMS]);
+    }
+  }, [supabase]);
+
+  useEffect(() => {
+    void loadLiveProofs();
+  }, [loadLiveProofs]);
+
+  const submitDeliverable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    const cleanUrl = link.trim() || "/missions";
+    const newItem: FeedItem = {
+      id: `pf-${Date.now()}`,
+      author: profile?.full_name || user?.email?.split("@")[0] || "You",
+      username: profile?.username || "gaurav",
+      title: title.trim(),
+      summary: summary.trim() || "Shipped deliverable shared on KINORA Proof Feed.",
+      artifact,
+      link: cleanUrl,
+      votes: 1,
+      tag: tag.trim() || "Build",
+    };
+    setItems((prev) => [newItem, ...prev]);
+
+    if (supabase && user && cleanUrl.startsWith("https://")) {
+      await supabase.from("proof_verifications").insert({
+        user_id: user.id,
+        provider: artifact === "GITHUB_PR" ? "GITHUB_PR" : artifact === "FIGMA" ? "FIGMA" : "CUSTOM_URL",
+        artifact_url: cleanUrl,
+        verified_title: title.trim(),
+        verified_status: "SUBMITTED",
+      });
+    }
+
+    setTitle("");
+    setSummary("");
+    setLink("");
+    setPostOpen(false);
+    toast("Deliverable published to the Proof Feed!", "success");
+  };
+
+  const visible = items.filter((i) => filter === "ALL" || i.artifact === filter);
 
   return (
     <AppShell
@@ -81,16 +151,17 @@ export default function ProofFeedPage() {
       title="Shipped work, verified by peers."
       subtitle="A Product Hunt × GitHub stream of real deliverables built inside KINORA swaps and missions."
       action={
-        <Link
-          href="/missions"
-          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
+        <button
+          type="button"
+          onClick={() => setPostOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold cursor-pointer hover:opacity-90"
           style={{
             backgroundColor: "var(--btn-primary-bg)",
             color: "var(--btn-primary-text)",
           }}
         >
-          <Sparkles className="h-3.5 w-3.5" /> Ship a deliverable
-        </Link>
+          <Plus className="h-3.5 w-3.5" /> Post deliverable
+        </button>
       }
     >
       <div className="mb-6 flex flex-wrap gap-1.5">
@@ -181,6 +252,95 @@ export default function ProofFeedPage() {
           );
         })}
       </div>
+
+      {/* Post Deliverable Modal */}
+      <AnimatePresence>
+        {postOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPostOpen(false)}
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          >
+            <motion.form
+              role="dialog"
+              aria-modal="true"
+              onSubmit={submitDeliverable}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 8 }}
+              transition={KINORA_SPRING}
+              className="surface-card w-full max-w-md rounded-2xl p-6 space-y-3.5"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-base font-semibold" style={{ color: "var(--text-primary)" }}>
+                    Post shipped deliverable
+                  </h3>
+                  <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                    Share what you built with peers and invite feedback or swaps.
+                  </p>
+                </div>
+                <button type="button" onClick={() => setPostOpen(false)} className="p-1.5 rounded-lg cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <input
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="What did you ship?"
+                className="w-full rounded-xl border px-3.5 py-2 text-xs outline-none"
+                style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+              />
+              <textarea
+                rows={2}
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                placeholder="Short summary of the result..."
+                className="w-full rounded-xl border px-3.5 py-2 text-xs outline-none resize-none"
+                style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+              />
+              <div className="grid grid-cols-2 gap-2.5">
+                <select
+                  value={artifact}
+                  onChange={(e) => setArtifact(e.target.value as FeedItem["artifact"])}
+                  className="rounded-xl border px-3 py-2 text-xs outline-none"
+                  style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+                >
+                  <option value="LIVE_URL">Live URL</option>
+                  <option value="GITHUB_PR">GitHub PR</option>
+                  <option value="FIGMA">Figma</option>
+                  <option value="VIDEO">Demo Video</option>
+                </select>
+                <input
+                  value={tag}
+                  onChange={(e) => setTag(e.target.value)}
+                  placeholder="Tag (e.g. Hardware)"
+                  className="rounded-xl border px-3 py-2 text-xs outline-none"
+                  style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+                />
+              </div>
+              <input
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://github.com/... or demo link"
+                className="w-full rounded-xl border px-3.5 py-2 text-xs outline-none"
+                style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+              />
+              <button
+                type="submit"
+                className="w-full rounded-full py-2.5 text-xs font-semibold cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+              >
+                Publish to Feed
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </AppShell>
   );
 }
