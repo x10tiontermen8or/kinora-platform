@@ -149,15 +149,19 @@
   animation: rotate-border 12s linear infinite;
 }
 
-/* #2 Native Shared-Element View Transitions */
+/* #2 Native Shared-Element & Circular Theme View Transitions */
 @view-transition {
   navigation: auto;
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 240ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
 }
 
 /* Respect user reduced-motion accessibility setting */
