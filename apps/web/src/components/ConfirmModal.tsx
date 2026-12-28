@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, X } from "lucide-react";
 import { KINORA_SPRING } from "@/lib/motion";
@@ -28,6 +29,12 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -37,7 +44,9 @@ export function ConfirmModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onCancel]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -46,7 +55,7 @@ export function ConfirmModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
           onClick={onCancel}
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
         >
           <motion.div
             role="dialog"
@@ -57,7 +66,11 @@ export function ConfirmModal({
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={KINORA_SPRING}
             onClick={(e) => e.stopPropagation()}
-            className="surface-card w-full max-w-sm rounded-2xl p-6"
+            className="w-full max-w-sm rounded-2xl border p-6 shadow-2xl"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-default)",
+            }}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
@@ -102,7 +115,7 @@ export function ConfirmModal({
                 type="button"
                 onClick={onCancel}
                 disabled={loading}
-                className="rounded-full border px-4 py-2 text-xs font-medium cursor-pointer transition-colors disabled:opacity-60"
+                className="rounded-full border px-4 py-2 text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-60"
                 style={{
                   borderColor: "var(--border-default)",
                   color: "var(--text-primary)",
@@ -127,6 +140,7 @@ export function ConfirmModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
