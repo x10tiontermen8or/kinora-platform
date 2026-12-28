@@ -259,31 +259,37 @@ export default function MessagesPage() {
       title="Keep every swap & mission aligned."
       subtitle="Protected by conversation-member RLS and powered by Supabase Realtime."
       action={
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-500">
           {liveMode ? <Database className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
           {liveMode ? "Realtime active" : "Member-only RLS ready"}
         </span>
       }
     >
-      <div className="glass-panel grid min-h-[540px] grid-cols-1 overflow-hidden rounded-3xl md:grid-cols-12">
+      <div className="surface-card grid min-h-[540px] grid-cols-1 overflow-hidden rounded-3xl md:grid-cols-12">
         {/* Left pane: conversation list */}
-        <aside className="border-b border-white/[0.07] md:col-span-4 md:border-b-0 md:border-r flex flex-col">
-          <div className="flex flex-wrap gap-1 border-b border-white/[0.06] p-3">
+        <aside
+          className="border-b md:col-span-4 md:border-b-0 md:border-r flex flex-col"
+          style={{ borderColor: "var(--border-subtle)" }}
+        >
+          <div
+            className="flex flex-wrap gap-1 border-b p-3"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
             {FILTERS.map((f) => {
               const active = filter === f;
               return (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
-                  className={`relative rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                    active ? "text-white" : "text-slate-400 hover:text-slate-200"
-                  }`}
+                  className="relative rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer"
+                  style={{ color: active ? "#FFFFFF" : "var(--text-secondary)" }}
                 >
                   {active && (
                     <motion.span
                       layoutId="msg-filter-pill"
                       transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full border border-violet-400/30 bg-violet-500/20"
+                      className="absolute inset-0 rounded-full"
+                      style={{ backgroundColor: "var(--accent)" }}
                     />
                   )}
                   <span className="relative z-10 capitalize">{f.toLowerCase()}</span>
@@ -292,16 +298,18 @@ export default function MessagesPage() {
             })}
           </div>
 
-          <div className="divide-y divide-white/[0.04] overflow-y-auto flex-1">
+          <div className="divide-y overflow-y-auto flex-1" style={{ borderColor: "var(--border-subtle)" }}>
             {visibleThreads.map((t) => {
               const active = t.id === activeThread.id;
               return (
                 <button
                   key={t.id}
                   onClick={() => setActiveId(t.id)}
-                  className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors cursor-pointer ${
-                    active ? "bg-violet-500/12" : "hover:bg-white/[0.03]"
-                  }`}
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors cursor-pointer hover:bg-[var(--bg-hover)]"
+                  style={{
+                    backgroundColor: active ? "var(--accent-glow)" : "transparent",
+                    borderColor: "var(--border-subtle)",
+                  }}
                 >
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${t.gradient} text-xs font-semibold text-white`}
@@ -310,13 +318,16 @@ export default function MessagesPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-semibold text-white">{t.name}</p>
-                      <span className="text-[10px] text-slate-500">{t.timeLabel}</span>
+                      <p className="truncate text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{t.name}</p>
+                      <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{t.timeLabel}</span>
                     </div>
-                    <p className="mt-0.5 truncate text-[11px] text-slate-400">{t.subtitle}</p>
+                    <p className="mt-0.5 truncate text-[11px]" style={{ color: "var(--text-secondary)" }}>{t.subtitle}</p>
                   </div>
                   {t.unread && !active && (
-                    <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-violet-500 px-1 text-[9px] font-bold text-white">
+                    <span
+                      className="flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-bold text-white"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    >
                       {t.unread}
                     </span>
                   )}
@@ -328,7 +339,10 @@ export default function MessagesPage() {
 
         {/* Right pane: chat window */}
         <section className="flex flex-col md:col-span-8">
-          <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
+          <div
+            className="flex items-center justify-between border-b px-5 py-4"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
             <div className="flex items-center gap-3">
               <div
                 className={`flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br ${activeThread.gradient} text-xs font-semibold text-white`}
@@ -336,32 +350,45 @@ export default function MessagesPage() {
                 {activeThread.initials}
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-white">{activeThread.name}</h2>
-                <p className="text-[11px] text-slate-400">{activeThread.subtitle}</p>
+                <h2 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{activeThread.name}</h2>
+                <p className="text-[11px]" style={{ color: "var(--text-secondary)" }}>{activeThread.subtitle}</p>
               </div>
             </div>
-            <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-slate-500">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400/80" /> Encrypted in transit
+            <span className="hidden sm:inline-flex items-center gap-1 text-[10px]" style={{ color: "var(--text-muted)" }}>
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Encrypted in transit
             </span>
           </div>
 
           {/* Pinned context bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-white/[0.02] px-5 py-2 text-[11px] text-slate-400">
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2 text-[11px]"
+            style={{
+              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--bg-surface-elevated)",
+              color: "var(--text-secondary)",
+            }}
+          >
             <span>
-              <strong className="text-slate-200">{activeThread.kind}</strong> · Thu 7:30 PM ·{" "}
-              <span className="text-emerald-300">Escrow protected</span>
+              <strong style={{ color: "var(--text-primary)" }}>{activeThread.kind}</strong> · Thu 7:30 PM ·{" "}
+              <span className="text-emerald-500 font-medium">Escrow protected</span>
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setDraft("Could we shift our session to Sat 4:00 PM?")}
-                className="rounded-full border border-white/10 px-2.5 py-0.5 text-[10px] text-slate-300 hover:border-white/25 cursor-pointer"
+                className="rounded-full border px-2.5 py-0.5 text-[10px] hover:border-[var(--accent)] cursor-pointer"
+                style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
               >
                 Propose new slot
               </button>
               <a
                 href="/exchanges"
-                className="rounded-full border border-violet-400/30 bg-violet-500/15 px-2.5 py-0.5 text-[10px] text-violet-200 hover:bg-violet-500/25"
+                className="rounded-full border px-2.5 py-0.5 text-[10px] font-medium"
+                style={{
+                  borderColor: "var(--accent)",
+                  backgroundColor: "var(--accent-glow)",
+                  color: "var(--accent-text)",
+                }}
               >
                 Mark complete
               </a>
@@ -382,16 +409,22 @@ export default function MessagesPage() {
                   >
                     <div
                       className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                        mine
-                          ? "bg-gradient-to-br from-violet-600 to-indigo-600 text-white rounded-br-md shadow-[0_8px_24px_rgba(139,92,246,0.28)]"
-                          : "border border-white/[0.08] bg-white/[0.04] text-slate-100 rounded-bl-md"
+                        mine ? "text-white rounded-br-md" : "border rounded-bl-md"
                       }`}
+                      style={
+                        mine
+                          ? { backgroundColor: "var(--accent)" }
+                          : {
+                              borderColor: "var(--border-default)",
+                              backgroundColor: "var(--bg-surface-elevated)",
+                              color: "var(--text-primary)",
+                            }
+                      }
                     >
                       <p>{msg.content}</p>
                       <p
-                        className={`mt-1 text-[10px] ${
-                          mine ? "text-violet-200/80 text-right" : "text-slate-500"
-                        }`}
+                        className={`mt-1 text-[10px] ${mine ? "text-white/80 text-right" : ""}`}
+                        style={mine ? undefined : { color: "var(--text-muted)" }}
                       >
                         {msg.time}
                       </p>
@@ -405,17 +438,24 @@ export default function MessagesPage() {
 
           <form
             onSubmit={handleSend}
-            className="flex items-center gap-2 border-t border-white/[0.06] p-4"
+            className="flex items-center gap-2 border-t p-4"
+            style={{ borderColor: "var(--border-subtle)" }}
           >
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder={`Message ${activeThread.name}...`}
-              className="flex-1 rounded-full border border-white/10 bg-black/30 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-violet-400/50"
+              className="flex-1 rounded-full border px-4 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
+              style={{
+                borderColor: "var(--border-default)",
+                backgroundColor: "var(--bg-input)",
+                color: "var(--text-primary)",
+              }}
             />
             <button
               type="submit"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:opacity-90 transition-opacity cursor-pointer"
+              style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
               aria-label="Send message"
             >
               <Send className="h-4 w-4" />
