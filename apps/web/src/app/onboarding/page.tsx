@@ -59,12 +59,15 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-12">
+    <div
+      className="relative flex min-h-screen items-center justify-center px-4 py-12"
+      style={{ backgroundColor: "var(--bg-canvas)" }}
+    >
       <AmbientBackdrop />
-      <div className="glass-panel w-full max-w-xl rounded-3xl p-7 md:p-9">
+      <div className="surface-card w-full max-w-xl rounded-3xl p-7 md:p-9">
         {/* Progress bar */}
         <div className="mb-8 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-medium text-violet-300">
+          <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: "var(--accent-text)" }}>
             <Sparkles className="h-3.5 w-3.5" />
             Step {step + 1} of 3
           </div>
@@ -72,9 +75,8 @@ export default function OnboardingPage() {
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className={`h-1 flex-1 rounded-full transition-colors ${
-                  i <= step ? "bg-violet-400" : "bg-white/10"
-                }`}
+                className="h-1 flex-1 rounded-full transition-colors"
+                style={{ backgroundColor: i <= step ? "var(--accent)" : "var(--ring-track)" }}
               />
             ))}
           </div>
@@ -90,23 +92,33 @@ export default function OnboardingPage() {
               transition={{ duration: 0.3, ease: EASE_LUXURY }}
               className="space-y-4"
             >
-              <h1 className="text-2xl font-semibold tracking-tight text-white">
+              <h1 className="text-2xl font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
                 First, tell us who you are.
               </h1>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
                 Takes under 60 seconds — we&apos;ll drop you right into your top matches.
               </p>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your full name"
-                className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-violet-400/50"
+                className="mt-2 w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-[var(--accent)]"
+                style={{
+                  borderColor: "var(--border-default)",
+                  backgroundColor: "var(--bg-input)",
+                  color: "var(--text-primary)",
+                }}
               />
               <input
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="City / Campus hub"
-                className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none focus:border-violet-400/50"
+                className="w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-[var(--accent)]"
+                style={{
+                  borderColor: "var(--border-default)",
+                  backgroundColor: "var(--bg-input)",
+                  color: "var(--text-primary)",
+                }}
               />
             </motion.div>
           )}
@@ -120,7 +132,7 @@ export default function OnboardingPage() {
               transition={{ duration: 0.3, ease: EASE_LUXURY }}
               className="space-y-5"
             >
-              <h1 className="text-2xl font-semibold tracking-tight text-white">
+              <h1 className="text-2xl font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
                 Pick what you offer &amp; want.
               </h1>
               <OnboardingSkillGraph
@@ -133,17 +145,18 @@ export default function OnboardingPage() {
                 }
               />
               <div>
-                <p className="text-xs text-violet-300 mb-2">Skills I can teach</p>
+                <p className="text-xs font-medium mb-2" style={{ color: "var(--accent-text)" }}>Skills I can teach</p>
                 <div className="flex flex-wrap gap-1.5">
                   {MASTER_SKILLS.slice(0, 10).map((s) => (
                     <button
                       key={s.id}
                       onClick={() => toggle(offered, setOffered, s.name)}
-                      className={`rounded-full px-3 py-1.5 text-xs cursor-pointer transition-colors ${
+                      className="rounded-full px-3 py-1.5 text-xs cursor-pointer transition-colors border"
+                      style={
                         offered.includes(s.name)
-                          ? "bg-violet-500 text-white"
-                          : "border border-white/10 text-slate-300 hover:border-white/25"
-                      }`}
+                          ? { backgroundColor: "var(--accent)", borderColor: "var(--accent)", color: "#FFFFFF" }
+                          : { borderColor: "var(--border-default)", color: "var(--text-secondary)", backgroundColor: "var(--bg-surface-elevated)" }
+                      }
                     >
                       {s.name}
                     </button>
@@ -151,17 +164,18 @@ export default function OnboardingPage() {
                 </div>
               </div>
               <div>
-                <p className="text-xs text-sky-300 mb-2">Skills I want to learn</p>
+                <p className="text-xs font-medium mb-2" style={{ color: "var(--text-secondary)" }}>Skills I want to learn</p>
                 <div className="flex flex-wrap gap-1.5">
                   {MASTER_SKILLS.slice(0, 10).map((s) => (
                     <button
                       key={s.id}
                       onClick={() => toggle(needed, setNeeded, s.name)}
-                      className={`rounded-full px-3 py-1.5 text-xs cursor-pointer transition-colors ${
+                      className="rounded-full px-3 py-1.5 text-xs cursor-pointer transition-colors border"
+                      style={
                         needed.includes(s.name)
-                          ? "bg-sky-500 text-[#05070D] font-medium"
-                          : "border border-white/10 text-slate-300 hover:border-white/25"
-                      }`}
+                          ? { backgroundColor: "var(--btn-primary-bg)", borderColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)", fontWeight: 600 }
+                          : { borderColor: "var(--border-default)", color: "var(--text-secondary)", backgroundColor: "var(--bg-surface-elevated)" }
+                      }
                     >
                       {s.name}
                     </button>
@@ -180,23 +194,24 @@ export default function OnboardingPage() {
               transition={{ duration: 0.3, ease: EASE_LUXURY }}
               className="space-y-4"
             >
-              <h1 className="text-2xl font-semibold tracking-tight text-white">
+              <h1 className="text-2xl font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
                 When are you free to swap?
               </h1>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
                 SmartMatch prioritizes builders with overlapping time slots (stored in UTC · detected{" "}
-                <span className="text-emerald-300 font-medium">{tz}</span>).
+                <span className="text-emerald-500 font-medium">{tz}</span>).
               </p>
               <div className="flex flex-wrap gap-2 pt-2">
                 {SLOTS.map((slot) => (
                   <button
                     key={slot}
                     onClick={() => toggle(slots, setSlots, slot)}
-                    className={`rounded-full px-4 py-2 text-xs font-medium cursor-pointer transition-colors ${
+                    className="rounded-full px-4 py-2 text-xs font-medium cursor-pointer transition-colors border"
+                    style={
                       slots.includes(slot)
-                        ? "bg-emerald-500/20 border border-emerald-400/40 text-emerald-200"
-                        : "border border-white/10 text-slate-300 hover:border-white/25"
-                    }`}
+                        ? { backgroundColor: "rgba(16, 185, 129, 0.14)", borderColor: "rgba(16, 185, 129, 0.45)", color: "#10b981" }
+                        : { borderColor: "var(--border-default)", color: "var(--text-secondary)", backgroundColor: "var(--bg-surface-elevated)" }
+                    }
                   >
                     {slot}
                   </button>
@@ -207,10 +222,14 @@ export default function OnboardingPage() {
         </AnimatePresence>
 
         {/* Nav footer */}
-        <div className="mt-8 flex items-center justify-between border-t border-white/[0.06] pt-5">
+        <div
+          className="mt-8 flex items-center justify-between border-t pt-5"
+          style={{ borderColor: "var(--border-subtle)" }}
+        >
           <button
             onClick={() => (step === 0 ? router.push("/") : setStep(step - 1))}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs hover:opacity-80 cursor-pointer"
+            style={{ color: "var(--text-secondary)" }}
           >
             <ArrowLeft className="h-3.5 w-3.5" /> {step === 0 ? "Back home" : "Previous"}
           </button>
@@ -218,14 +237,16 @@ export default function OnboardingPage() {
           {step < 2 ? (
             <button
               onClick={() => setStep(step + 1)}
-              className="btn-sheen inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold hover:opacity-90 cursor-pointer"
+              style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
             >
               Continue <ArrowRight className="h-3.5 w-3.5" />
             </button>
           ) : (
             <button
               onClick={finish}
-              className="btn-sheen inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold hover:opacity-90 cursor-pointer"
+              style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
             >
               <Check className="h-3.5 w-3.5" /> See my matches
             </button>
