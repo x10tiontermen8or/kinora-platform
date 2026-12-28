@@ -19,9 +19,13 @@ import {
 import { AmbientBackdrop, EASE_LUXURY, FadeIn, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { Navbar } from "@/components/Navbar";
 import { BentoShowcase } from "@/components/BentoShowcase";
+import { InteractiveBento } from "@/components/InteractiveBento";
+import { KineticHeadline } from "@/components/KineticHeadline";
 import { LiveActivityTicker } from "@/components/LiveActivityTicker";
+import { MagneticButton } from "@/components/MagneticButton";
 import { OrbitalVisualizer } from "@/components/OrbitalVisualizer";
 import { ScrollProgress } from "@/components/ScrollProgress";
+import { ScrollShowcase } from "@/components/ScrollShowcase";
 import { SwapPlayground } from "@/components/SwapPlayground";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 
@@ -55,22 +59,11 @@ export default function LandingPage() {
               <span className="text-slate-400">Working codename: {BRAND.name}</span>
             </motion.div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.08, ease: EASE_LUXURY }}
-              className="text-4xl font-semibold leading-[1.05] tracking-[-0.04em] text-white sm:text-5xl md:text-6xl"
-            >
-              Skills connect.
-              <br />
-              <span
-                className="text-shimmer italic font-normal"
-                style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
-              >
-                Possibilities
-              </span>{" "}
-              <span className="text-shimmer">grow.</span>
-            </motion.h1>
+            <KineticHeadline
+              words={["Skills", "connect.", "Possibilities", "grow."]}
+              accentIndex={2}
+              className="text-4xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-5xl md:text-6xl"
+            />
 
             <motion.div
               initial={{ opacity: 0 }}
@@ -97,20 +90,33 @@ export default function LandingPage() {
               transition={{ duration: 0.6, delay: 0.24, ease: EASE_LUXURY }}
               className="mt-9 flex flex-wrap items-center gap-3"
             >
-              <Link
-                href="/discover"
-                className="btn-sheen group inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#05070D] hover:bg-violet-100"
-              >
-                <Compass className="h-4 w-4" />
-                Explore SmartMatch
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                href="/missions"
-                className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.03] px-5 py-3 text-sm font-medium text-slate-200 transition-colors hover:border-white/25 hover:bg-white/[0.06]"
-              >
-                Browse missions
-              </Link>
+              <MagneticButton>
+                <Link
+                  href="/discover"
+                  className="btn-sheen group inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-opacity hover:opacity-90"
+                  style={{
+                    backgroundColor: "var(--btn-primary-bg)",
+                    color: "var(--btn-primary-text)",
+                  }}
+                >
+                  <Compass className="h-4 w-4" />
+                  Explore SmartMatch
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </MagneticButton>
+              <MagneticButton strength={0.16}>
+                <Link
+                  href="/missions"
+                  className="inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-medium transition-colors hover:bg-[var(--bg-hover)]"
+                  style={{
+                    borderColor: "var(--border-default)",
+                    color: "var(--text-primary)",
+                    backgroundColor: "var(--bg-surface)",
+                  }}
+                >
+                  Browse missions
+                </Link>
+              </MagneticButton>
             </motion.div>
 
             {/* Restrained proof strip */}
@@ -145,6 +151,12 @@ export default function LandingPage() {
           </motion.div>
         </div>
       </section>
+
+      {/* SCROLL-DRIVEN ECOSYSTEM STORY */}
+      <ScrollShowcase />
+
+      {/* LIVE INTERACTIVE BENTO PREVIEW */}
+      <InteractiveBento />
 
       {/* INTERACTIVE DEMO PLAYGROUND */}
       <section className="mx-auto max-w-6xl px-4 py-10">
