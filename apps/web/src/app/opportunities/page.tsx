@@ -6,6 +6,7 @@ import { ArrowUpRight, Briefcase, CheckCircle2, Database, FileText, Loader2, Map
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { EscrowSplitVisualizer } from "@/components/EscrowSplitVisualizer";
+import { EscrowCalculatorCard } from "@/components/EscrowCalculatorCard";
 import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY } from "@/components/MotionPrimitives";
 import { OpportunityApplicantsPanel } from "@/components/OpportunityApplicantsPanel";
@@ -284,7 +285,7 @@ export default function OpportunitiesPage() {
             </div>
           )}
 
-          <div className="mb-8">
+          <div className="mb-6">
             <SmartFilterBar
               options={FILTERS}
               active={filter}
@@ -293,6 +294,8 @@ export default function OpportunitiesPage() {
               onReset={() => setFilter("ALL")}
             />
           </div>
+
+          <EscrowCalculatorCard />
 
           {loading ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
