@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Briefcase, CheckCircle2, FileText, Lock, MapPin, ShieldCheck, X } from "lucide-react";
+import { ArrowUpRight, Briefcase, CheckCircle2, FileText, MapPin, Plus, ShieldCheck, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY } from "@/components/MotionPrimitives";
@@ -112,7 +112,64 @@ export default function OpportunitiesPage() {
     }
   };
 
-  const visible = OPPORTUNITIES.filter((o) => filter === "ALL" || o.kind === filter);
+  const [opportunities, setOpportunities] = useState<Opportunity[]>(OPPORTUNITIES);
+  const [postOpen, setPostOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newOrg, setNewOrg] = useState("");
+  const [newKind, setNewKind] = useState<Opportunity["kind"]>("FREELANCE");
+  const [newBudget, setNewBudget] = useState("10000");
+  const [newLocation, setNewLocation] = useState("Remote · India");
+  const [newSkills, setNewSkills] = useState("Frontend Dev, UI/UX Design");
+  const [newSummary, setNewSummary] = useState("");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("kinora-custom-opps");
+      if (saved) {
+        const parsed = JSON.parse(saved) as Opportunity[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setOpportunities([...parsed, ...OPPORTUNITIES]);
+        }
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
+  const visible = opportunities.filter((o) => filter === "ALL" || o.kind === filter);
+
+  const createService = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    const amt = Math.max(500, Number(newBudget) || 5000);
+    const created: Opportunity = {
+      id: `op-custom-${Date.now()}`,
+      title: newTitle.trim(),
+      org: newOrg.trim() || "Independent Builder",
+      kind: newKind,
+      budget: `₹${amt.toLocaleString("en-IN")}`,
+      budgetInr: amt,
+      location: newLocation.trim() || "Remote",
+      minSwaps: 1,
+      skills: newSkills
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      summary: newSummary.trim() || "Direct collaboration or paid service offered on KINORA.",
+    };
+    setOpportunities((prev) => [created, ...prev]);
+    try {
+      const existing = JSON.parse(localStorage.getItem("kinora-custom-opps") || "[]") as Opportunity[];
+      localStorage.setItem("kinora-custom-opps", JSON.stringify([created, ...existing]));
+    } catch {
+      // Ignore storage error
+    }
+    setNewTitle("");
+    setNewOrg("");
+    setNewSummary("");
+    setPostOpen(false);
+    toast("Your service/gig is now live on the board!", "success");
+  };
 
   const submitApply = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,9 +185,17 @@ export default function OpportunitiesPage() {
       title={t("opp.title")}
       subtitle={t("opp.subtitle")}
       action={
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-300">
-          <Lock className="h-3.5 w-3.5" /> Monetization preview
-        </span>
+        <button
+          type="button"
+          onClick={() => setPostOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold cursor-pointer hover:opacity-90"
+          style={{
+            backgroundColor: "var(--btn-primary-bg)",
+            color: "var(--btn-primary-text)",
+          }}
+        >
+          <Plus className="h-3.5 w-3.5" /> Offer Service / Post Gig
+        </button>
       }
     >
       <div className="mb-8 flex flex-wrap items-center gap-1.5">
@@ -298,6 +363,111 @@ export default function OpportunitiesPage() {
                 className="btn-sheen mt-4 w-full rounded-full bg-white py-2.5 text-sm font-semibold text-[#05070D] hover:bg-violet-100 cursor-pointer"
               >
                 Send application
+              </button>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Offer Service / Post Gig Modal */}
+      <AnimatePresence>
+        {postOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPostOpen(false)}
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          >
+            <motion.form
+              role="dialog"
+              aria-modal="true"
+              onSubmit={createService}
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, y: 14, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.96 }}
+              className="surface-card w-full max-w-md rounded-2xl p-6 space-y-3.5"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-base font-semibold" style={{ color: "var(--text-primary)" }}>
+                    Offer a Service / Post a Gig
+                  </h3>
+                  <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                    Teach for money, offer freelance sprints, or recruit builders.
+                  </p>
+                </div>
+                <button type="button" onClick={() => setPostOpen(false)} className="p-1.5 rounded-lg cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <input
+                required
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="Service or gig title (e.g. 1-on-1 Arduino Coaching)"
+                className="w-full rounded-xl border px-3.5 py-2 text-xs outline-none"
+                style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+              />
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  value={newOrg}
+                  onChange={(e) => setNewOrg(e.target.value)}
+                  placeholder="Your name / team"
+                  className="rounded-xl border px-3 py-2 text-xs outline-none"
+                  style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+                />
+                <input
+                  type="number"
+                  min={500}
+                  value={newBudget}
+                  onChange={(e) => setNewBudget(e.target.value)}
+                  placeholder="Rate (INR)"
+                  className="rounded-xl border px-3 py-2 text-xs outline-none"
+                  style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <select
+                  value={newKind}
+                  onChange={(e) => setNewKind(e.target.value as Opportunity["kind"])}
+                  className="rounded-xl border px-3 py-2 text-xs outline-none"
+                  style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+                >
+                  <option value="FREELANCE">Freelance</option>
+                  <option value="MENTORSHIP">Mentorship</option>
+                  <option value="COBUILD">Co-build</option>
+                </select>
+                <input
+                  value={newLocation}
+                  onChange={(e) => setNewLocation(e.target.value)}
+                  placeholder="Location"
+                  className="rounded-xl border px-3 py-2 text-xs outline-none"
+                  style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+                />
+              </div>
+              <input
+                value={newSkills}
+                onChange={(e) => setNewSkills(e.target.value)}
+                placeholder="Skills (comma separated)"
+                className="w-full rounded-xl border px-3.5 py-2 text-xs outline-none"
+                style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+              />
+              <textarea
+                rows={2}
+                value={newSummary}
+                onChange={(e) => setNewSummary(e.target.value)}
+                placeholder="What will people learn or get?"
+                className="w-full rounded-xl border px-3.5 py-2 text-xs outline-none resize-none"
+                style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+              />
+              <button
+                type="submit"
+                className="w-full rounded-full py-2.5 text-xs font-semibold cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+              >
+                Publish listing
               </button>
             </motion.form>
           </motion.div>
