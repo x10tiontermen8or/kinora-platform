@@ -21,6 +21,7 @@ import { ShareModal } from "@/components/ShareModal";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { downloadIcsFile, buildExchangeIcs } from "@/lib/calendar";
+import { KINORA_SPRING } from "@/lib/motion";
 
 const TABS = ["Chapters", "Skill Drops", "Feed", "Demo Day", "Mentors", "Tools"] as const;
 type Tab = (typeof TABS)[number];
@@ -97,7 +98,7 @@ export default function CommunityPage() {
         </Button>
       }
     >
-      {/* Tabs */}
+      {/* Tabs with morphing layoutId spring pill */}
       <div
         className="mb-7 inline-flex flex-wrap gap-1 rounded-2xl border p-1"
         style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
@@ -110,11 +111,18 @@ export default function CommunityPage() {
               onClick={() => setTab(t)}
               className="relative rounded-xl px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors"
               style={{
-                backgroundColor: active ? "var(--accent)" : "transparent",
                 color: active ? "#FFFFFF" : "var(--text-secondary)",
               }}
             >
-              {t}
+              {active && (
+                <motion.span
+                  layoutId="community-active-tab"
+                  transition={KINORA_SPRING}
+                  className="absolute inset-0 rounded-xl"
+                  style={{ backgroundColor: "var(--accent)" }}
+                />
+              )}
+              <span className="relative z-10">{t}</span>
             </button>
           );
         })}

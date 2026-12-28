@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, X } from "lucide-react";
+import { KINORA_SPRING } from "@/lib/motion";
 
 interface ConfirmModalProps {
   open: boolean;
@@ -51,10 +52,10 @@ export function ConfirmModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirm-modal-title"
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            initial={{ opacity: 0, scale: 0.94, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: 0.18 }}
+            exit={{ opacity: 0, scale: 0.95, y: 8 }}
+            transition={KINORA_SPRING}
             onClick={(e) => e.stopPropagation()}
             className="surface-card w-full max-w-sm rounded-2xl p-6"
           >

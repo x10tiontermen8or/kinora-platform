@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useToast } from "./ToastProvider";
+import { KINORA_SPRING } from "@/lib/motion";
 
 interface ShareModalProps {
   open: boolean;
@@ -126,10 +127,10 @@ export function ShareModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="share-modal-title"
-            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ duration: 0.18 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={KINORA_SPRING}
             onClick={(e) => e.stopPropagation()}
             className="surface-card w-full max-w-md rounded-2xl p-6"
           >
