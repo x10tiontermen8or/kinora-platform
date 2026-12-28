@@ -3,7 +3,18 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, CheckCheck, ChevronRight, MessageSquare, Repeat2, Sparkles } from "lucide-react";
+import {
+  Bell,
+  Briefcase,
+  Building2,
+  CheckCheck,
+  ChevronRight,
+  Coins,
+  MessageSquare,
+  Repeat2,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { createClient } from "@/lib/supabase/client";
 import { EASE_LUXURY } from "./MotionPrimitives";
@@ -79,7 +90,7 @@ function applyStoredReads(list: NotifItem[]): NotifItem[] {
 
 function resolveNotificationHref(n: NotifItem): string {
   if (n.href) return n.href;
-  if (n.payload?.href) return n.payload.href;
+  if (n.payload?.href && n.payload.href.startsWith("/")) return n.payload.href;
   switch (n.notification_type) {
     case "EXCHANGE_REQUEST":
     case "EXCHANGE_UPDATE":
@@ -93,7 +104,13 @@ function resolveNotificationHref(n: NotifItem): string {
     case "MESSAGE":
       return "/messages";
     case "CREDIT_UPDATE":
+    case "CREDIT_RECEIVED":
       return "/wallet";
+    case "ESCROW_UPDATE":
+    case "OPPORTUNITY_UPDATE":
+      return "/opportunities";
+    case "WORKSPACE_UPDATE":
+      return "/workspaces";
     default:
       return "/dashboard";
   }
@@ -126,9 +143,9 @@ export function NotificationsBell() {
       .select("id, notification_type, title, body, read_at, created_at, payload")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(12)
+      .limit(20)
       .then(({ data }) => {
-        if (data && data.length > 0) setItems(applyStoredReads(data as NotifItem[]));
+        if (data && data.length > 0) setItems(data as NotifItem[]);
         else setItems([]);
       });
 
@@ -136,20 +153,24 @@ export function NotificationsBell() {
       .channel(`notifs-${user.id}`)
       .on(
         "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${user.id}`,
-        },
+        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
         (payload) => {
-          setItems((prev) => applyStoredReads([payload.new as NotifItem, ...prev]));
+          const incoming = payload.new as NotifItem;
+          setItems((prev) => (prev.some((p) => p.id === incoming.id) ? prev : [incoming, ...prev]));
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const updated = payload.new as NotifItem;
+          setItems((prev) => prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p)));
         },
       )
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }, [supabase, user]);
 
@@ -157,24 +178,24 @@ export function NotificationsBell() {
 
   const markAllRead = async () => {
     const nowIso = new Date().toISOString();
-    saveReadIds(items.map((n) => n.id));
+    const prevSnapshot = items;
+    if (!user) saveReadIds(items.map((n) => n.id));
     setItems((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? nowIso })));
     if (supabase && user) {
-      await supabase
+      const { error } = await supabase
         .from("notifications")
         .update({ read_at: nowIso })
         .eq("user_id", user.id)
         .is("read_at", null);
+      if (error) setItems(prevSnapshot);
     }
   };
 
   const handleOpenNotification = async (n: NotifItem) => {
     const nowIso = new Date().toISOString();
-    saveReadIds([n.id]);
+    if (!user) saveReadIds([n.id]);
     setItems((prev) =>
-      prev.map((item) =>
-        item.id === n.id ? { ...item, read_at: item.read_at ?? nowIso } : item,
-      ),
+      prev.map((item) => (item.id === n.id ? { ...item, read_at: item.read_at ?? nowIso } : item)),
     );
     setOpen(false);
     if (supabase && user && !n.read_at) {
@@ -190,12 +211,17 @@ export function NotificationsBell() {
   const iconFor = (type: string) => {
     if (type === "EXCHANGE_REQUEST" || type === "EXCHANGE_UPDATE") return Repeat2;
     if (type === "MESSAGE") return MessageSquare;
+    if (type === "CREDIT_RECEIVED" || type === "CREDIT_UPDATE") return Coins;
+    if (type === "ESCROW_UPDATE") return ShieldCheck;
+    if (type === "OPPORTUNITY_UPDATE") return Briefcase;
+    if (type === "WORKSPACE_UPDATE") return Building2;
     return Sparkles;
   };
 
   return (
     <div ref={wrapRef} className="relative">
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
         className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0"
         style={{
@@ -203,7 +229,7 @@ export function NotificationsBell() {
           backgroundColor: "var(--bg-surface-elevated)",
           color: "var(--text-primary)",
         }}
-        aria-label="Notifications"
+        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
         title="Notifications"
       >
         <Bell className="h-3.5 w-3.5" strokeWidth={1.9} />
@@ -234,27 +260,26 @@ export function NotificationsBell() {
             >
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
-                  Notifications
+                  Action Center
                 </span>
-                {!user && (
-                  <span
-                    className="rounded-full px-2 py-0.5 text-[9px] uppercase tracking-wider"
-                    style={{
-                      backgroundColor: "var(--bg-surface-elevated)",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Preview
-                  </span>
-                )}
+                <span
+                  className="rounded-full px-2 py-0.5 text-[9px] uppercase tracking-wider"
+                  style={{
+                    backgroundColor: "var(--bg-surface-elevated)",
+                    color: user ? "#10b981" : "var(--text-muted)",
+                  }}
+                >
+                  {user ? "Live" : "Preview"}
+                </span>
               </div>
               {unreadCount > 0 && (
                 <button
-                  onClick={markAllRead}
+                  type="button"
+                  onClick={() => void markAllRead()}
                   className="inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer"
                   style={{ color: "var(--accent-text)" }}
                 >
-                  <CheckCheck className="h-3 w-3" /> Mark read
+                  <CheckCheck className="h-3 w-3" /> Mark all read
                 </button>
               )}
             </div>
@@ -272,8 +297,8 @@ export function NotificationsBell() {
                     <button
                       key={n.id}
                       type="button"
-                      onClick={() => handleOpenNotification(n)}
-                      className="group flex w-full items-start gap-3 border-b px-4 py-3.5 text-left transition-colors cursor-pointer"
+                      onClick={() => void handleOpenNotification(n)}
+                      className="group flex w-full items-start gap-3 border-b px-4 py-3.5 text-left transition-colors cursor-pointer hover:bg-[var(--bg-hover)]"
                       style={{
                         borderColor: "var(--border-subtle)",
                         backgroundColor: unread ? "var(--accent-glow)" : "transparent",
@@ -291,10 +316,7 @@ export function NotificationsBell() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <p
-                            className="truncate text-xs font-semibold"
-                            style={{ color: "var(--text-primary)" }}
-                          >
+                          <p className="truncate text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
                             {n.title}
                           </p>
                           {unread && (
@@ -305,16 +327,13 @@ export function NotificationsBell() {
                           )}
                         </div>
                         {n.body && (
-                          <p
-                            className="mt-0.5 text-[11px] leading-relaxed"
-                            style={{ color: "var(--text-secondary)" }}
-                          >
+                          <p className="mt-0.5 text-[11px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                             {n.body}
                           </p>
                         )}
                         <p className="mt-1 text-[10px]" style={{ color: "var(--text-muted)" }}>
                           {n.created_at.includes("T")
-                            ? new Date(n.created_at).toLocaleDateString("en-US", {
+                            ? new Date(n.created_at).toLocaleDateString("en-IN", {
                                 month: "short",
                                 day: "numeric",
                               })
