@@ -16,10 +16,15 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { BottomSheet } from "@/components/BottomSheet";
 import { useI18n } from "@/components/I18nProvider";
+import { IllustratedEmpty } from "@/components/IllustratedEmpty";
+import { MemberHoverCard } from "@/components/MemberHoverCard";
 import { EASE_LUXURY, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
+import { OrbitalLoopBuilder } from "@/components/OrbitalLoopBuilder";
 import { SkillConstellation } from "@/components/SkillConstellation";
 import { SkillGraphCanvas } from "@/components/SkillGraphCanvas";
+import { SmartFilterBar } from "@/components/SmartFilterBar";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
 
@@ -181,109 +186,22 @@ export default function DiscoverPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {FILTERS.map((f) => {
-            const active = filter === f;
-            return (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className="relative rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer"
-                style={{
-                  color: active ? "#FFFFFF" : "var(--text-secondary)",
-                }}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="discover-filter-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full"
-                    style={{ backgroundColor: "var(--accent)" }}
-                  />
-                )}
-                <span className="relative z-10">{f}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SmartFilterBar
+          options={FILTERS}
+          active={filter}
+          layoutId="discover-filter-pill"
+          onSelect={setFilter}
+          onReset={() => setFilter("All")}
+        />
       </div>
 
-      {/* Circular match spotlight */}
+      {/* Interactive Orbital 3-way circular match spotlight (#9) */}
       {circularMatches.length > 0 && filter === "All" && !query && (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: EASE_LUXURY }}
-          className="mb-8 surface-card rounded-2xl p-5"
-          style={{ borderColor: "var(--accent)" }}
-        >
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-start gap-3">
-              <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
-                style={{
-                  backgroundColor: "var(--accent-glow)",
-                  borderColor: "var(--accent)",
-                  color: "var(--accent)",
-                }}
-              >
-                <RefreshCw className="h-4.5 w-4.5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="text-[10px] font-semibold uppercase tracking-[0.18em]"
-                    style={{ color: "var(--accent-text)" }}
-                  >
-                    Circular Match Detected
-                  </span>
-                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-500">
-                    {circularMatches[0].score}% fit
-                  </span>
-                </div>
-                <p className="mt-1 text-sm font-medium" style={{ color: "var(--text-primary)" }}>
-                  {circularMatches[0].summary}
-                </p>
-                <p className="mt-0.5 text-xs" style={{ color: "var(--text-muted)" }}>
-                  48h acceptance TTL · Escrow locks only once all 3 accept (auto-fallback to 1:1 if declined).
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="flex -space-x-2">
-                {circularMatches[0].nodes.map((node) => (
-                  <div
-                    key={node.profile.id}
-                    className={`flex h-9 w-9 items-center justify-center rounded-full border-2 bg-gradient-to-br ${node.profile.accentGradient} text-[11px] font-semibold text-white`}
-                    style={{ borderColor: "var(--bg-surface)" }}
-                    title={node.profile.fullName}
-                  >
-                    {node.profile.initials}
-                  </div>
-                ))}
-              </div>
-              <button
-                disabled={cycleInvited}
-                onClick={() => setCycleInvited(true)}
-                className="rounded-full px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap disabled:cursor-default"
-                style={
-                  cycleInvited
-                    ? {
-                        border: "1px solid rgba(16, 185, 129, 0.35)",
-                        backgroundColor: "rgba(16, 185, 129, 0.12)",
-                        color: "#10b981",
-                      }
-                    : {
-                        backgroundColor: "var(--btn-primary-bg)",
-                        color: "var(--btn-primary-text)",
-                      }
-                }
-              >
-                {cycleInvited ? "✓ Loop invited" : "Invite 3-way loop"}
-              </button>
-            </div>
-          </div>
-        </motion.div>
+        <OrbitalLoopBuilder
+          match={circularMatches[0]}
+          invited={cycleInvited}
+          onInvite={() => setCycleInvited(true)}
+        />
       )}
 
       {/* Candidate Grid or Constellation */}
@@ -323,9 +241,21 @@ export default function DiscoverPage() {
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                            {match.candidate.fullName}
-                          </h3>
+                          <MemberHoverCard
+                            fullName={match.candidate.fullName}
+                            username={match.candidate.username}
+                            initials={match.candidate.initials}
+                            accentGradient={match.candidate.accentGradient}
+                            location={match.candidate.location}
+                            verified={match.candidate.verified}
+                            reliability={match.candidate.reputation.reliability}
+                            completedCount={match.candidate.reputation.completedCount}
+                            topSkill={match.candidate.skillsOffered[0]?.skillName}
+                          >
+                            <h3 className="text-sm font-semibold hover:underline cursor-pointer" style={{ color: "var(--text-primary)" }}>
+                              {match.candidate.fullName}
+                            </h3>
+                          </MemberHoverCard>
                           {match.candidate.verified && (
                             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                           )}
@@ -440,148 +370,104 @@ export default function DiscoverPage() {
       </div>
       )}
 
-      {/* Propose Exchange Drawer */}
-      <AnimatePresence>
+      {filtered.length === 0 && viewMode === "grid" && (
+        <div className="mt-6">
+          <IllustratedEmpty
+            variant="network"
+            title="No matching builders for this filter"
+            description="Try widening your city hub or clearing your search to explore more reciprocal swaps."
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setFilter("All");
+                  setHub("All hubs");
+                }}
+                className="rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
+                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+              >
+                Reset filters
+              </button>
+            }
+          />
+        </div>
+      )}
+
+      {/* Propose Exchange Drawer (swipeable BottomSheet on mobile #2) */}
+      <BottomSheet
+        open={Boolean(selected)}
+        title={selected?.candidate.fullName}
+        subtitle="New Exchange Proposal"
+        onClose={() => setSelected(null)}
+        maxWidthClass="max-w-md"
+      >
         {selected && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center"
-            onClick={() => setSelected(null)}
-          >
-            <motion.form
-              onSubmit={handleSubmit}
-              onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, y: 24, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.97 }}
-              transition={{ duration: 0.3, ease: EASE_LUXURY }}
-              className="surface-card w-full max-w-md rounded-3xl p-6 shadow-2xl"
+          <form onSubmit={handleSubmit}>
+            {/* Breakdown bars */}
+            <div
+              className="grid grid-cols-5 gap-2 rounded-2xl border p-3"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-surface-elevated)",
+              }}
             >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--accent-text)" }}>
-                    New Exchange Proposal
-                  </p>
-                  <h3 className="mt-1 text-lg font-semibold" style={{ color: "var(--text-primary)" }}>
-                    {selected.candidate.fullName}
-                  </h3>
+              {[
+                { label: "Skills", value: selected.compatibility.complementary },
+                { label: "Goals", value: selected.compatibility.goals },
+                { label: "Time", value: selected.compatibility.availability },
+                { label: "Exp", value: selected.compatibility.experience },
+                { label: "Trust", value: selected.compatibility.trust },
+              ].map((b) => (
+                <div key={b.label} className="text-center">
+                  <div
+                    className="mx-auto mb-1.5 h-10 w-1.5 rounded-full overflow-hidden flex items-end"
+                    style={{ backgroundColor: "var(--ring-track)" }}
+                  >
+                    <motion.div
+                      initial={{ height: 0 }}
+                      animate={{ height: `${b.value}%` }}
+                      transition={{ duration: 0.6, ease: EASE_LUXURY }}
+                      className="w-full rounded-full"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    />
+                  </div>
+                  <p className="text-[10px] font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>{b.value}</p>
+                  <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>{b.label}</p>
                 </div>
+              ))}
+            </div>
+
+            <div
+              className="mt-5 grid grid-cols-2 gap-2 rounded-full border p-1"
+              style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-input)" }}
+            >
+              {(["DIRECT", "CREDIT"] as const).map((t) => (
                 <button
                   type="button"
-                  aria-label="Close"
-                  onClick={() => setSelected(null)}
-                  className="rounded-full p-1.5 cursor-pointer hover:bg-[var(--bg-hover)]"
-                  style={{ color: "var(--text-secondary)" }}
+                  key={t}
+                  onClick={() => setSwapType(t)}
+                  className="rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: swapType === t ? "var(--accent)" : "transparent",
+                    color: swapType === t ? "#FFFFFF" : "var(--text-secondary)",
+                  }}
                 >
-                  <X className="h-4 w-4" />
+                  {t === "DIRECT" ? "Direct 1:1 Swap" : "Credit Exchange"}
                 </button>
-              </div>
+              ))}
+            </div>
 
-              {/* Breakdown bars */}
-              <div
-                className="mt-5 grid grid-cols-5 gap-2 rounded-2xl border p-3"
-                style={{
-                  borderColor: "var(--border-subtle)",
-                  backgroundColor: "var(--bg-surface-elevated)",
-                }}
-              >
-                {[
-                  { label: "Skills", value: selected.compatibility.complementary },
-                  { label: "Goals", value: selected.compatibility.goals },
-                  { label: "Time", value: selected.compatibility.availability },
-                  { label: "Exp", value: selected.compatibility.experience },
-                  { label: "Trust", value: selected.compatibility.trust },
-                ].map((b) => (
-                  <div key={b.label} className="text-center">
-                    <div
-                      className="mx-auto mb-1.5 h-10 w-1.5 rounded-full overflow-hidden flex items-end"
-                      style={{ backgroundColor: "var(--ring-track)" }}
-                    >
-                      <motion.div
-                        initial={{ height: 0 }}
-                        animate={{ height: `${b.value}%` }}
-                        transition={{ duration: 0.6, ease: EASE_LUXURY }}
-                        className="w-full rounded-full"
-                        style={{ backgroundColor: "var(--accent)" }}
-                      />
-                    </div>
-                    <p className="text-[10px] font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>{b.value}</p>
-                    <p className="text-[9px]" style={{ color: "var(--text-muted)" }}>{b.label}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Type switch */}
-              <div
-                className="mt-5 grid grid-cols-2 gap-2 rounded-full border p-1"
-                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-input)" }}
-              >
-                {(["DIRECT", "CREDIT"] as const).map((t) => (
-                  <button
-                    type="button"
-                    key={t}
-                    onClick={() => setSwapType(t)}
-                    className="rounded-full py-1.5 text-xs font-medium transition-colors cursor-pointer"
-                    style={{
-                      backgroundColor: swapType === t ? "var(--accent)" : "transparent",
-                      color: swapType === t ? "#FFFFFF" : "var(--text-secondary)",
-                    }}
-                  >
-                    {t === "DIRECT" ? "Direct 1:1 Swap" : "Credit Exchange"}
-                  </button>
-                ))}
-              </div>
-
-              {swapType === "CREDIT" && (
-                <div className="mt-4">
-                  <label className="text-xs" style={{ color: "var(--text-secondary)" }}>Proposed credits</label>
-                  <input
-                    type="number"
-                    min={5}
-                    max={500}
-                    value={credits}
-                    onChange={(e) => setCredits(Number(e.target.value))}
-                    className="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
-                    style={{
-                      borderColor: "var(--border-default)",
-                      backgroundColor: "var(--bg-input)",
-                      color: "var(--text-primary)",
-                    }}
-                  />
-                </div>
-              )}
-
+            {swapType === "CREDIT" && (
               <div className="mt-4">
-                <label className="text-xs" style={{ color: "var(--text-secondary)" }}>Preferred session slot</label>
-                <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                  {TIME_SLOTS.map((slot) => (
-                    <button
-                      type="button"
-                      key={slot}
-                      onClick={() => setTimeSlot(slot)}
-                      className="rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer"
-                      style={
-                        timeSlot === slot
-                          ? { borderColor: "var(--accent)", backgroundColor: "var(--accent-glow)", color: "var(--accent-text)" }
-                          : { borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-secondary)" }
-                      }
-                    >
-                      {slot}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <label className="text-xs" style={{ color: "var(--text-secondary)" }}>What would you like to collaborate on?</label>
-                <textarea
-                  rows={3}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Share goals, session length, and what deliverables make sense..."
-                  className="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)] resize-none"
+                <label className="text-xs" style={{ color: "var(--text-secondary)" }}>Proposed credits</label>
+                <input
+                  type="number"
+                  min={5}
+                  max={500}
+                  value={credits}
+                  onChange={(e) => setCredits(Number(e.target.value))}
+                  className="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
                   style={{
                     borderColor: "var(--border-default)",
                     backgroundColor: "var(--bg-input)",
@@ -589,20 +475,57 @@ export default function DiscoverPage() {
                   }}
                 />
               </div>
+            )}
 
-              {formError && <p className="mt-2 text-xs text-rose-500">{formError}</p>}
+            <div className="mt-4">
+              <label className="text-xs" style={{ color: "var(--text-secondary)" }}>Preferred session slot</label>
+              <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                {TIME_SLOTS.map((slot) => (
+                  <button
+                    type="button"
+                    key={slot}
+                    onClick={() => setTimeSlot(slot)}
+                    className="rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer"
+                    style={
+                      timeSlot === slot
+                        ? { borderColor: "var(--accent)", backgroundColor: "var(--accent-glow)", color: "var(--accent-text)" }
+                        : { borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-secondary)" }
+                    }
+                  >
+                    {slot}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-              <button
-                type="submit"
-                className="mt-5 w-full rounded-full py-2.5 text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
-                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
-              >
-                Send proposal
-              </button>
-            </motion.form>
-          </motion.div>
+            <div className="mt-4">
+              <label className="text-xs" style={{ color: "var(--text-secondary)" }}>What would you like to collaborate on?</label>
+              <textarea
+                rows={3}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Share goals, session length, and what deliverables make sense..."
+                className="mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)] resize-none"
+                style={{
+                  borderColor: "var(--border-default)",
+                  backgroundColor: "var(--bg-input)",
+                  color: "var(--text-primary)",
+                }}
+              />
+            </div>
+
+            {formError && <p className="mt-2 text-xs text-rose-500">{formError}</p>}
+
+            <button
+              type="submit"
+              className="mt-5 w-full rounded-full py-2.5 text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+            >
+              Send proposal
+            </button>
+          </form>
         )}
-      </AnimatePresence>
+      </BottomSheet>
     </AppShell>
   );
 }
