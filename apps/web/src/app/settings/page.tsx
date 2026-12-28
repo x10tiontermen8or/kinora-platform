@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { A11yPreferencesBar } from "@/components/A11yPreferencesBar";
 import { NotificationPrefsCard } from "@/components/NotificationPrefsCard";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
@@ -124,6 +125,10 @@ export default function SettingsPage() {
         </section>
 
         <NotificationPrefsCard />
+
+        <div className="lg:col-span-2">
+          <A11yPreferencesBar />
+        </div>
 
         {/* #17 DPDP Data Export & Delete */}
         <section className="surface-card rounded-2xl p-6 space-y-4 lg:col-span-2">
