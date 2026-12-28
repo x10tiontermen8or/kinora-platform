@@ -149,19 +149,16 @@
   animation: rotate-border 12s linear infinite;
 }
 
-/* #2 Native Shared-Element & Circular Theme View Transitions */
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-::view-transition-new(root) {
-  z-index: 9999;
+/* Silky-smooth theme switch (no clip-path / blur repaint jitter) */
+html.theme-switching,
+html.theme-switching body,
+html.theme-switching header,
+html.theme-switching aside,
+html.theme-switching .surface-card {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease !important;
 }
 
 /* Respect user reduced-motion accessibility setting */
