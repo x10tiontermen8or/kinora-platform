@@ -179,19 +179,25 @@ export default function ProfilePage() {
         <div className="flex items-center gap-2">
           <Link
             href={`/u/${profile?.username ?? CURRENT_USER.username}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-slate-200 hover:border-violet-400/40 hover:text-white transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium hover:bg-[var(--bg-hover)] transition-colors"
+            style={{
+              borderColor: "var(--border-default)",
+              backgroundColor: "var(--bg-surface)",
+              color: "var(--text-primary)",
+            }}
           >
             <ExternalLink className="h-3.5 w-3.5" /> Public portfolio
           </Link>
           {!user ? (
             <button
               onClick={() => openAuth("signup")}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#05070D] hover:bg-violet-100 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
             >
               <Sparkles className="h-3.5 w-3.5" /> Create live account
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-500">
               <Database className="h-3.5 w-3.5" /> Synced live
             </span>
           )}
@@ -288,18 +294,18 @@ export default function ProfilePage() {
                 ) : (
                   <>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-lg font-semibold text-white">{fullName}</h2>
-                      <CheckCircle2 className="h-4 w-4 text-sky-400" />
+                      <h2 className="text-lg font-semibold" style={{ color: "var(--text-primary)" }}>{fullName}</h2>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                     </div>
-                    <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
+                    <p className="mt-0.5 flex items-center gap-1 text-xs" style={{ color: "var(--text-secondary)" }}>
                       <MapPin className="h-3.5 w-3.5" /> {location} · {CURRENT_USER.mode.toLowerCase()}
                     </p>
-                    <p className="mt-3 text-sm leading-relaxed text-slate-300">{bio}</p>
+                    <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>{bio}</p>
                   </>
                 )}
               </div>
             </div>
-            <div className="mt-5 pt-4 border-t border-white/[0.06] space-y-4">
+            <div className="mt-5 pt-4 border-t space-y-4" style={{ borderColor: "var(--border-subtle)" }}>
               <TrustBadges
                 completedCount={rep.completedCount}
                 reliability={rep.reliability}
@@ -319,32 +325,38 @@ export default function ProfilePage() {
           <SpotlightCard className="p-6 space-y-6">
             <div>
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">
+                <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
                   Skills I offer{" "}
-                  <span className="ml-1 text-[11px] font-normal text-slate-500">
+                  <span className="ml-1 text-[11px] font-normal" style={{ color: "var(--text-muted)" }}>
                     ({skillsCatalog.length} in live catalog)
                   </span>
                 </h3>
                 <button
                   onClick={() => setPicking(picking === "OFFER" ? null : "OFFER")}
-                  className="inline-flex items-center gap-1 text-xs text-violet-300 hover:text-violet-200 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium hover:opacity-80 cursor-pointer"
+                  style={{ color: "var(--accent-text)" }}
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {offered.length === 0 && (
-                  <span className="text-xs text-slate-500">No offered skills yet — add one above!</span>
+                  <span className="text-xs" style={{ color: "var(--text-muted)" }}>No offered skills yet — add one above!</span>
                 )}
                 {offered.map((skill) => (
                   <span
                     key={skill}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-500/12 px-3 py-1 text-xs text-violet-100"
+                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium"
+                    style={{
+                      borderColor: "var(--accent)",
+                      backgroundColor: "var(--accent-glow)",
+                      color: "var(--accent-text)",
+                    }}
                   >
                     {skill}
                     <button
                       onClick={() => handleRemoveSkill(skill, "OFFER")}
-                      className="text-violet-300/70 hover:text-white cursor-pointer"
+                      className="opacity-70 hover:opacity-100 cursor-pointer"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -353,29 +365,35 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="border-t border-white/[0.06] pt-5">
+            <div className="border-t pt-5" style={{ borderColor: "var(--border-subtle)" }}>
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">Skills I want to learn</h3>
+                <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Skills I want to learn</h3>
                 <button
                   onClick={() => setPicking(picking === "NEED" ? null : "NEED")}
-                  className="inline-flex items-center gap-1 text-xs text-sky-300 hover:text-sky-200 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium hover:opacity-80 cursor-pointer"
+                  style={{ color: "var(--accent-text)" }}
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {needed.length === 0 && (
-                  <span className="text-xs text-slate-500">No wanted skills yet — add one above!</span>
+                  <span className="text-xs" style={{ color: "var(--text-muted)" }}>No wanted skills yet — add one above!</span>
                 )}
                 {needed.map((skill) => (
                   <span
                     key={skill}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1 text-xs text-sky-100"
+                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs"
+                    style={{
+                      borderColor: "var(--border-default)",
+                      backgroundColor: "var(--bg-surface-elevated)",
+                      color: "var(--text-primary)",
+                    }}
                   >
                     {skill}
                     <button
                       onClick={() => handleRemoveSkill(skill, "NEED")}
-                      className="text-sky-300/70 hover:text-white cursor-pointer"
+                      className="opacity-70 hover:opacity-100 cursor-pointer"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -388,9 +406,13 @@ export default function ProfilePage() {
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="rounded-2xl border border-white/10 bg-black/30 p-3.5"
+                className="rounded-2xl border p-3.5"
+                style={{
+                  borderColor: "var(--border-default)",
+                  backgroundColor: "var(--bg-surface-elevated)",
+                }}
               >
-                <p className="text-[11px] text-slate-400 mb-2">
+                <p className="text-[11px] mb-2" style={{ color: "var(--text-secondary)" }}>
                   Pick from live Supabase skill catalog ({picking === "OFFER" ? "offered" : "wanted"}):
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -398,7 +420,12 @@ export default function ProfilePage() {
                     <button
                       key={s}
                       onClick={() => handleAddSkill(s, picking)}
-                      className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] text-slate-200 hover:border-violet-400/40 hover:text-white cursor-pointer"
+                      className="rounded-full border px-2.5 py-1 text-[11px] hover:border-[var(--accent)] cursor-pointer transition-colors"
+                      style={{
+                        borderColor: "var(--border-default)",
+                        backgroundColor: "var(--bg-surface)",
+                        color: "var(--text-primary)",
+                      }}
                     >
                       + {s}
                     </button>
@@ -421,15 +448,15 @@ export default function ProfilePage() {
           />
 
           <SpotlightCard className="p-6">
-            <h3 className="text-sm font-semibold text-white mb-4">Multi-axis reputation</h3>
+            <h3 className="text-sm font-semibold mb-4" style={{ color: "var(--text-primary)" }}>Multi-axis reputation</h3>
             <div className="space-y-4">
               {axes.map((a, idx) => (
                 <div key={a.label}>
                   <div className="flex justify-between text-xs mb-1.5">
-                    <span className="text-slate-300">{a.label}</span>
-                    <span className="tabular-nums text-white font-medium">{a.value}/100</span>
+                    <span style={{ color: "var(--text-secondary)" }}>{a.label}</span>
+                    <span className="tabular-nums font-semibold" style={{ color: "var(--text-primary)" }}>{a.value}/100</span>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--ring-track)" }}>
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${a.value}%` }}
@@ -444,18 +471,22 @@ export default function ProfilePage() {
 
           <SpotlightCard className="p-6">
             <div className="flex items-center gap-2 mb-4">
-              <Award className="h-4 w-4 text-emerald-400" />
-              <h3 className="text-sm font-semibold text-white">Verified proof of work</h3>
+              <Award className="h-4 w-4 text-emerald-500" />
+              <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Verified proof of work</h3>
             </div>
             <div className="space-y-3">
               {PROOF_RECORDS.map((pr) => (
                 <div
                   key={pr.id}
-                  className="rounded-xl border border-white/[0.06] bg-black/25 p-3.5"
+                  className="rounded-xl border p-3.5"
+                  style={{
+                    borderColor: "var(--border-subtle)",
+                    backgroundColor: "var(--bg-surface-elevated)",
+                  }}
                 >
-                  <p className="text-xs font-semibold text-white">{pr.title}</p>
-                  <p className="mt-1 text-[11px] text-emerald-300/90">{pr.verifiedBy}</p>
-                  <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
+                  <p className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>{pr.title}</p>
+                  <p className="mt-1 text-[11px] text-emerald-500 font-medium">{pr.verifiedBy}</p>
+                  <div className="mt-2 flex items-center justify-between text-[10px]" style={{ color: "var(--text-muted)" }}>
                     <span>{pr.skills.join(" · ")}</span>
                     <span>{pr.completedDate}</span>
                   </div>
