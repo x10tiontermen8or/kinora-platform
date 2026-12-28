@@ -5,14 +5,17 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Briefcase, CheckCircle2, Database, FileText, Loader2, MapPin, Plus, ShieldCheck, X } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
+import { EscrowSplitVisualizer } from "@/components/EscrowSplitVisualizer";
 import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY } from "@/components/MotionPrimitives";
 import { OpportunityApplicantsPanel } from "@/components/OpportunityApplicantsPanel";
 import { PaidEscrowPanel } from "@/components/PaidEscrowPanel";
 import { CardSkeleton } from "@/components/Skeletons";
+import { SmartFilterBar } from "@/components/SmartFilterBar";
 import { useToast } from "@/components/ToastProvider";
 import { Badge, ErrorBanner } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
+import { useDraftState } from "@/lib/useDraftState";
 
 interface OpportunityRow {
   id: string;
@@ -59,13 +62,29 @@ export default function OpportunitiesPage() {
 
   const [postOpen, setPostOpen] = useState(false);
   const [posting, setPosting] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newOrg, setNewOrg] = useState("");
-  const [newKind, setNewKind] = useState<OpportunityRow["kind"]>("FREELANCE");
-  const [newBudget, setNewBudget] = useState("10000");
-  const [newLocation, setNewLocation] = useState("Remote · India");
-  const [newSkills, setNewSkills] = useState("Frontend Dev, UI/UX Design");
-  const [newSummary, setNewSummary] = useState("");
+  const draftState = useDraftState("kinora-gig-draft", {
+    title: "",
+    org: "",
+    kind: "FREELANCE" as OpportunityRow["kind"],
+    budget: "10000",
+    location: "Remote · India",
+    skills: "Frontend Dev, UI/UX Design",
+    summary: "",
+  });
+  const newTitle = draftState.value.title;
+  const newOrg = draftState.value.org;
+  const newKind = draftState.value.kind;
+  const newBudget = draftState.value.budget;
+  const newLocation = draftState.value.location;
+  const newSkills = draftState.value.skills;
+  const newSummary = draftState.value.summary;
+  const setNewTitle = (v: string) => draftState.setValue((p) => ({ ...p, title: v }));
+  const setNewOrg = (v: string) => draftState.setValue((p) => ({ ...p, org: v }));
+  const setNewKind = (v: OpportunityRow["kind"]) => draftState.setValue((p) => ({ ...p, kind: v }));
+  const setNewBudget = (v: string) => draftState.setValue((p) => ({ ...p, budget: v }));
+  const setNewLocation = (v: string) => draftState.setValue((p) => ({ ...p, location: v }));
+  const setNewSkills = (v: string) => draftState.setValue((p) => ({ ...p, skills: v }));
+  const setNewSummary = (v: string) => draftState.setValue((p) => ({ ...p, summary: v }));
 
   const load = useCallback(async () => {
     if (!supabase) {
@@ -158,9 +177,7 @@ export default function OpportunitiesPage() {
     }
 
     setOpportunities((prev) => [data as OpportunityRow, ...prev]);
-    setNewTitle("");
-    setNewOrg("");
-    setNewSummary("");
+    draftState.clearDraft();
     setPostOpen(false);
     toast("Service/gig published live to Supabase!", "success");
   };
@@ -267,32 +284,14 @@ export default function OpportunitiesPage() {
             </div>
           )}
 
-          <div className="mb-8 flex flex-wrap items-center gap-1.5">
-            {FILTERS.map((f) => {
-              const active = filter === f;
-              return (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setFilter(f)}
-                  className="relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer"
-                  style={{ color: active ? "var(--text-primary)" : "var(--text-secondary)" }}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="opp-filter-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-full border"
-                      style={{
-                        borderColor: "var(--accent)",
-                        backgroundColor: "rgba(255, 102, 0, 0.12)",
-                      }}
-                    />
-                  )}
-                  <span className="relative z-10 capitalize">{f.toLowerCase()}</span>
-                </button>
-              );
-            })}
+          <div className="mb-8">
+            <SmartFilterBar
+              options={FILTERS}
+              active={filter}
+              layoutId="opp-filter-pill"
+              onSelect={setFilter}
+              onReset={() => setFilter("ALL")}
+            />
           </div>
 
           {loading ? (
@@ -497,6 +496,21 @@ export default function OpportunitiesPage() {
                   <X className="h-4 w-4" />
                 </button>
               </div>
+              {draftState.restored && (newTitle || newSummary) && (
+                <div
+                  className="flex items-center justify-between rounded-xl border px-3 py-1.5 text-[10px]"
+                  style={{ borderColor: "var(--card-hover-border)", backgroundColor: "var(--card-hover-glow)", color: "var(--text-primary)" }}
+                >
+                  <span>Draft auto-saved locally</span>
+                  <button
+                    type="button"
+                    onClick={() => draftState.clearDraft()}
+                    className="font-semibold underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
               <input
                 required
                 minLength={3}
@@ -606,6 +620,9 @@ export default function OpportunitiesPage() {
                 <button type="button" aria-label="Close" onClick={() => setInvoicePreview(null)} className="p-1.5 rounded-lg cursor-pointer" style={{ color: "var(--text-secondary)" }}>
                   <X className="h-4 w-4" />
                 </button>
+              </div>
+              <div className="mt-4">
+                <EscrowSplitVisualizer amountInr={invoicePreview.milestoneAmountInr} />
               </div>
               <div
                 className="mt-4 space-y-2 rounded-xl border p-4 text-xs"
