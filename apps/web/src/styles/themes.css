@@ -21,6 +21,7 @@
   --accent-text: #ff944d;
   --accent-secondary: #38bdf8;
   --accent-glow: rgba(255, 102, 0, 0.12);
+  --accent-soft: rgba(255, 102, 0, 0.16);
   --card-hover-glow: rgba(255, 102, 0, 0.14);
   --card-hover-glow-strong: rgba(255, 102, 0, 0.22);
   --ambient-hover-glow: rgba(255, 102, 0, 0.055);
@@ -50,6 +51,7 @@
   --accent-text: #c2410c;
   --accent-secondary: #0369a1;
   --accent-glow: rgba(255, 102, 0, 0.08);
+  --accent-soft: rgba(139, 92, 246, 0.16);
   --card-hover-glow: rgba(139, 92, 246, 0.24);
   --card-hover-glow-strong: rgba(139, 92, 246, 0.34);
   --ambient-hover-glow: rgba(139, 92, 246, 0.14);
@@ -313,4 +315,53 @@ option {
 .metric-number {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
+}
+
+/* Wave 3 #1 Theme-reactive ambient pointer glow */
+.kinetic-cursor-glow {
+  background: radial-gradient(circle, rgba(255, 102, 0, 0.14) 0%, rgba(255, 102, 0, 0.04) 40%, transparent 72%);
+  will-change: transform, opacity;
+}
+
+[data-theme="light"] .kinetic-cursor-glow {
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, rgba(139, 92, 246, 0.06) 40%, transparent 72%);
+}
+
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .kinetic-cursor-glow {
+    display: none !important;
+  }
+}
+
+/* Wave 3 #20 Accessibility & Density Preferences */
+[data-density="compact"] .surface-card {
+  padding: 0.9rem;
+}
+
+[data-density="spacious"] .surface-card {
+  padding: 1.75rem;
+}
+
+[data-contrast="high"] {
+  --border-subtle: rgba(255, 255, 255, 0.32);
+  --border-default: rgba(255, 255, 255, 0.5);
+}
+
+[data-theme="light"][data-contrast="high"] {
+  --border-subtle: rgba(17, 19, 24, 0.34);
+  --border-default: rgba(17, 19, 24, 0.54);
+}
+
+[data-reading="wide"] body {
+  letter-spacing: 0.025em;
+  word-spacing: 0.08em;
+  line-height: 1.72;
+}
+
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

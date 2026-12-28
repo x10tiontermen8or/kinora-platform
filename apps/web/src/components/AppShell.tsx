@@ -23,6 +23,7 @@ import { AmbientBackdrop } from "./MotionPrimitives";
 import { useAuth } from "./AuthProvider";
 import { DynamicTabTitle } from "./DynamicTabTitle";
 import { useI18n } from "./I18nProvider";
+import { KineticCursorGlow } from "./KineticCursorGlow";
 import { Navbar } from "./Navbar";
 import { OfflineBanner } from "./OfflineBanner";
 import { OnboardingTour } from "./OnboardingTour";
@@ -105,6 +106,7 @@ export function AppShell({
       </a>
 
       <AmbientBackdrop />
+      <KineticCursorGlow />
       <DynamicTabTitle />
       <OfflineBanner />
       <OnboardingTour />
