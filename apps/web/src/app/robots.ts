@@ -1,9 +1,16 @@
 import type { MetadataRoute } from "next";
-import { BRAND } from "@kinora/config";
+
+const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kinora.app";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/wallet", "/messages", "/onboarding"] }],
-    sitemap: `https://${BRAND.domain}/sitemap.xml`,
+    rules: [
+      {
+        userAgent: "*",
+        allow: ["/", "/discover", "/missions", "/community", "/feed", "/opportunities", "/u/"],
+        disallow: ["/admin", "/api/", "/settings", "/wallet", "/messages"],
+      },
+    ],
+    sitemap: `${BASE}/sitemap.xml`,
   };
 }
