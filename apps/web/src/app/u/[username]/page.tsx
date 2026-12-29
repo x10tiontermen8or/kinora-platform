@@ -9,6 +9,8 @@ import { AppShell } from "@/components/AppShell";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { KineticProofCard } from "@/components/KineticProofCard";
 import { DeliverableGallery } from "@/components/DeliverableGallery";
+import { EditorialHeroSpread } from "@/components/EditorialHeroSpread";
+import { HolographicProofCard } from "@/components/HolographicProofCard";
 import { PortfolioEmbedCard } from "@/components/PortfolioEmbedCard";
 import { PortfolioModeSwitcher, type PortfolioViewMode } from "@/components/PortfolioModeSwitcher";
 import { PortfolioScrollRail } from "@/components/PortfolioScrollRail";
@@ -78,6 +80,16 @@ export default function PublicPortfolioPage() {
       </div>
 
       <PortfolioScrollRail />
+
+      <EditorialHeroSpread
+        fullName={profile.fullName}
+        username={profile.username}
+        bio={profile.bio}
+        location={profile.location}
+        completedCount={profile.reputation.completedCount}
+        reliability={profile.reputation.reliability}
+        verified={profile.verified}
+      />
 
       {viewMode === "social" && (
         <div
@@ -256,7 +268,13 @@ export default function PublicPortfolioPage() {
             </a>
           </SpotlightCard>
 
-          <div className="no-print">
+          <div className="no-print space-y-5">
+            <HolographicProofCard
+              fullName={profile.fullName}
+              username={profile.username}
+              completedCount={profile.reputation.completedCount}
+              reliability={profile.reputation.reliability}
+            />
             <PortfolioEmbedCard
               username={profile.username}
               fullName={profile.fullName}
