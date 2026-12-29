@@ -5,7 +5,7 @@ import { motion, useSpring } from "framer-motion";
 import { KINORA_SPRING } from "@/lib/motion";
 
 /**
- * Framer-style magnetic hover wrapper for hero CTAs and primary buttons.
+ * Velocity-aware magnetic CTA wrapper with rubber-band press detent and subtle hover sheen.
  * Respects prefers-reduced-motion automatically.
  */
 export function MagneticButton({
@@ -26,16 +26,15 @@ export function MagneticButton({
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (
       typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        document.documentElement.getAttribute("data-motion") === "reduced")
     ) {
       return;
     }
     const rect = ref.current?.getBoundingClientRect();
     if (!rect) return;
-    const dx = e.clientX - (rect.left + rect.width / 2);
-    const dy = e.clientY - (rect.top + rect.height / 2);
-    x.set(dx * strength);
-    y.set(dy * strength);
+    x.set((e.clientX - (rect.left + rect.width / 2)) * strength);
+    y.set((e.clientY - (rect.top + rect.height / 2)) * strength);
     setActive(true);
   };
 
@@ -49,10 +48,15 @@ export function MagneticButton({
     <motion.div
       ref={ref}
       style={{ x, y }}
+      whileTap={{ scale: 0.96 }}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className={`inline-block ${active ? "will-change-transform" : ""} ${className}`}
+      className={`group relative inline-block overflow-hidden rounded-full ${active ? "will-change-transform" : ""} ${className}`}
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/15 to-transparent transition-transform duration-700 group-hover:translate-x-full"
+      />
       {children}
     </motion.div>
   );
