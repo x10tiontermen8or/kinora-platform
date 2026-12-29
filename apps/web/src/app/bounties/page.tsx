@@ -149,7 +149,7 @@ export default function BountiesPage() {
             <Database className="h-3 w-3" /> Live
           </Badge>
           <Badge tone="accent">
-            <Trophy className="h-3 w-3" /> ₹{totalPool.toLocaleString("en-IN")} Pools
+            <Trophy className="h-3 w-3" /> {loading ? "Loading pools…" : `₹${totalPool.toLocaleString("en-IN")} Pools`}
           </Badge>
         </div>
       }

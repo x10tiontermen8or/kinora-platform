@@ -29,7 +29,7 @@ export function CardFanDeck() {
       </div>
 
       <div
-        className="relative mx-auto flex h-64 max-w-3xl items-center justify-center"
+        className="relative mx-auto flex h-64 max-w-4xl items-center justify-center overflow-x-clip"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         style={{ perspective: "1000px" }}
@@ -37,17 +37,17 @@ export function CardFanDeck() {
         {CARDS.map((card, i) => {
           const offset = i - 2;
           const isSelected = i === selectedIdx;
-          const rotate = hovered ? offset * 8 : offset * 4;
-          const x = hovered ? offset * 108 : offset * 52;
-          const y = isSelected ? -26 : Math.abs(offset) * 10;
+          const rotate = hovered ? offset * 9 : offset * 5;
+          const x = hovered ? offset * 142 : offset * 96;
+          const y = isSelected ? -18 : Math.abs(offset) * 8;
           return (
             <motion.button
               key={card.name}
               type="button"
               onClick={() => setSelectedIdx(i)}
-              animate={{ x, y, rotate, scale: isSelected ? 1.07 : 0.94 }}
+              animate={{ x, y, rotate, scale: isSelected ? 1.05 : 0.93 }}
               transition={{ type: "spring", stiffness: 290, damping: 24 }}
-              className="surface-card absolute w-48 rounded-2xl p-4 text-left cursor-pointer shadow-xl"
+              className="surface-card absolute w-44 rounded-2xl p-4 text-left cursor-pointer shadow-xl"
               style={{
                 zIndex: isSelected ? 30 : 10 + (5 - Math.abs(offset)),
                 borderColor: isSelected ? "var(--accent)" : "var(--border-default)",
