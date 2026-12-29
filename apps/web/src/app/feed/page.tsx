@@ -7,6 +7,7 @@ import { ArrowUp, CheckCircle2, Database, ExternalLink, MessageSquare, Plus, Rep
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { FeedDensityBar, type FeedDensity } from "@/components/FeedDensityBar";
+import { ParallaxStage3D } from "@/components/ParallaxStage3D";
 import { Badge } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { KINORA_SPRING } from "@/lib/motion";
@@ -259,6 +260,11 @@ export default function ProofFeedPage() {
         </div>
       }
     >
+      <ParallaxStage3D
+        title="Verified Proof Stream"
+        subtitle="Move your cursor across this 3-plane stage — every artifact below is tied to real shipped swaps."
+        chips={["GitHub PRs", "Figma Specs", "Live Demos", "Zero Fluff"]}
+      />
       <div className="mb-4 flex flex-wrap gap-1.5">
         {FILTERS.map((f) => {
           const active = filter === f;

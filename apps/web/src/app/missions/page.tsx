@@ -11,6 +11,7 @@ import { useI18n } from "@/components/I18nProvider";
 import { InlineEdit } from "@/components/InlineEdit";
 import { MissionHealthStrip } from "@/components/MissionHealthStrip";
 import { MissionTimeline } from "@/components/MissionTimeline";
+import { ParallaxStage3D } from "@/components/ParallaxStage3D";
 import { FileUploader } from "@/components/FileUploader";
 import { fireConfetti } from "@/lib/confetti";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
@@ -398,6 +399,11 @@ export default function MissionsPage() {
         </div>
       )}
 
+      <ParallaxStage3D
+        title="Collaborative Mission Control"
+        subtitle="Move your cursor across this depth stage — ship tasks from To Do to Verified Done with auto-checked proof."
+        chips={["Kanban Flow", "Timeline View", "GitHub Verify", "Credit Splits"]}
+      />
       {/* Mission switcher + search */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
