@@ -8,6 +8,8 @@ import { I18nProvider } from "@/components/I18nProvider";
 import { PwaRegister } from "@/components/PwaRegister";
 import { ScrollStoryRail } from "@/components/ScrollStoryRail";
 import { ShortcutsModal } from "@/components/ShortcutsModal";
+import { BrandIntroReveal } from "@/components/BrandIntroReveal";
+import { TapRipple } from "@/components/TapRipple";
 import { ToastProvider } from "@/components/ToastProvider";
 import "./globals.css";
 
@@ -81,6 +83,8 @@ export default function RootLayout({
             <ToastProvider>
               <ScrollStoryRail />
               <AmbientMesh />
+              <BrandIntroReveal />
+              <TapRipple />
               <PwaRegister />
               {children}
               <ShortcutsModal />
