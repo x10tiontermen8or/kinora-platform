@@ -21,9 +21,11 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { useI18n } from "@/components/I18nProvider";
 import { CompareTray } from "@/components/CompareTray";
 import { IllustratedEmpty } from "@/components/IllustratedEmpty";
+import { MatchBreakdownDrawer } from "@/components/MatchBreakdownDrawer";
 import { MemberHoverCard } from "@/components/MemberHoverCard";
 import { EASE_LUXURY, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { OrbitalLoopBuilder } from "@/components/OrbitalLoopBuilder";
+import { SafeWidgetBoundary } from "@/components/SafeWidgetBoundary";
 import { SavedSearchChips } from "@/components/SavedSearchChips";
 import { SkillDiffBridge } from "@/components/SkillDiffBridge";
 import { SmartFilterBar } from "@/components/SmartFilterBar";
@@ -51,6 +53,7 @@ export default function DiscoverPage() {
   const [hub, setHub] = useState<string>("All hubs");
   const [viewMode, setViewMode] = useState<"grid" | "swipe" | "graph">("grid");
   const [compareList, setCompareList] = useState<MatchRecommendation[]>([]);
+  const [breakdownMatch, setBreakdownMatch] = useState<MatchRecommendation | null>(null);
   const [selected, setSelected] = useState<MatchRecommendation | null>(null);
   const [swapType, setSwapType] = useState<ExchangeType>("DIRECT");
   const [timeSlot, setTimeSlot] = useState<string>(TIME_SLOTS[0]);
@@ -237,7 +240,9 @@ export default function DiscoverPage() {
         />
       ) : viewMode === "graph" ? (
         <div className="space-y-5">
-          <SkillUniverseCanvas />
+          <SafeWidgetBoundary fallbackTitle="Skill Universe canvas unavailable">
+            <SkillUniverseCanvas />
+          </SafeWidgetBoundary>
           <SkillConstellation />
           <SkillGraphCanvas
             matches={filtered}
@@ -319,7 +324,15 @@ export default function DiscoverPage() {
                         </p>
                       </div>
                     </div>
-                    <ScoreRing score={match.matchScore} size={48} strokeWidth={3.5} />
+                    <button
+                      type="button"
+                      onClick={() => setBreakdownMatch(match)}
+                      className="rounded-full cursor-pointer transition-transform hover:scale-105"
+                      title="Open 5-axis SmartMatch radar breakdown"
+                      aria-label={`View ${match.candidate.fullName} match radar breakdown`}
+                    >
+                      <ScoreRing score={match.matchScore} size={48} strokeWidth={3.5} />
+                    </button>
                   </div>
 
                   <p className="mt-4 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
@@ -593,6 +606,10 @@ export default function DiscoverPage() {
           </form>
         )}
       </BottomSheet>
+      <MatchBreakdownDrawer
+        match={breakdownMatch}
+        onClose={() => setBreakdownMatch(null)}
+      />
       <CompareTray
         items={compareList}
         onRemove={(id) => setCompareList((p) => p.filter((x) => x.matchId !== id))}
