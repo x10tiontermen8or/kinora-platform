@@ -19,7 +19,7 @@ export function KineticHeadline({
   return (
     <h1 className={className}>
       {words.map((word, idx) => (
-        <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.26em] pb-[0.16em] -mb-[0.16em]">
+        <span key={`${word}-${idx}`} className="inline-block overflow-visible align-bottom mr-[0.26em] pb-[0.18em] -mb-[0.18em]">
           <motion.span
             initial={{ y: "28%", opacity: 0.96 }}
             animate={{ y: "0%", opacity: 1 }}
