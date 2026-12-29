@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Briefcase, Compass, Flame, LayoutDashboard, Layers, MessageSquare, Wallet } from "lucide-react";
@@ -15,18 +16,21 @@ const DOCK = [
   { href: "/wallet", label: "Wallet", icon: Wallet },
 ];
 
-/** macOS/Arc-style desktop bottom magnetic icon dock with cosine-curve hover magnification. */
+/** macOS/Arc-style desktop bottom magnetic icon dock portaled directly to body. */
 export function MagneticDockRail() {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted) return null;
 
-  return (
-    <div className="pointer-events-none fixed bottom-4 inset-x-0 z-30 hidden xl:flex justify-center no-print">
+  return createPortal(
+    <div className="pointer-events-none fixed bottom-4 inset-x-0 z-[70] hidden xl:flex justify-center no-print">
       <nav
         aria-label="Quick dock"
         onMouseLeave={() => setHoverIdx(null)}
         className="pointer-events-auto flex items-end gap-1.5 rounded-full border px-3 py-2 shadow-2xl backdrop-blur-xl"
         style={{
-          backgroundColor: "color-mix(in srgb, var(--bg-surface) 80%, transparent)",
+          backgroundColor: "color-mix(in srgb, var(--bg-surface) 84%, transparent)",
           borderColor: "var(--border-default)",
         }}
       >
@@ -58,6 +62,7 @@ export function MagneticDockRail() {
           );
         })}
       </nav>
-    </div>
+    </div>,
+    document.body,
   );
 }

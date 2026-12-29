@@ -190,7 +190,7 @@ export function AppShell({
         <main
           id="kinora-main"
           tabIndex={-1}
-          className="flex-1 min-w-0 px-4 pb-28 pt-7 md:px-8 md:pt-9 lg:pb-16 outline-none"
+          className="flex-1 min-w-0 px-4 pb-28 pt-7 md:px-8 md:pt-9 lg:pb-24 outline-none"
         >
           {showPreviewBanner && !user && (
             <div

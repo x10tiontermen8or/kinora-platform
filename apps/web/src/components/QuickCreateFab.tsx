@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Briefcase, Coins, Layers, Plus, Repeat2, X } from "lucide-react";
@@ -13,12 +14,15 @@ const ACTIONS = [
   { href: "/opportunities", label: "Offer Service", icon: Briefcase },
 ];
 
-/** #20 Thumb-zone Quick-Create floating speed-dial FAB on mobile/tablet (< lg). */
+/** Thumb-zone Quick-Create floating speed-dial FAB on mobile/tablet, portaled to body. */
 export function QuickCreateFab() {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  if (!mounted) return null;
 
-  return (
-    <div className="fixed bottom-16 right-4 z-50 flex flex-col items-end gap-2 lg:hidden no-print">
+  return createPortal(
+    <div className="fixed bottom-20 right-4 z-[85] flex flex-col items-end gap-2 lg:hidden no-print">
       <AnimatePresence>
         {open &&
           ACTIONS.map((item, idx) => (
@@ -53,6 +57,7 @@ export function QuickCreateFab() {
       >
         {open ? <X className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
       </motion.button>
-    </div>
+    </div>,
+    document.body,
   );
 }
