@@ -1,28 +1,32 @@
 # KINORA *(working codename)*
 
-I'm building a modern ecosystem where people exchange skills directly, trade with credits, team up on real missions, and earn verifiable proof of work.
+A modern skill-exchange, non-cash credit ledger, collaborative missions, live-only session room, and verifiable proof-of-work ecosystem.
 
-Right now the codebase uses **KINORA** as a temporary codename stored in one single place: [`packages/config/src/index.ts`](packages/config/src/index.ts). When I lock in the final brand name, renaming the web app, Android app, and docs takes one edit.
+The brand name lives in one place (`packages/config/src/index.ts`) so rebranding updates web, mobile, and docs together.
 
-## What's inside
-- **`apps/web`** — Next.js + TypeScript + Tailwind CSS v4 + Framer Motion dark-mode web app (Landing, Discover/SmartMatch, Exchanges, Missions Kanban, Wallet & Ledger, Profile & Proof)
-- **`apps/mobile`** — Expo Android starter shell reusing the shared packages
-- **`packages/*`** — Shared `config`, `types`, `validation` (Zod), and `matching` engine (including 3-way circular swap detection)
-- **`supabase/`** — Full PostgreSQL schema, Row Level Security policies, atomic `transfer_credits()` ledger function, and skill catalog seed
-- **`docs/`** — Architecture and database notes
+## Architecture
+- **`apps/web`** — Next.js 15 + React 19 + TypeScript (strict) + Tailwind CSS v4 + Framer Motion + 20 GPU-accelerated CSS-3D spatial components (`21` pages, `21` v1 API routes)
+- **`apps/mobile`** — Expo Android companion sharing core utilities & API contracts
+- **`packages/*`** — Shared `config`, `types`, `validation` (Zod), and `matching` (2-way & 3-way circular loops)
+- **`supabase/`** — Full PostgreSQL schema, `57/57` tables with RLS, atomic `transfer_credits()`, and skill catalog seed
+- **`scripts/`** — Audit guards (`scripts/audit/`), unit tests (`scripts/tests/`), SQL diagnostics (`scripts/sql/`), i18n checker, and smoke suite
+- **`docs/`** — [ADRs](docs/adr/0001-monorepo-workspace.md), [Runbooks](docs/runbooks/local-dev.md), and [Reference Guides](docs/reference/api-contract.md)
 
-## Running it locally
+## Quick Start
 ```bash
 pnpm install
+cp apps/web/.env.example apps/web/.env.local
 pnpm dev:web
 ```
 
-For the Android starter shell (with Expo Go on your phone):
+## Verification Suite
 ```bash
-pnpm dev:mobile
+node --test packages/matching/test/*.test.mjs scripts/tests/*.test.mjs
+node scripts/i18n/check_keys.mjs --strict
+node scripts/tests/check_realtime_channels.mjs
+pnpm -r typecheck
+pnpm --filter @kinora/web build
 ```
 
-## Next up
-- Connect my live Supabase project and swap the sample data layer to real auth & queries
-- Finish mobile screen parity with the web flows
-- Launch a focused beta community and tune SmartMatch weights from real completion data
+## Governance & Docs
+- [Contributing](CONTRIBUTING.md) · [Security Policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [Code of Conduct](CODE_OF_CONDUCT.md)

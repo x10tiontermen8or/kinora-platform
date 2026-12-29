@@ -17,9 +17,17 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --filter @kinora/web... --frozen-lockfile
-      - run: node --test packages/matching/test/matching.test.mjs
+      - run: node --test packages/matching/test/*.test.mjs scripts/tests/*.test.mjs
       - run: node scripts/i18n/check_keys.mjs --strict
       - run: node scripts/tests/check_realtime_channels.mjs
+      - run: node scripts/audit/check_theme_tokens.mjs
+      - run: node scripts/audit/check_reduced_motion.mjs
+      - run: node scripts/audit/check_no_secrets.mjs
+      - run: node scripts/audit/check_api_guards.mjs
+      - run: node scripts/audit/check_route_layouts.mjs
+      - run: node scripts/audit/check_sql_rls.mjs
+      - run: node scripts/audit/check_doc_links.mjs
+      - run: node scripts/audit/check_3d_components.mjs
       - run: python3 -m py_compile scripts/analytics/fraud_graph_check.py
       - run: pnpm --filter @kinora/web typecheck
       - run: pnpm --filter @kinora/web build
