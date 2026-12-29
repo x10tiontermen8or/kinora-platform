@@ -2,14 +2,12 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { useUnreadMessagesCount } from "@/lib/useUnreadMessages";
 
 const BASE_TITLE = "KINORA — Skills connect. Possibilities grow.";
 
-/** #10 Dynamic Tab Title & Live Room indicator badge. */
-export function DynamicTabTitle() {
+/** Dynamic Tab Title & Live Room indicator badge. */
+export function DynamicTabTitle({ unread = 0 }: { unread?: number }) {
   const pathname = usePathname();
-  const unread = useUnreadMessagesCount();
 
   useEffect(() => {
     if (pathname?.includes("/room")) {

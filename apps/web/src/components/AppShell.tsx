@@ -110,7 +110,7 @@ export function AppShell({
 
       <AmbientBackdrop />
       <KineticCursorGlow />
-      <DynamicTabTitle />
+      <DynamicTabTitle unread={unreadCount} />
       <GlobalPeekDrawer />
       <OfflineBanner />
       <OnboardingTour />
