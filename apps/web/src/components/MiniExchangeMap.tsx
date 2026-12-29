@@ -53,8 +53,11 @@ export function MiniExchangeMap() {
                 strokeDasharray="5 5"
               />
               <motion.circle
+                cx={a.x}
+                cy={a.y}
                 r={hot ? 4 : 3}
                 fill={hot ? "var(--accent)" : a.color}
+                initial={{ cx: a.x, cy: a.y }}
                 animate={{
                   cx: [a.x, mx, b.x],
                   cy: [a.y, my, b.y],
