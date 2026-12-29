@@ -11,6 +11,7 @@ import { CreditGoalPlanner } from "@/components/CreditGoalPlanner";
 import { CreditSplineChart } from "@/components/CreditSplineChart";
 import { CreditTipModal } from "@/components/CreditTipModal";
 import { LedgerStatementModal } from "@/components/LedgerStatementModal";
+import { ProofCoin3D } from "@/components/ProofCoin3D";
 import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { RollingCounter } from "@/components/RollingCounter";
@@ -177,7 +178,10 @@ export default function WalletPage() {
               credits
             </span>
           </motion.p>
-          <div className="mt-6 flex flex-wrap items-center gap-4 text-xs" style={{ color: "var(--text-secondary)" }}>
+          <div className="mt-6">
+            <ProofCoin3D balance={balance} />
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-4 text-xs" style={{ color: "var(--text-secondary)" }}>
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
               Server-verified atomic RPC
