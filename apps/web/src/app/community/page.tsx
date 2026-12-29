@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowUp,
@@ -26,6 +26,7 @@ import { SkillChallengesPanel } from "@/components/SkillChallengesPanel";
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { downloadIcsFile, buildExchangeIcs } from "@/lib/calendar";
+import { createClient } from "@/lib/supabase/client";
 import { KINORA_SPRING } from "@/lib/motion";
 
 const TABS = ["Chapters", "Skill Drops", "Feed", "Demo Day", "Mentors", "Tools"] as const;
@@ -58,8 +59,9 @@ const MENTORS = [
 
 export default function CommunityPage() {
   const { toast } = useToast();
-  const { profile } = useAuth();
+  const { user, profile, openAuth } = useAuth();
   const { t } = useI18n();
+  const supabase = useMemo(() => createClient(), []);
   const tabLabel = (name: Tab) => {
     const map: Record<Tab, string> = {
       Chapters: t("comm.chapters"),
@@ -72,11 +74,86 @@ export default function CommunityPage() {
     return map[name] ?? name;
   };
   const [tab, setTab] = useState<Tab>("Chapters");
+  const [liveChapters, setLiveChapters] = useState(CHAPTERS);
+  const [liveDrops, setLiveDrops] = useState(DROPS);
+  const [joinedChapters, setJoinedChapters] = useState<string[]>([]);
   const [joinedDrops, setJoinedDrops] = useState<string[]>([]);
   const [votedFeed, setVotedFeed] = useState<string[]>([]);
   const [idea, setIdea] = useState("");
   const [teamSuggestion, setTeamSuggestion] = useState<string[] | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+
+  const loadCommunity = useCallback(async () => {
+    if (!supabase) return;
+    const [{ data: ch }, { data: dr }] = await Promise.all([
+      supabase.from("chapters").select("id, name, city, member_count, verified").order("member_count", { ascending: false }),
+      supabase.from("skill_drops").select("id, title, credit_reward, ends_at").order("ends_at", { ascending: true }),
+    ]);
+    if (ch && ch.length > 0) {
+      setLiveChapters(ch.map((c) => ({ id: c.id, name: c.name, city: c.city, members: c.member_count, verified: c.verified })));
+    }
+    if (dr && dr.length > 0) {
+      setLiveDrops(dr.map((d) => ({ id: d.id, title: d.title, reward: Number(d.credit_reward), ends: `Ends ${new Date(d.ends_at).toLocaleDateString("en-IN", { month: "short", day: "numeric" })}`, participants: 12 })));
+    }
+    if (user) {
+      const [{ data: cm }, { data: de }] = await Promise.all([
+        supabase.from("chapter_members").select("chapter_id").eq("user_id", user.id),
+        supabase.from("drop_entries").select("drop_id").eq("user_id", user.id),
+      ]);
+      setJoinedChapters((cm ?? []).map((r) => r.chapter_id));
+      setJoinedDrops((de ?? []).map((r) => r.drop_id));
+    }
+  }, [supabase, user]);
+
+  useEffect(() => {
+    void loadCommunity();
+  }, [loadCommunity]);
+
+  const toggleChapterJoin = async (chapterId: string, name: string) => {
+    const isUuid = /^[0-9a-f-]{36}$/i.test(chapterId);
+    const joined = joinedChapters.includes(chapterId);
+    if (supabase && isUuid) {
+      if (!user) {
+        openAuth("signin");
+        return;
+      }
+      if (joined) {
+        await supabase.from("chapter_members").delete().eq("chapter_id", chapterId).eq("user_id", user.id);
+        setJoinedChapters((p) => p.filter((x) => x !== chapterId));
+        toast(`Left ${name}`, "info");
+      } else {
+        await supabase.from("chapter_members").insert({ chapter_id: chapterId, user_id: user.id });
+        setJoinedChapters((p) => [...p, chapterId]);
+        toast(`Joined ${name}!`, "success");
+      }
+      return;
+    }
+    setJoinedChapters((p) => (joined ? p.filter((x) => x !== chapterId) : [...p, chapterId]));
+    toast(joined ? `Left ${name}` : `Requested to join ${name}`, "success");
+  };
+
+  const toggleDropJoin = async (dropId: string, title: string) => {
+    const isUuid = /^[0-9a-f-]{36}$/i.test(dropId);
+    const joined = joinedDrops.includes(dropId);
+    if (supabase && isUuid) {
+      if (!user) {
+        openAuth("signin");
+        return;
+      }
+      if (joined) {
+        await supabase.from("drop_entries").delete().eq("drop_id", dropId).eq("user_id", user.id);
+        setJoinedDrops((p) => p.filter((x) => x !== dropId));
+        toast(`Left "${title}"`, "info");
+      } else {
+        await supabase.from("drop_entries").insert({ drop_id: dropId, user_id: user.id });
+        setJoinedDrops((p) => [...p, dropId]);
+        toast(`Joined "${title}" sprint!`, "success");
+      }
+      return;
+    }
+    setJoinedDrops((p) => (joined ? p : [...p, dropId]));
+    toast(`Joined "${title}" sprint!`, "success");
+  };
 
   const referralCode = profile?.username ? `KINORA-${profile.username.toUpperCase()}` : "KINORA-BUILD";
   const referralUrl =
@@ -152,7 +229,9 @@ export default function CommunityPage() {
 
       {tab === "Chapters" && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {CHAPTERS.map((c) => (
+          {liveChapters.map((c) => {
+            const joined = joinedChapters.includes(c.id);
+            return (
             <motion.div
               key={c.id}
               initial={{ opacity: 0, y: 10 }}
@@ -170,18 +249,19 @@ export default function CommunityPage() {
                   <MapPin className="h-3 w-3" /> {c.city} · <Users className="h-3 w-3" /> {c.members} builders
                 </p>
               </div>
-              <Button variant="secondary" onClick={() => toast(`Requested to join ${c.name}`, "success")}>
-                {t("comm.joinHub")}
+              <Button variant={joined ? "primary" : "secondary"} onClick={() => void toggleChapterJoin(c.id, c.name)}>
+                {joined ? "Joined ✓" : t("comm.joinHub")}
               </Button>
             </motion.div>
-          ))}
+          );
+          })}
         </div>
       )}
 
       {/* #2 Skill Drops */}
       {tab === "Skill Drops" && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {DROPS.map((d) => {
+          {liveDrops.map((d) => {
             const joined = joinedDrops.includes(d.id);
             return (
               <div key={d.id} className="surface-card rounded-2xl p-5 flex flex-col justify-between gap-4">
@@ -198,10 +278,7 @@ export default function CommunityPage() {
                 </div>
                 <Button
                   variant={joined ? "secondary" : "primary"}
-                  onClick={() => {
-                    setJoinedDrops((p) => (p.includes(d.id) ? p : [...p, d.id]));
-                    toast(`Joined "${d.title}" sprint!`, "success");
-                  }}
+                  onClick={() => void toggleDropJoin(d.id, d.title)}
                 >
                   {joined ? "Joined ✓" : "Join 48h sprint"}
                 </Button>
