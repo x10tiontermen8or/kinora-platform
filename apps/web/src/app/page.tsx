@@ -53,7 +53,7 @@ export default function LandingPage() {
   );
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="relative min-h-screen overflow-x-clip">
       <ScrollProgress />
       <LandingDotNav />
       <AmbientBackdrop />
@@ -69,12 +69,17 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, ease: EASE_LUXURY }}
-              className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-slate-300 backdrop-blur-md"
+              className="mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-medium backdrop-blur-md"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-surface-elevated)",
+                color: "var(--text-secondary)",
+              }}
             >
-              <Sparkles className="h-3 w-3 text-violet-300" />
+              <Sparkles className="h-3 w-3" style={{ color: "var(--accent)" }} />
               <TextScramble text="Foundation v1.0" />
-              <span className="h-1 w-1 rounded-full bg-white/25" />
-              <span className="text-slate-400">Working codename: {BRAND.name}</span>
+              <span className="h-1 w-1 rounded-full" style={{ backgroundColor: "var(--border-default)" }} />
+              <span style={{ color: "var(--text-muted)" }}>Working codename: {BRAND.name}</span>
             </motion.div>
 
             <KineticHeadline
@@ -96,7 +101,8 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.16, ease: EASE_LUXURY }}
-              className="mt-6 max-w-lg text-[15px] leading-relaxed text-slate-400 md:text-base"
+              className="mt-6 max-w-lg text-[15px] leading-relaxed md:text-base"
+              style={{ color: "var(--text-secondary)" }}
             >
               {t("hero.sub")}
             </motion.p>
@@ -191,10 +197,10 @@ export default function LandingPage() {
       {/* THREE PILLARS */}
       <section className="mx-auto max-w-6xl px-4 py-20">
         <FadeIn className="mb-10 max-w-xl">
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-violet-300/90">
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: "var(--accent-text)" }}>
             Ecosystem
           </p>
-          <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.03em] text-white md:text-3xl">
+          <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.03em] md:text-3xl" style={{ color: "var(--text-primary)" }}>
             Three connected layers. One clean experience.
           </h2>
         </FadeIn>
@@ -205,16 +211,19 @@ export default function LandingPage() {
             return (
               <FadeIn key={pillar.id} delay={i * 0.08}>
                 <SpotlightCard className="h-full p-6">
-                  <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
-                    <Icon className="h-4.5 w-4.5 text-slate-100" strokeWidth={1.7} />
+                  <div
+                    className="mb-5 flex h-10 w-10 items-center justify-center rounded-xl border"
+                    style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface-elevated)", color: "var(--text-primary)" }}
+                  >
+                    <Icon className="h-4.5 w-4.5" strokeWidth={1.7} />
                   </div>
-                  <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-500">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.16em]" style={{ color: "var(--text-muted)" }}>
                     0{i + 1} · {BRAND.name}
                   </p>
-                  <h3 className="mt-1.5 text-lg font-semibold tracking-tight text-white">
+                  <h3 className="mt-1.5 text-lg font-semibold tracking-tight" style={{ color: "var(--text-primary)" }}>
                     {pillar.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                  <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     {pillar.summary}
                   </p>
                 </SpotlightCard>
@@ -234,7 +243,7 @@ export default function LandingPage() {
             <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-sky-300/90">
               SmartMatch Engine
             </p>
-            <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.03em] text-white md:text-3xl">
+            <h2 className="mt-2.5 text-2xl font-semibold tracking-[-0.03em] md:text-3xl" style={{ color: "var(--text-primary)" }}>
               Ranked by complementarity, not guesswork.
             </h2>
           </div>
@@ -259,10 +268,10 @@ export default function LandingPage() {
                         {match.candidate.initials}
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-white">
+                        <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
                           {match.candidate.fullName}
                         </p>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
                           {match.candidate.location}
                         </p>
                       </div>
@@ -270,7 +279,7 @@ export default function LandingPage() {
                     <ScoreRing score={match.matchScore} size={46} strokeWidth={3.5} />
                   </div>
 
-                  <p className="mt-4 text-xs leading-relaxed text-slate-300">
+                  <p className="mt-4 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     {match.reason}
                   </p>
 
