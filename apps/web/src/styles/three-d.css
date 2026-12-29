@@ -1,0 +1,245 @@
+/* ==========================================================================
+   KINORA 3D Spatial Depth System (GPU-accelerated CSS 3D transforms)
+   Supports Dark (orange depth glow) & Light (soft purple depth glow) themes.
+   ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+  --depth-glow: rgba(255, 102, 0, 0.24);
+  --depth-glow-strong: rgba(255, 102, 0, 0.36);
+  --depth-edge: rgba(255, 148, 77, 0.34);
+  --depth-shadow-base: rgba(0, 0, 0, 0.56);
+  --depth-face-bg: rgba(18, 21, 27, 0.88);
+  --depth-foil-1: rgba(255, 102, 0, 0.22);
+  --depth-foil-2: rgba(56, 189, 248, 0.2);
+  --depth-foil-3: rgba(251, 191, 36, 0.18);
+  --depth-extrude-1: #9a3412;
+  --depth-extrude-2: #7c2d12;
+  --depth-extrude-3: #431407;
+  --depth-ribbon-fold: #9a3412;
+}
+
+[data-theme="light"] {
+  --depth-glow: rgba(139, 92, 246, 0.26);
+  --depth-glow-strong: rgba(139, 92, 246, 0.4);
+  --depth-edge: rgba(139, 92, 246, 0.52);
+  --depth-shadow-base: rgba(17, 19, 24, 0.18);
+  --depth-face-bg: rgba(255, 255, 255, 0.94);
+  --depth-foil-1: rgba(139, 92, 246, 0.24);
+  --depth-foil-2: rgba(56, 189, 248, 0.2);
+  --depth-foil-3: rgba(255, 102, 0, 0.18);
+  --depth-extrude-1: #fdba74;
+  --depth-extrude-2: #c4b5fd;
+  --depth-extrude-3: #a78bfa;
+  --depth-ribbon-fold: #6d28d9;
+}
+
+/* Perspective & 3D Transform Context Helpers */
+.perspective-800 {
+  perspective: 800px;
+}
+
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.perspective-1600 {
+  perspective: 1600px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Staggered Z-axis pop-out elevation planes */
+.pop-z-1 {
+  transform: translateZ(16px);
+}
+
+.pop-z-2 {
+  transform: translateZ(30px);
+}
+
+.pop-z-3 {
+  transform: translateZ(46px);
+}
+
+.pop-z-4 {
+  transform: translateZ(62px);
+}
+
+/* Pop-out hover shadow with theme-reactive glow */
+.depth-card-3d {
+  box-shadow:
+    0 18px 42px -12px var(--depth-shadow-base),
+    0 0 0 1px var(--border-subtle);
+  transition:
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms ease;
+}
+
+.depth-card-3d:hover {
+  border-color: var(--depth-edge);
+  box-shadow:
+    0 30px 68px -14px var(--depth-shadow-base),
+    0 0 38px -6px var(--depth-glow),
+    0 0 0 1px var(--depth-edge);
+}
+
+/* Glassmorphic 3D Cube face */
+.cube-face-3d {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  border-radius: 1.25rem;
+  border: 1px solid var(--depth-edge);
+  background: var(--depth-face-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  backface-visibility: visible;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 28px -8px var(--depth-glow);
+}
+
+/* 3D Isometric extruded headline stack */
+.text-extrude-3d {
+  text-shadow:
+    0 1px 0 var(--depth-extrude-1),
+    0 2px 0 var(--depth-extrude-1),
+    0 3px 0 var(--depth-extrude-2),
+    0 4px 0 var(--depth-extrude-2),
+    0 5px 0 var(--depth-extrude-3),
+    0 12px 24px var(--depth-shadow-base),
+    0 0 28px var(--depth-glow);
+}
+
+/* Iridescent holographic foil shimmer overlay */
+@keyframes foil-shift-3d {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.hologram-foil-3d {
+  background: linear-gradient(
+    125deg,
+    transparent 12%,
+    var(--depth-foil-1) 30%,
+    var(--depth-foil-2) 48%,
+    var(--depth-foil-3) 64%,
+    transparent 84%
+  );
+  background-size: 240% 240%;
+  animation: foil-shift-3d 7s ease-in-out infinite;
+}
+
+/* Slow ambient orbit spin for 3D carousel/coin hints */
+@keyframes orbit-y-spin {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+.animate-orbit-y-slow {
+  animation: orbit-y-spin 28s linear infinite;
+}
+
+@keyframes float-z-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 28px);
+  }
+  50% {
+    transform: translate3d(0, -8px, 44px);
+  }
+}
+
+.animate-float-z-bob {
+  animation: float-z-bob 4.5s ease-in-out infinite;
+}
+
+/* 3D folded ribbon corner shadow wedge */
+.ribbon-fold-left {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 6px 6px 0;
+  border-color: transparent var(--depth-ribbon-fold) transparent transparent;
+}
+
+.ribbon-fold-right {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 6px 6px 0 0;
+  border-color: var(--depth-ribbon-fold) transparent transparent transparent;
+}
+
+/* 3D coin face rim thickness */
+.coin-rim-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Tunnel wireframe ring glow */
+.tunnel-ring-3d {
+  border: 1px solid var(--depth-edge);
+  box-shadow:
+    0 0 28px -8px var(--depth-glow),
+    inset 0 0 24px -10px var(--depth-glow);
+}
+
+/* Respect reduced motion globally across all 3D modules */
+@media (prefers-reduced-motion: reduce) {
+  .animate-orbit-y-slow,
+  .animate-float-z-bob,
+  .hologram-foil-3d {
+    animation: none !important;
+  }
+
+  .pop-z-1,
+  .pop-z-2,
+  .pop-z-3,
+  .pop-z-4 {
+    transform: none !important;
+  }
+}
+
+[data-motion="reduced"] .animate-orbit-y-slow,
+[data-motion="reduced"] .animate-float-z-bob,
+[data-motion="reduced"] .hologram-foil-3d {
+  animation: none !important;
+}
+
+[data-motion="reduced"] .pop-z-1,
+[data-motion="reduced"] .pop-z-2,
+[data-motion="reduced"] .pop-z-3,
+[data-motion="reduced"] .pop-z-4 {
+  transform: none !important;
+}
