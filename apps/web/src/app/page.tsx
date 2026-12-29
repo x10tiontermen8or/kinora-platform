@@ -20,13 +20,19 @@ import {
 import { AmbientBackdrop, EASE_LUXURY, FadeIn, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { useI18n } from "@/components/I18nProvider";
 import { Navbar } from "@/components/Navbar";
+import { BorderBeamCard } from "@/components/BorderBeamCard";
+import { CardFanDeck } from "@/components/CardFanDeck";
 import { KineticHeadline } from "@/components/KineticHeadline";
 import { LandingDotNav } from "@/components/LandingDotNav";
 import { LandingFaq } from "@/components/LandingFaq";
+import { LiquidBlobAura } from "@/components/LiquidBlobAura";
 import { LiveActivityTicker } from "@/components/LiveActivityTicker";
 import { MagneticButton } from "@/components/MagneticButton";
+import { ParallaxStage } from "@/components/ParallaxStage";
 import { ScrollProgress } from "@/components/ScrollProgress";
 import { SiteFooter } from "@/components/SiteFooter";
+import { TextScramble } from "@/components/TextScramble";
+import { VelocityMarquee } from "@/components/VelocityMarquee";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 
 // Lazy-split heavy Canvas & interactive showcase chunks to keep initial hero bundle lean.
@@ -55,7 +61,8 @@ export default function LandingPage() {
       <Navbar />
 
       {/* HERO */}
-      <section id="hero" className="mx-auto max-w-6xl px-4 pb-24 pt-14 md:pt-24">
+      <section id="hero" className="relative mx-auto max-w-6xl px-4 pb-16 pt-14 md:pt-24">
+        <LiquidBlobAura className="absolute -right-24 top-0 h-[420px] w-[420px] -z-10" />
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <motion.div
@@ -65,7 +72,7 @@ export default function LandingPage() {
               className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-slate-300 backdrop-blur-md"
             >
               <Sparkles className="h-3 w-3 text-violet-300" />
-              <span>Foundation v1.0</span>
+              <TextScramble text="Foundation v1.0" />
               <span className="h-1 w-1 rounded-full bg-white/25" />
               <span className="text-slate-400">Working codename: {BRAND.name}</span>
             </motion.div>
@@ -218,6 +225,9 @@ export default function LandingPage() {
       </section>
 
       {/* LIVE SMARTMATCH PREVIEW */}
+      <VelocityMarquee />
+      <CardFanDeck />
+
       <section className="mx-auto max-w-6xl px-4 py-16">
         <FadeIn className="mb-10 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
@@ -284,32 +294,36 @@ export default function LandingPage() {
       {/* MINIMAL CTA */}
       <section className="mx-auto max-w-6xl px-4 pb-24 pt-14">
         <FadeIn>
-          <div className="glass-panel relative overflow-hidden rounded-3xl px-6 py-14 text-center md:px-14">
-            <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-96 -translate-x-1/2 rounded-full bg-violet-600/25 blur-3xl" />
-            <div className="relative z-10 mx-auto max-w-xl">
-              <h2 className="text-2xl font-semibold tracking-[-0.03em] text-white md:text-4xl">
-                Build your circle, one exchange at a time.
-              </h2>
-              <p className="mt-3 text-sm text-slate-400">
-                Sample data is live right now so you can explore every flow. Next step: plug in
-                Supabase and invite your first community.
-              </p>
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                <Link
-                  href="/discover"
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#05070D] transition-all hover:bg-violet-100"
-                >
-                  Start exploring <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/profile"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/12 px-5 py-3 text-sm font-medium text-slate-300 hover:border-white/25 hover:text-white transition-colors"
-                >
-                  View SkillGraph
-                </Link>
+          <ParallaxStage offset={18}>
+            <BorderBeamCard>
+              <div className="relative overflow-hidden px-4 py-10 text-center md:px-10">
+                <div className="relative z-10 mx-auto max-w-xl">
+                  <h2 className="text-2xl font-semibold tracking-[-0.03em] md:text-4xl gradient-mesh-text">
+                    Build your circle, one exchange at a time.
+                  </h2>
+                  <p className="mt-3 text-sm" style={{ color: "var(--text-secondary)" }}>
+                    Sample data is live right now so you can explore every flow. Sign in anytime to sync with Supabase.
+                  </p>
+                  <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                    <Link
+                      href="/discover"
+                      className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    >
+                      Start exploring <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    <Link
+                      href="/profile"
+                      className="inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-medium transition-colors hover:bg-[var(--bg-hover)]"
+                      style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+                    >
+                      View SkillGraph
+                    </Link>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            </BorderBeamCard>
+          </ParallaxStage>
         </FadeIn>
       </section>
 
