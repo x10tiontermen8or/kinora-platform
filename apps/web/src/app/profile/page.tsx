@@ -13,6 +13,7 @@ import { SlotMatrixPicker } from "@/components/SlotMatrixPicker";
 import { FileUploader } from "@/components/FileUploader";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { SkillRoadmap } from "@/components/SkillRoadmap";
+import { HologramBadge3D } from "@/components/HologramBadge3D";
 import { MilestonesPanel } from "@/components/MilestonesPanel";
 import { WeeklyDigestCard } from "@/components/WeeklyDigestCard";
 import { useToast } from "@/components/ToastProvider";
@@ -226,6 +227,12 @@ export default function ProfilePage() {
             />
           </div>
         </SpotlightCard>
+        <HologramBadge3D
+          name={fullName || "Builder"}
+          handle={profile?.username ?? CURRENT_USER.username}
+          completedCount={rep.completedCount}
+          reliability={Math.round(rep.reliability)}
+        />
         <SkillRoadmap completedCount={rep.completedCount} />
       </div>
 
