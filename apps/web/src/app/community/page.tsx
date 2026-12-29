@@ -19,6 +19,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
 import { CommunityPulseCard } from "@/components/CommunityPulseCard";
+import { CardDeckShuffle3D } from "@/components/CardDeckShuffle3D";
 import { LeaderboardsPanel } from "@/components/LeaderboardsPanel";
 import { ReferralTracker } from "@/components/ReferralTracker";
 import { ShareModal } from "@/components/ShareModal";
@@ -261,7 +262,9 @@ export default function CommunityPage() {
 
       {/* #2 Skill Drops */}
       {tab === "Skill Drops" && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="space-y-5">
+          <CardDeckShuffle3D items={liveDrops} />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {liveDrops.map((d) => {
             const joined = joinedDrops.includes(d.id);
             return (
@@ -286,6 +289,7 @@ export default function CommunityPage() {
               </div>
             );
           })}
+          </div>
         </div>
       )}
 
