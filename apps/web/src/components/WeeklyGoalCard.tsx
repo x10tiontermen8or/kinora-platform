@@ -2,16 +2,20 @@
 
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Flame, Minus, Plus, Target } from "lucide-react";
+import { Database, Flame, Minus, Plus, Target } from "lucide-react";
+import { useAuth } from "./AuthProvider";
+import { loadUserPreferences, saveUserPreferences } from "@/lib/useUserSync";
 
 const STORAGE_KEY = "kinora-weekly-goal-v1";
 const RADIUS = 32;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-/** Editable weekly swap/learning session goal ring saved locally. */
+/** Editable weekly session goal ring synced to Supabase user_preferences when signed in. */
 export function WeeklyGoalCard({ initialCompleted = 2 }: { initialCompleted?: number }) {
+  const { user } = useAuth();
   const [goal, setGoal] = useState(4);
   const [done, setDone] = useState(initialCompleted);
+  const [synced, setSynced] = useState(false);
 
   useEffect(() => {
     try {
@@ -22,9 +26,17 @@ export function WeeklyGoalCard({ initialCompleted = 2 }: { initialCompleted?: nu
         if (typeof parsed.done === "number" && parsed.done >= 0 && parsed.done <= 30) setDone(parsed.done);
       }
     } catch {
-      // Ignore storage failures.
+      // Ignore
     }
-  }, []);
+    if (!user) return;
+    void loadUserPreferences(user.id).then((prefs) => {
+      if (prefs) {
+        if (typeof prefs.weekly_goal === "number") setGoal(prefs.weekly_goal);
+        if (typeof prefs.weekly_completed === "number") setDone(prefs.weekly_completed);
+        setSynced(true);
+      }
+    });
+  }, [user]);
 
   const persist = (nextGoal: number, nextDone: number) => {
     setGoal(nextGoal);
@@ -34,6 +46,11 @@ export function WeeklyGoalCard({ initialCompleted = 2 }: { initialCompleted?: nu
     } catch {
       // Ignore
     }
+    if (user) {
+      void saveUserPreferences(user.id, { weekly_goal: nextGoal, weekly_completed: nextDone }).then(() =>
+        setSynced(true),
+      );
+    }
   };
 
   const ratio = Math.min(1, done / Math.max(1, goal));
@@ -41,7 +58,7 @@ export function WeeklyGoalCard({ initialCompleted = 2 }: { initialCompleted?: nu
   const met = done >= goal;
 
   return (
-    <div className="surface-card rounded-2xl p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="surface-card rounded-2xl p-5 flex flex-col gap-4 justify-between">
       <div className="flex items-center gap-4">
         <div className="relative h-20 w-20 shrink-0">
           <svg viewBox="0 0 80 80" className="h-20 w-20 -rotate-90" aria-hidden="true">
@@ -71,11 +88,16 @@ export function WeeklyGoalCard({ initialCompleted = 2 }: { initialCompleted?: nu
         </div>
 
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Target className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
             <h3 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
               Weekly Learning Velocity
             </h3>
+            {synced && (
+              <span className="inline-flex items-center gap-0.5 text-[10px] text-emerald-500">
+                <Database className="h-2.5 w-2.5" /> Synced
+              </span>
+            )}
           </div>
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
             {met

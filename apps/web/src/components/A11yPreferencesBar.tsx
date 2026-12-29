@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Accessibility, RotateCcw } from "lucide-react";
+import { Accessibility, Database, RotateCcw } from "lucide-react";
+import { useAuth } from "./AuthProvider";
+import { loadUserPreferences, saveUserPreferences } from "@/lib/useUserSync";
 
 type Density = "comfortable" | "compact" | "spacious";
 
@@ -31,9 +33,11 @@ function applyA11yPrefs(prefs: A11yPrefs) {
   else root.removeAttribute("data-reading");
 }
 
-/** Persistent density, contrast, reduced-motion, and reading-spacing controls. */
+/** Persistent density, contrast, motion & spacing controls synced to Supabase when signed in. */
 export function A11yPreferencesBar() {
+  const { user } = useAuth();
   const [prefs, setPrefs] = useState<A11yPrefs>(DEFAULTS);
+  const [synced, setSynced] = useState(false);
 
   useEffect(() => {
     try {
@@ -46,7 +50,20 @@ export function A11yPreferencesBar() {
     } catch {
       // Ignore
     }
-  }, []);
+    if (!user) return;
+    void loadUserPreferences(user.id).then((remote) => {
+      if (!remote) return;
+      const merged: A11yPrefs = {
+        density: remote.density ?? DEFAULTS.density,
+        contrast: Boolean(remote.high_contrast),
+        reducedMotion: Boolean(remote.reduced_motion),
+        readingSpacing: Boolean(remote.reading_spacing),
+      };
+      setPrefs(merged);
+      applyA11yPrefs(merged);
+      setSynced(true);
+    });
+  }, [user]);
 
   const update = (next: A11yPrefs) => {
     setPrefs(next);
@@ -55,6 +72,14 @@ export function A11yPreferencesBar() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       // Ignore
+    }
+    if (user) {
+      void saveUserPreferences(user.id, {
+        density: next.density,
+        high_contrast: next.contrast,
+        reduced_motion: next.reducedMotion,
+        reading_spacing: next.readingSpacing,
+      }).then(() => setSynced(true));
     }
   };
 
@@ -65,9 +90,14 @@ export function A11yPreferencesBar() {
           <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
             <Accessibility className="h-4 w-4" style={{ color: "var(--accent)" }} />
             Accessibility &amp; Display Density
+            {synced && (
+              <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] font-medium text-emerald-500">
+                <Database className="h-3 w-3" /> Synced
+              </span>
+            )}
           </h2>
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-            Applies immediately across every page and persists on this device.
+            Applies immediately across every page and syncs across devices when signed in.
           </p>
         </div>
         <button
