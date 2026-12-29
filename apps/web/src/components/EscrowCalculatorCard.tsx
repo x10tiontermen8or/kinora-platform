@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import { IndianRupee, ShieldCheck } from "lucide-react";
+import { EscrowCheckoutModal } from "./EscrowCheckoutModal";
 
-const PLATFORM_FEE_RATE = 0.08; // 8%
+const PLATFORM_FEE_RATE = 0.05; // 5% (500 bps — matches /api/v1/payments/order)
 const GST_ON_FEE_RATE = 0.18; // 18% GST on platform fee
 
 /** Interactive INR paid-escrow milestone estimator (strictly separate from non-cash credits). */
@@ -32,12 +33,15 @@ export function EscrowCalculatorCard() {
             Paid Escrow Milestone Estimator
           </h3>
           <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-            Optional INR milestone math (8% platform fee + GST on fee) — never mixed with non-cash credits.
+            Optional INR milestone math (5% platform fee + 18% GST on fee) — never mixed with non-cash credits.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold" style={{ borderColor: "var(--border-subtle)", color: "#10b981" }}>
-          <ShieldCheck className="h-3 w-3" /> Sandbox preview
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold" style={{ borderColor: "var(--border-subtle)", color: "#10b981" }}>
+            <ShieldCheck className="h-3 w-3" /> Sandbox preview
+          </span>
+          <EscrowCheckoutModal defaultAmount={amount} />
+        </div>
       </div>
 
       <label className="block space-y-1.5 text-xs">
@@ -58,7 +62,7 @@ export function EscrowCalculatorCard() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
         {[
-          { label: "Platform fee (8%)", val: fmt(fee) },
+          { label: "Platform fee (5%)", val: fmt(fee) },
           { label: "GST on fee (18%)", val: fmt(gst) },
           { label: "Client total", val: fmt(clientTotal) },
           { label: "Builder payout", val: fmt(builderNet), highlight: true },
