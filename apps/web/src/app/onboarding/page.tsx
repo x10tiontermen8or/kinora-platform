@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
 import { AmbientBackdrop, EASE_LUXURY } from "@/components/MotionPrimitives";
 import { OnboardingSkillGraph } from "@/components/OnboardingSkillGraph";
+import { OnboardingStudio } from "@/components/OnboardingStudio";
 import { useAuth } from "@/components/AuthProvider";
 import { createClient } from "@/lib/supabase/client";
 import { MASTER_SKILLS } from "@/lib/mock-data";
@@ -252,6 +253,10 @@ export default function OnboardingPage() {
             </button>
           )}
         </div>
+      </div>
+
+      <div className="mx-auto w-full max-w-2xl">
+        <OnboardingStudio />
       </div>
     </div>
   );
