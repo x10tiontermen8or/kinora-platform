@@ -25,6 +25,7 @@ import { NextBestActionRail } from "@/components/NextBestActionRail";
 import { PulseMetricCard } from "@/components/PulseMetricCard";
 import { SafeWidgetBoundary } from "@/components/SafeWidgetBoundary";
 import { TimeMoodBanner } from "@/components/TimeMoodBanner";
+import { TiltBento3D } from "@/components/TiltBento3D";
 import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
 import { SmartCopilotCard } from "@/components/SmartCopilotCard";
 import { KINORA_EASE } from "@/lib/motion";
@@ -104,11 +105,12 @@ export default function DashboardPage() {
       <TimeMoodBanner name={firstName} />
 
       {/* 2. Single Focused Hero Match Card */}
+      <TiltBento3D maxTilt={4} className="mb-6">
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: KINORA_EASE }}
-        className="surface-card mb-6 rounded-3xl p-6 md:p-8"
+        className="surface-card depth-card-3d rounded-3xl p-6 md:p-8"
       >
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4 max-w-2xl">
@@ -160,6 +162,7 @@ export default function DashboardPage() {
           </div>
         </div>
       </motion.section>
+      </TiltBento3D>
 
       {/* 2. Simple 3-Step Journey Strip */}
       <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -201,21 +204,21 @@ export default function DashboardPage() {
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((k, idx) => {
           return (
-            <motion.div
-              key={k.label}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              whileHover={{ y: -2 }}
-              transition={{ duration: 0.32, delay: 0.16 + idx * 0.05, ease: KINORA_EASE }}
-            >
-              <PulseMetricCard
-                label={k.label}
-                value={k.num}
-                suffix={k.suffix}
-                icon={k.icon}
-                live={k.live}
-              />
-            </motion.div>
+            <TiltBento3D key={k.label} maxTilt={8}>
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.32, delay: 0.16 + idx * 0.05, ease: KINORA_EASE }}
+              >
+                <PulseMetricCard
+                  label={k.label}
+                  value={k.num}
+                  suffix={k.suffix}
+                  icon={k.icon}
+                  live={k.live}
+                />
+              </motion.div>
+            </TiltBento3D>
           );
         })}
       </div>
