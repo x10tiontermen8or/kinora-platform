@@ -7,6 +7,7 @@ import { KINORA_SPRING } from "@/lib/motion";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { CardSkeleton } from "@/components/Skeletons";
+import { RibbonBanner3D } from "@/components/RibbonBanner3D";
 import { Badge, Button, ErrorBanner } from "@/components/ui";
 import { fireConfetti } from "@/lib/confetti";
 import { useToast } from "@/components/ToastProvider";
@@ -175,8 +176,12 @@ export default function BountiesPage() {
             return (
               <article
                 key={b.id}
-                className="surface-card rounded-2xl p-5 flex flex-col justify-between gap-4"
+                className="surface-card depth-card-3d relative rounded-2xl p-5 pt-10 flex flex-col justify-between gap-4"
               >
+                <RibbonBanner3D
+                  label={reg ? "Registered" : "Live Pool"}
+                  tone={reg ? "emerald" : "accent"}
+                />
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <Badge tone="accent">

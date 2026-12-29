@@ -11,6 +11,7 @@ import { useI18n } from "@/components/I18nProvider";
 import { EASE_LUXURY } from "@/components/MotionPrimitives";
 import { OpportunityApplicantsPanel } from "@/components/OpportunityApplicantsPanel";
 import { PaidEscrowPanel } from "@/components/PaidEscrowPanel";
+import { RibbonBanner3D } from "@/components/RibbonBanner3D";
 import { CardSkeleton } from "@/components/Skeletons";
 import { SmartFilterBar } from "@/components/SmartFilterBar";
 import { useToast } from "@/components/ToastProvider";
@@ -312,8 +313,12 @@ export default function OpportunitiesPage() {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.35, delay: i * 0.05, ease: EASE_LUXURY }}
-                    className="surface-card rounded-2xl p-6 flex flex-col justify-between"
+                    className="surface-card depth-card-3d relative rounded-2xl p-6 pt-10 flex flex-col justify-between"
                   >
+                    <RibbonBanner3D
+                      label={isApplied ? "Applied" : op.budget_inr >= 20000 ? "Escrow High" : "Verified"}
+                      tone={isApplied ? "emerald" : op.budget_inr >= 20000 ? "violet" : "accent"}
+                    />
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <Badge tone="accent">
