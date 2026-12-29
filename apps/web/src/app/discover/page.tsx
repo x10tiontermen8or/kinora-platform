@@ -31,6 +31,7 @@ import { TimezoneOverlapBar } from "@/components/TimezoneOverlapBar";
 
 const SkillConstellation = dynamic(() => import("@/components/SkillConstellation").then((m) => m.SkillConstellation), { ssr: false });
 const SkillGraphCanvas = dynamic(() => import("@/components/SkillGraphCanvas").then((m) => m.SkillGraphCanvas), { ssr: false });
+const SkillUniverseCanvas = dynamic(() => import("@/components/SkillUniverseCanvas").then((m) => m.SkillUniverseCanvas), { ssr: false });
 const SwipeDiscoverDeck = dynamic(() => import("@/components/SwipeDiscoverDeck").then((m) => m.SwipeDiscoverDeck), { ssr: false });
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
@@ -236,6 +237,7 @@ export default function DiscoverPage() {
         />
       ) : viewMode === "graph" ? (
         <div className="space-y-5">
+          <SkillUniverseCanvas />
           <SkillConstellation />
           <SkillGraphCanvas
             matches={filtered}
