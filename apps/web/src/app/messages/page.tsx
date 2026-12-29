@@ -110,8 +110,12 @@ export default function MessagesPage() {
   const [activeId, setActiveId] = useState<string>(SAMPLE_THREADS[0].id);
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [reactions, setReactions] = useState<Record<string, Record<string, number>>>({});
+  const [typingUser, setTypingUser] = useState<string | null>(null);
   const [liveMode, setLiveMode] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const presenceRef = useRef<ReturnType<NonNullable<typeof supabase>["channel"]> | null>(null);
 
   // Load real Supabase conversations when signed in
   useEffect(() => {
@@ -177,8 +181,22 @@ export default function MessagesPage() {
         }
       });
 
+    // Update read receipt on active thread
+    void supabase
+      .from("conversation_members")
+      .update({ last_read_at: new Date().toISOString() })
+      .eq("conversation_id", activeId)
+      .eq("user_id", user.id);
+
     const channel = supabase
       .channel(`chat-${activeId}`)
+      .on("broadcast", { event: "typing" }, (evt) => {
+        const who = (evt.payload as { name?: string; userId?: string }) ?? {};
+        if (who.userId && who.userId !== user.id) {
+          setTypingUser(who.name ?? "Partner");
+          window.setTimeout(() => setTypingUser(null), 2200);
+        }
+      })
       .on(
         "postgres_changes",
         {
@@ -214,8 +232,10 @@ export default function MessagesPage() {
         },
       )
       .subscribe();
+    presenceRef.current = channel;
 
     return () => {
+      presenceRef.current = null;
       supabase.removeChannel(channel);
     };
   }, [supabase, user, activeId]);
@@ -399,7 +419,9 @@ export default function MessagesPage() {
 
           <div className="flex-1 space-y-3 overflow-y-auto p-5 max-h-[380px]">
             <AnimatePresence initial={false}>
-              {threadMessages.map((msg) => {
+              {threadMessages
+                .filter((m) => !searchTerm.trim() || m.content.toLowerCase().includes(searchTerm.trim().toLowerCase()))
+                .map((msg) => {
                 const mine = msg.sender === "ME";
                 return (
                   <motion.div
@@ -436,12 +458,48 @@ export default function MessagesPage() {
               })}
             </AnimatePresence>
             <div className="pt-1">
-              <TypingWave name={activeThread.name.split(" ")[0]} />
+              <TypingWave name={typingUser ?? activeThread.name.split(" ")[0]} />
             </div>
             <div ref={bottomRef} />
           </div>
 
-          <div className="border-t px-4 pt-2.5" style={{ borderColor: "var(--border-subtle)" }}>
+          <div className="border-t px-4 pt-2.5 space-y-2" style={{ borderColor: "var(--border-subtle)" }}>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <input
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search in thread..."
+                className="w-44 rounded-full border px-3 py-1 text-[11px] outline-none"
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
+              />
+              {["👍", "🔥", "❤️"].map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={async () => {
+                    const last = threadMessages[threadMessages.length - 1];
+                    if (!last) return;
+                    setReactions((prev) => ({
+                      ...prev,
+                      [last.id]: { ...(prev[last.id] ?? {}), [emoji]: ((prev[last.id] ?? {})[emoji] ?? 0) + 1 },
+                    }));
+                    if (supabase && user && isUuid(last.id)) {
+                      await supabase
+                        .from("message_reactions")
+                        .upsert({ message_id: last.id, user_id: user.id, emoji }, { onConflict: "message_id,user_id,emoji" });
+                    }
+                  }}
+                  className="rounded-full border px-2 py-0.5 text-[11px] cursor-pointer hover:bg-[var(--bg-hover)]"
+                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}
+                  title={`React ${emoji} to latest message`}
+                >
+                  {emoji}
+                  {threadMessages.length > 0 && (reactions[threadMessages[threadMessages.length - 1].id]?.[emoji] ?? 0) > 0
+                    ? ` ${reactions[threadMessages[threadMessages.length - 1].id]?.[emoji]}`
+                    : ""}
+                </button>
+              ))}
+            </div>
             <QuickReplyBar draft={draft} onInsert={(text) => setDraft(text)} />
           </div>
           <form
@@ -450,7 +508,16 @@ export default function MessagesPage() {
           >
             <input
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (presenceRef.current && user) {
+                  void presenceRef.current.send({
+                    type: "broadcast",
+                    event: "typing",
+                    payload: { userId: user.id, name: user.email?.split("@")[0] ?? "Builder" },
+                  });
+                }
+              }}
               placeholder={`Message ${activeThread.name}...`}
               className="flex-1 rounded-full border px-4 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
               style={{
