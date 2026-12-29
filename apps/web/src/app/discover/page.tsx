@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { findCircularMatches, rankMatches } from "@kinora/matching";
 import { exchangeRequestSchema } from "@kinora/validation";
@@ -24,12 +25,13 @@ import { MemberHoverCard } from "@/components/MemberHoverCard";
 import { EASE_LUXURY, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { OrbitalLoopBuilder } from "@/components/OrbitalLoopBuilder";
 import { SavedSearchChips } from "@/components/SavedSearchChips";
-import { SkillConstellation } from "@/components/SkillConstellation";
 import { SkillDiffBridge } from "@/components/SkillDiffBridge";
-import { SkillGraphCanvas } from "@/components/SkillGraphCanvas";
 import { SmartFilterBar } from "@/components/SmartFilterBar";
-import { SwipeDiscoverDeck } from "@/components/SwipeDiscoverDeck";
 import { TimezoneOverlapBar } from "@/components/TimezoneOverlapBar";
+
+const SkillConstellation = dynamic(() => import("@/components/SkillConstellation").then((m) => m.SkillConstellation), { ssr: false });
+const SkillGraphCanvas = dynamic(() => import("@/components/SkillGraphCanvas").then((m) => m.SkillGraphCanvas), { ssr: false });
+const SwipeDiscoverDeck = dynamic(() => import("@/components/SwipeDiscoverDeck").then((m) => m.SwipeDiscoverDeck), { ssr: false });
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/client";
 

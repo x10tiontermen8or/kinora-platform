@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -31,13 +32,14 @@ import { ConnectionHealthPill } from "@/components/ConnectionHealthPill";
 import { LiveCaptionsBar } from "@/components/LiveCaptionsBar";
 import { SessionTimerBar } from "@/components/SessionTimerBar";
 import { useAuth } from "@/components/AuthProvider";
-import { LiveCodePad } from "@/components/LiveCodePad";
-import { LiveWhiteboard } from "@/components/LiveWhiteboard";
 import { PulseDot } from "@/components/PulseDot";
 import { RoomChat } from "@/components/RoomChat";
 import { RoomReactions } from "@/components/RoomReactions";
 import { SessionCopilot } from "@/components/SessionCopilot";
 import { ShareModal } from "@/components/ShareModal";
+
+const LiveCodePad = dynamic(() => import("@/components/LiveCodePad").then((m) => m.LiveCodePad), { ssr: false });
+const LiveWhiteboard = dynamic(() => import("@/components/LiveWhiteboard").then((m) => m.LiveWhiteboard), { ssr: false });
 import { Badge, Button } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";

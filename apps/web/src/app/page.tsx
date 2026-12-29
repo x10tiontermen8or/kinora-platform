@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { BRAND, PILLARS } from "@kinora/config";
@@ -17,22 +18,24 @@ import {
   Users,
 } from "lucide-react";
 import { AmbientBackdrop, EASE_LUXURY, FadeIn, ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
-import { HeroParticleField } from "@/components/HeroParticleField";
 import { useI18n } from "@/components/I18nProvider";
 import { Navbar } from "@/components/Navbar";
-import { BentoShowcase } from "@/components/BentoShowcase";
-import { InteractiveBento } from "@/components/InteractiveBento";
 import { KineticHeadline } from "@/components/KineticHeadline";
 import { LandingDotNav } from "@/components/LandingDotNav";
 import { LandingFaq } from "@/components/LandingFaq";
 import { LiveActivityTicker } from "@/components/LiveActivityTicker";
 import { MagneticButton } from "@/components/MagneticButton";
-import { OrbitalVisualizer } from "@/components/OrbitalVisualizer";
 import { ScrollProgress } from "@/components/ScrollProgress";
-import { ScrollShowcase } from "@/components/ScrollShowcase";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SwapPlayground } from "@/components/SwapPlayground";
 import { CANDIDATE_PROFILES, CURRENT_USER } from "@/lib/mock-data";
+
+// Lazy-split heavy Canvas & interactive showcase chunks to keep initial hero bundle lean.
+const HeroParticleField = dynamic(() => import("@/components/HeroParticleField").then((m) => m.HeroParticleField), { ssr: false });
+const BentoShowcase = dynamic(() => import("@/components/BentoShowcase").then((m) => m.BentoShowcase), { ssr: false });
+const InteractiveBento = dynamic(() => import("@/components/InteractiveBento").then((m) => m.InteractiveBento), { ssr: false });
+const OrbitalVisualizer = dynamic(() => import("@/components/OrbitalVisualizer").then((m) => m.OrbitalVisualizer), { ssr: false });
+const ScrollShowcase = dynamic(() => import("@/components/ScrollShowcase").then((m) => m.ScrollShowcase), { ssr: false });
+const SwapPlayground = dynamic(() => import("@/components/SwapPlayground").then((m) => m.SwapPlayground), { ssr: false });
 
 const PILLAR_ICONS = [Users, Award, Briefcase];
 
