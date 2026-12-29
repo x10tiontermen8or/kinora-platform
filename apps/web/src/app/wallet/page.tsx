@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { CreditFlowChart } from "@/components/CreditFlowChart";
 import { CreditGoalPlanner } from "@/components/CreditGoalPlanner";
+import { CreditSplineChart } from "@/components/CreditSplineChart";
 import { CreditTipModal } from "@/components/CreditTipModal";
 import { LedgerStatementModal } from "@/components/LedgerStatementModal";
 import { useI18n } from "@/components/I18nProvider";
@@ -208,6 +209,8 @@ export default function WalletPage() {
 
       {/* Interactive Credit Flow Chart (#13) */}
       <CreditFlowChart ledger={ledger} />
+
+      <CreditSplineChart ledger={ledger} />
 
       <CreditGoalPlanner currentBalance={balance} />
 
