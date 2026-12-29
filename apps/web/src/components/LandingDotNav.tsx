@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 const SECTIONS = [
   { id: "hero", label: "Overview" },
@@ -14,6 +15,8 @@ const SECTIONS = [
  */
 export function LandingDotNav() {
   const [active, setActive] = useState("hero");
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -35,10 +38,12 @@ export function LandingDotNav() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <nav
       aria-label="Section navigation"
-      className="fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 xl:flex flex-col items-end gap-2.5"
+      className="fixed right-4 top-1/2 z-[70] hidden -translate-y-1/2 xl:flex flex-col items-end gap-2.5"
     >
       {SECTIONS.map((s) => {
         const isCurrent = active === s.id;
@@ -68,6 +73,7 @@ export function LandingDotNav() {
           </button>
         );
       })}
-    </nav>
+    </nav>,
+    document.body,
   );
 }
