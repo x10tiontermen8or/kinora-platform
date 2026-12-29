@@ -365,3 +365,37 @@ option {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* Flagship #17 Optical Typography Scale, Luminous Border Hierarchy & Subtle Grain */
+:root {
+  --border-hairline: rgba(255, 255, 255, 0.06);
+  --border-luminous: rgba(255, 148, 77, 0.42);
+}
+
+[data-theme="light"] {
+  --border-hairline: rgba(17, 19, 24, 0.07);
+  --border-luminous: rgba(139, 92, 246, 0.48);
+}
+
+.editorial-kicker {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.025;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.7) 0.5px, transparent 0.5px);
+  background-size: 4px 4px;
+}
+
+[data-theme="light"] body::before {
+  opacity: 0.02;
+  background-image: radial-gradient(rgba(17, 19, 24, 0.55) 0.5px, transparent 0.5px);
+}
