@@ -1,64 +1,23 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
+import { playUiSound } from "@/lib/ui-sound";
 
-let sharedCtx: AudioContext | null = null;
-
-function getAudioContext(): AudioContext | null {
-  if (typeof window === "undefined") return null;
-  if (!sharedCtx) {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-    sharedCtx = new AudioCtx();
-  }
-  if (sharedCtx.state === "suspended") {
-    sharedCtx.resume().catch(() => {});
-  }
-  return sharedCtx;
-}
-
-function playClickSound(freqStart = 580, freqEnd = 780) {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-  try {
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(freqStart, now);
-    osc.frequency.exponentialRampToValueAtTime(freqEnd, now + 0.055);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.085);
-  } catch {
-    // Ignore autoplay errors silently
-  }
-}
-
-/** Audible subtle micro-sound toggle wired to global button/link clicks. */
+/** Audible subtle micro-sound toggle wired to synthesized Web Audio cues. */
 export function SoundToggle() {
   const [enabled, setEnabled] = useState(false);
-  const enabledRef = useRef(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("kinora-sfx") === "on";
-    setEnabled(saved);
-    enabledRef.current = saved;
+    setEnabled(localStorage.getItem("kinora-sfx") === "on");
   }, []);
 
   useEffect(() => {
     const onGlobalClick = (e: MouseEvent) => {
-      if (!enabledRef.current) return;
       const target = e.target as HTMLElement | null;
       if (!target) return;
       if (target.closest("button, a")) {
-        playClickSound(520, 700);
+        playUiSound(target.closest("[role='tab']") ? "tick" : "tap");
       }
     };
     document.addEventListener("click", onGlobalClick, true);
@@ -68,11 +27,8 @@ export function SoundToggle() {
   const toggle = () => {
     const next = !enabled;
     setEnabled(next);
-    enabledRef.current = next;
     localStorage.setItem("kinora-sfx", next ? "on" : "off");
-    if (next) {
-      playClickSound(640, 960);
-    }
+    if (next) playUiSound("chime");
   };
 
   return (
