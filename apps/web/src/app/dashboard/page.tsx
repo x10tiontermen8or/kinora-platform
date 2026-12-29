@@ -217,7 +217,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 4. Trending Skills (No dev jargon) */}
-      <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="mb-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
         <WeeklyGoalCard initialCompleted={activeSwaps} />
         <SmartCopilotCard />
       </div>

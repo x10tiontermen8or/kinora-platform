@@ -42,7 +42,7 @@ export function BackToTop() {
           whileTap={{ scale: 0.94 }}
           transition={{ type: "spring", stiffness: 420, damping: 28 }}
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-20 left-4 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-sm cursor-pointer lg:bottom-6 lg:left-6"
+          className="fixed bottom-20 right-4 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full border shadow-sm cursor-pointer lg:bottom-6 lg:right-20"
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",

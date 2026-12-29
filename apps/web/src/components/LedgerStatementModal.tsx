@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Copy, FileText, Printer, X } from "lucide-react";
 import type { CreditTransaction } from "@kinora/types";
@@ -15,7 +16,9 @@ export function LedgerStatementModal({
   balance: number;
 }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const { toast } = useToast();
+  useEffect(() => { setMounted(true); }, []);
 
   const stats = useMemo(() => {
     const earned = ledger.filter((l) => l.amount > 0).reduce((s, l) => s + l.amount, 0);
@@ -55,15 +58,17 @@ export function LedgerStatementModal({
         Statement
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
-            onClick={() => setOpen(false)}
-          >
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+                onClick={() => setOpen(false)}
+              >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -167,7 +172,9 @@ export function LedgerStatementModal({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+          document.body,
+        )}
     </>
   );
 }

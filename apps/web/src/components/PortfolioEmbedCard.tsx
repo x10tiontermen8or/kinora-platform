@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Code2, Copy, ExternalLink, Sparkles } from "lucide-react";
 import { useToast } from "./ToastProvider";
 
@@ -16,8 +16,12 @@ export function PortfolioEmbedCard({
 }) {
   const { toast } = useToast();
   const [format, setFormat] = useState<"markdown" | "html">("markdown");
+  const [origin, setOrigin] = useState("https://kinora.app");
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://kinora.app";
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
   const url = `${origin}/u/${username}`;
   const snippet =
     format === "markdown"

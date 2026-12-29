@@ -31,6 +31,8 @@ export function PortfolioModeSwitcher({
             key={o.id}
             type="button"
             onClick={() => onChange(o.id)}
+            aria-label={o.label}
+            title={o.label}
             className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer transition-colors"
             style={{
               backgroundColor: active ? "var(--bg-surface-elevated)" : "transparent",

@@ -120,7 +120,7 @@ export function ConnectionHealthPill() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.96 }}
             transition={{ duration: 0.16 }}
-            className="absolute right-0 top-9 z-40 w-52 rounded-xl border p-3 text-xs shadow-lg space-y-1.5"
+            className="absolute right-0 bottom-9 z-[90] w-52 rounded-xl border p-3 text-xs shadow-lg space-y-1.5"
             style={{
               backgroundColor: "var(--bg-surface-elevated)",
               borderColor: "var(--border-default)",

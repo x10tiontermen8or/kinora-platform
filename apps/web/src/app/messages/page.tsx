@@ -360,9 +360,9 @@ export default function MessagesPage() {
         </aside>
 
         {/* Right pane: chat window */}
-        <section className="flex flex-col md:col-span-8">
+        <section className="flex min-h-0 flex-col md:col-span-8">
           <div
-            className="flex items-center justify-between border-b px-5 py-4"
+            className="flex shrink-0 items-center justify-between border-b px-5 py-4"
             style={{ borderColor: "var(--border-subtle)" }}
           >
             <div className="flex items-center gap-3">
@@ -383,7 +383,7 @@ export default function MessagesPage() {
 
           {/* Pinned context bar */}
           <div
-            className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-2 text-[11px]"
+            className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-5 py-2 text-[11px]"
             style={{
               borderColor: "var(--border-subtle)",
               backgroundColor: "var(--bg-surface-elevated)",

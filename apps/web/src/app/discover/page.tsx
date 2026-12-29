@@ -81,7 +81,8 @@ export default function DiscoverPage() {
         !q ||
         m.candidate.fullName.toLowerCase().includes(q) ||
         m.candidate.bio.toLowerCase().includes(q) ||
-        m.candidate.skillsOffered.some((s) => s.skillName.toLowerCase().includes(q));
+        m.candidate.skillsOffered.some((s) => s.skillName.toLowerCase().includes(q)) ||
+        m.candidate.skillsNeeded.some((s) => s.skillName.toLowerCase().includes(q));
 
       if (!matchesQuery) return false;
       if (hub !== "All hubs" && !m.candidate.location.toLowerCase().includes(hub.toLowerCase())) {
@@ -158,7 +159,7 @@ export default function DiscoverPage() {
             value={hub}
             onChange={(e) => setHub(e.target.value)}
             aria-label="Filter by city or campus hub"
-            className="rounded-full border px-4 py-2.5 text-xs font-medium outline-none cursor-pointer"
+            className="shrink-0 whitespace-nowrap rounded-full border px-4 py-2.5 text-xs font-medium outline-none cursor-pointer"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-default)",
@@ -243,6 +244,28 @@ export default function DiscoverPage() {
               setSwapType(match.isMutualDirect ? "DIRECT" : "CREDIT");
               setFormError(null);
             }}
+          />
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="mt-6">
+          <IllustratedEmpty
+            variant="network"
+            title="No matching builders for this filter"
+            description="Try widening your city hub or clearing your search to explore more reciprocal swaps."
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setFilter("All");
+                  setHub("All hubs");
+                }}
+                className="rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
+                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+              >
+                Reset filters
+              </button>
+            }
           />
         </div>
       ) : (
@@ -434,30 +457,6 @@ export default function DiscoverPage() {
           })}
         </AnimatePresence>
       </div>
-      )}
-
-      {filtered.length === 0 && viewMode === "grid" && (
-        <div className="mt-6">
-          <IllustratedEmpty
-            variant="network"
-            title="No matching builders for this filter"
-            description="Try widening your city hub or clearing your search to explore more reciprocal swaps."
-            action={
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery("");
-                  setFilter("All");
-                  setHub("All hubs");
-                }}
-                className="rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
-                style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
-              >
-                Reset filters
-              </button>
-            }
-          />
-        </div>
       )}
 
       {/* Propose Exchange Drawer (swipeable BottomSheet on mobile #2) */}

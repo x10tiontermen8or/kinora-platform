@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, FileText, IndianRupee, Loader2, ShieldCheck, X } from "lucide-react";
 import { useToast } from "./ToastProvider";
@@ -30,7 +31,9 @@ export function EscrowCheckoutModal({
 }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [title, setTitle] = useState(defaultTitle);
+  useEffect(() => { setMounted(true); }, []);
   const [amount, setAmount] = useState(String(defaultAmount));
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState<OrderResponse | null>(null);
@@ -109,15 +112,17 @@ export function EscrowCheckoutModal({
         <IndianRupee className="h-3.5 w-3.5" /> Test Escrow Checkout
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
-            onClick={() => setOpen(false)}
-          >
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+                onClick={() => setOpen(false)}
+              >
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -225,7 +230,9 @@ export function EscrowCheckoutModal({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+          document.body,
+        )}
     </>
   );
 }

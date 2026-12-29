@@ -23,8 +23,8 @@ export function SmartFilterBar<T extends string>({
   const isFiltered = active !== options[0];
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-      <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2 pb-1">
+      <div className="flex flex-wrap items-center gap-1.5">
         {options.map((opt) => {
           const isActive = active === opt;
           return (
