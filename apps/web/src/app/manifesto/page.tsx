@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { BRAND } from "@kinora/config";
 import { AmbientBackdrop, EASE_LUXURY } from "@/components/MotionPrimitives";
+import { ScrollStoryStage } from "@/components/ScrollStoryStage";
 
 export default function ManifestoPage() {
   return (
@@ -100,6 +101,10 @@ export default function ManifestoPage() {
           </Link>
         </motion.div>
       </motion.div>
+
+      <div className="mx-auto w-full max-w-5xl text-left">
+        <ScrollStoryStage />
+      </div>
     </div>
   );
 }
