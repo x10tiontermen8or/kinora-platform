@@ -4,6 +4,7 @@
 @import "../styles/animations.css";
 @import "../styles/surfaces.css";
 @import "../styles/badges.css";
+@import "../styles/transitions.css";
 
 html {
   color-scheme: dark;
