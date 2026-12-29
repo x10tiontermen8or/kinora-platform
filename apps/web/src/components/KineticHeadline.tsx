@@ -21,11 +21,11 @@ export function KineticHeadline({
       {words.map((word, idx) => (
         <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom mr-[0.26em] pb-[0.16em] -mb-[0.16em]">
           <motion.span
-            initial={{ y: "110%", opacity: 0 }}
+            initial={{ y: "28%", opacity: 0.96 }}
             animate={{ y: "0%", opacity: 1 }}
             transition={{
-              duration: 0.65,
-              delay: 0.05 + idx * 0.075,
+              duration: 0.42,
+              delay: 0.03 + idx * 0.05,
               ease: KINORA_EASE,
             }}
             className={`inline-block ${

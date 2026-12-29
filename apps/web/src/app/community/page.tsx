@@ -234,8 +234,9 @@ export default function CommunityPage() {
             return (
             <motion.div
               key={c.id}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0.92, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22 }}
               className="surface-card rounded-2xl p-5 flex items-center justify-between gap-4"
             >
               <div>
