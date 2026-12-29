@@ -22,13 +22,16 @@ import {
 import { AmbientBackdrop } from "./MotionPrimitives";
 import { useAuth } from "./AuthProvider";
 import { DynamicTabTitle } from "./DynamicTabTitle";
+import { GlobalPeekDrawer } from "./GlobalPeekDrawer";
 import { useI18n } from "./I18nProvider";
 import { KineticCursorGlow } from "./KineticCursorGlow";
+import { LiquidBottomDock } from "./LiquidBottomDock";
 import { Navbar } from "./Navbar";
 import { OfflineBanner } from "./OfflineBanner";
 import { OnboardingTour } from "./OnboardingTour";
 import { PageTransition } from "./PageTransition";
 import { QuickCreateFab } from "./QuickCreateFab";
+import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { useUnreadMessagesCount } from "@/lib/useUnreadMessages";
 
 const SIDEBAR_ITEMS = [
@@ -108,6 +111,7 @@ export function AppShell({
       <AmbientBackdrop />
       <KineticCursorGlow />
       <DynamicTabTitle />
+      <GlobalPeekDrawer />
       <OfflineBanner />
       <OnboardingTour />
       <Navbar showInlineNav={false} />
@@ -121,6 +125,7 @@ export function AppShell({
           style={{ borderColor: "var(--border-subtle)" }}
         >
           <div className="flex flex-col gap-1">
+            <WorkspaceSwitcher collapsed={collapsed} />
             {visibleSidebarItems.map((item) => {
               const active = pathname === item.href;
               const label = labelFor(item);
@@ -247,32 +252,8 @@ export function AppShell({
       {/* #20 Mobile Quick-Create Speed-Dial FAB */}
       <QuickCreateFab />
 
-      {/* Labeled mobile/tablet 5-item bottom tab bar */}
-      <nav
-        className="fixed bottom-0 inset-x-0 z-40 flex lg:hidden items-center justify-around border-t px-1 py-1.5 backdrop-blur-md no-print"
-        style={{
-          backgroundColor: "var(--bg-header)",
-          borderColor: "var(--border-subtle)",
-        }}
-        aria-label="Primary mobile navigation"
-      >
-        {BOTTOM_ITEMS.map((item) => {
-          const active = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1 text-[10px] font-medium"
-              style={{
-                color: active ? "var(--accent-text)" : "var(--text-muted)",
-              }}
-            >
-              <item.icon className="h-4 w-4" strokeWidth={active ? 2.2 : 1.7} />
-              <span>{labelFor(item)}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      {/* Liquid Glass Floating Mobile Navigation Dock */}
+      <LiquidBottomDock items={BOTTOM_ITEMS} pathname={pathname} labelFor={labelFor} />
     </div>
   );
 }
