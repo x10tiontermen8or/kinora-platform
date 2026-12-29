@@ -6,7 +6,7 @@ import { Moon, Sun } from "lucide-react";
 
 type Theme = "light" | "dark";
 
-/** 1-click Light / Dark toggle with a buttery-smooth circular View Transition reveal. */
+/** Zero-jitter circular View Transition theme morph anchored directly to the toggle button. */
 export function ThemeSwitcher() {
   const [theme, setTheme] = useState<Theme>("dark");
 
@@ -41,36 +41,39 @@ export function ThemeSwitcher() {
       localStorage.setItem("kinora-theme", next);
     };
 
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReduced =
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.getAttribute("data-motion") === "reduced";
     const doc = document as Document & {
       startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
     };
 
     if (!prefersReduced && typeof doc.startViewTransition === "function") {
       const rect = e.currentTarget.getBoundingClientRect();
-      const x = rect.left + rect.width / 2;
-      const y = rect.top + rect.height / 2;
-      const maxRadius = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y),
+      const x = Math.round(rect.left + rect.width / 2);
+      const y = Math.round(rect.top + rect.height / 2);
+      const maxRadius = Math.ceil(
+        Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)),
       );
       const transition = doc.startViewTransition(apply);
-      void transition.ready.then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${maxRadius}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: 500,
-            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-            fill: "forwards",
-            pseudoElement: "::view-transition-new(root)",
-          },
-        );
-      });
+      void transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${maxRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 420,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              fill: "forwards",
+              pseudoElement: "::view-transition-new(root)",
+            },
+          );
+        })
+        .catch(() => {});
     } else {
       apply();
     }
