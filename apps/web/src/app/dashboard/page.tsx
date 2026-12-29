@@ -22,6 +22,7 @@ import { ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { BentoDashboardGrid } from "@/components/BentoDashboardGrid";
 import { MiniExchangeMap } from "@/components/MiniExchangeMap";
 import { NextBestActionRail } from "@/components/NextBestActionRail";
+import { SafeWidgetBoundary } from "@/components/SafeWidgetBoundary";
 import { TimeMoodBanner } from "@/components/TimeMoodBanner";
 import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
 import { SmartCopilotCard } from "@/components/SmartCopilotCard";
@@ -229,7 +230,7 @@ export default function DashboardPage() {
           { id: "velocity", label: "Weekly Velocity", span: 1, node: <WeeklyGoalCard initialCompleted={activeSwaps} /> },
           { id: "copilot", label: "Blueprint Copilot", span: 1, node: <SmartCopilotCard /> },
           { id: "actions", label: "Next Best Actions", span: 1, node: <NextBestActionRail /> },
-          { id: "loops", label: "Loop Constellation", span: 1, node: <MiniExchangeMap /> },
+          { id: "loops", label: "Loop Constellation", span: 1, node: <SafeWidgetBoundary fallbackTitle="Loop map hit a snag"><MiniExchangeMap /></SafeWidgetBoundary> },
         ]}
       />
 
