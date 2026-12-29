@@ -21,6 +21,7 @@ import { AmbientBackdrop, EASE_LUXURY, FadeIn, ScoreRing, SpotlightCard } from "
 import { useI18n } from "@/components/I18nProvider";
 import { Navbar } from "@/components/Navbar";
 import { BorderBeamCard } from "@/components/BorderBeamCard";
+import { Card3DPopOut } from "@/components/Card3DPopOut";
 import { CardFanDeck } from "@/components/CardFanDeck";
 import { KineticHeadline } from "@/components/KineticHeadline";
 import { LandingDotNav } from "@/components/LandingDotNav";
@@ -42,6 +43,8 @@ const InteractiveBento = dynamic(() => import("@/components/InteractiveBento").t
 const OrbitalVisualizer = dynamic(() => import("@/components/OrbitalVisualizer").then((m) => m.OrbitalVisualizer), { ssr: false });
 const ScrollShowcase = dynamic(() => import("@/components/ScrollShowcase").then((m) => m.ScrollShowcase), { ssr: false });
 const SwapPlayground = dynamic(() => import("@/components/SwapPlayground").then((m) => m.SwapPlayground), { ssr: false });
+const StudioShowcase3D = dynamic(() => import("@/components/StudioShowcase3D").then((m) => m.StudioShowcase3D), { ssr: false });
+const PerspectiveScrollTunnel = dynamic(() => import("@/components/PerspectiveScrollTunnel").then((m) => m.PerspectiveScrollTunnel), { ssr: false });
 
 const PILLAR_ICONS = [Users, Award, Briefcase];
 
@@ -180,6 +183,12 @@ export default function LandingPage() {
         <ScrollShowcase />
       </div>
 
+      {/* 3D Z-AXIS DEPTH TUNNEL */}
+      <PerspectiveScrollTunnel />
+
+      {/* INTERACTIVE 3D STUDIO SHOWCASE */}
+      <StudioShowcase3D />
+
       {/* LIVE INTERACTIVE BENTO PREVIEW */}
       <div id="interactive">
         <InteractiveBento />
@@ -259,27 +268,30 @@ export default function LandingPage() {
           {topMatches.map((match, idx) => (
             <FadeIn key={match.matchId} delay={idx * 0.08}>
               <Link href="/discover" className="block h-full">
-                <SpotlightCard className="h-full p-5 cursor-pointer">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${match.candidate.accentGradient} text-xs font-semibold text-white`}
-                      >
-                        {match.candidate.initials}
+                <Card3DPopOut
+                  className="h-full cursor-pointer"
+                  popOutHeader={
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${match.candidate.accentGradient} text-xs font-semibold text-white shadow-lg`}
+                        >
+                          {match.candidate.initials}
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
+                            {match.candidate.fullName}
+                          </p>
+                          <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                            {match.candidate.location}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                          {match.candidate.fullName}
-                        </p>
-                        <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                          {match.candidate.location}
-                        </p>
-                      </div>
+                      <ScoreRing score={match.matchScore} size={46} strokeWidth={3.5} />
                     </div>
-                    <ScoreRing score={match.matchScore} size={46} strokeWidth={3.5} />
-                  </div>
-
-                  <p className="mt-4 text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  }
+                >
+                  <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                     {match.reason}
                   </p>
 
@@ -293,7 +305,7 @@ export default function LandingPage() {
                       </span>
                     ))}
                   </div>
-                </SpotlightCard>
+                </Card3DPopOut>
               </Link>
             </FadeIn>
           ))}
