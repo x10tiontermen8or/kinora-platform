@@ -21,7 +21,7 @@ export function MatchRadarChart({
   size?: number;
 }) {
   const center = size / 2;
-  const maxR = size * 0.34;
+  const maxR = size * 0.27;
   const step = (Math.PI * 2) / AXES.length;
 
   const point = (index: number, value: number) => {
@@ -37,7 +37,7 @@ export function MatchRadarChart({
 
   return (
     <div className="flex flex-col items-center">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Compatibility radar chart">
+      <svg width={size + 36} height={size + 24} viewBox={`-18 -12 ${size + 36} ${size + 24}`} role="img" aria-label="Compatibility radar chart">
         {[25, 50, 75, 100].map((pct) => (
           <polygon
             key={pct}
@@ -73,7 +73,7 @@ export function MatchRadarChart({
           strokeLinejoin="round"
         />
         {AXES.map((a, i) => {
-          const [lx, ly] = point(i, 126);
+          const [lx, ly] = point(i, 152);
           const val = Math.round(compatibility[a.key] ?? 0);
           return (
             <g key={a.key}>
