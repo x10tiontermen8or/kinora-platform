@@ -18,10 +18,10 @@ export function FadeIn({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y }}
+      initial={{ opacity: 0.92, y: Math.min(y, 14) }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.65, delay, ease: EASE_LUXURY }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.42, delay, ease: EASE_LUXURY }}
       className={className}
     >
       {children}
