@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { CheckCircle2, Copy, Loader2, Sparkles } from "lucide-react";
 
 const MODES = [
   { id: "roadmap", label: "4-Week Roadmap" },
@@ -81,36 +81,48 @@ export function SmartCopilotCard() {
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder="Your skill / project topic"
-          className="sm:col-span-5 rounded-xl border px-3.5 py-2 text-xs outline-none"
+          className="sm:col-span-6 rounded-xl border px-3.5 py-2 text-xs outline-none"
           style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
         />
         <input
           value={partnerSkill}
           onChange={(e) => setPartnerSkill(e.target.value)}
           placeholder="Partner skill (optional)"
-          className="sm:col-span-4 rounded-xl border px-3.5 py-2 text-xs outline-none"
+          className="sm:col-span-6 rounded-xl border px-3.5 py-2 text-xs outline-none"
           style={{ borderColor: "var(--border-default)", backgroundColor: "var(--bg-input)", color: "var(--text-primary)" }}
         />
         <button
           type="submit"
           disabled={loading}
-          className="sm:col-span-3 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+          className="sm:col-span-12 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-60 hover:opacity-90"
           style={{ backgroundColor: "var(--accent)" }}
         >
           {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          Generate
+          Generate Blueprint
         </button>
       </form>
 
       {result && (
-        <ul className="space-y-2 rounded-xl border p-4 text-xs" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface-elevated)", color: "var(--text-secondary)" }}>
-          {result.items.map((line) => (
-            <li key={line} className="flex items-start gap-2">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-emerald-500" />
-              <span>{line}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="rounded-xl border p-4 space-y-2.5" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface-elevated)" }}>
+          <ul className="space-y-2 text-xs" style={{ color: "var(--text-secondary)" }}>
+            {result.items.map((line) => (
+              <li key={line} className="flex items-start gap-2">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-emerald-500" />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-end border-t pt-2" style={{ borderColor: "var(--border-subtle)" }}>
+            <button
+              type="button"
+              onClick={() => void navigator.clipboard?.writeText(result.items.join("\n"))}
+              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold cursor-pointer hover:bg-[var(--bg-hover)]"
+              style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+            >
+              <Copy className="h-3 w-3" /> Copy blueprint
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
