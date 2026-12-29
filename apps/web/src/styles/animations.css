@@ -177,7 +177,119 @@
   .animate-page-enter,
   .animated-border-aura,
   .skeleton-shimmer,
-  .live-dot::after {
+  .live-dot::after,
+  .kinora-marquee-track,
+  .kinora-border-beam,
+  .kinora-sonar-ring,
+  .kinora-tap-ripple,
+  .gradient-mesh-text {
     animation: none !important;
   }
+}
+
+/* ==========================================================================
+   Wave 5: Awwwards-Style Kinetic Animations (Dark Orange <-> Light Purple)
+   ========================================================================== */
+
+@keyframes kinora-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-33.333%);
+  }
+}
+
+.kinora-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 0.75rem;
+  animation: kinora-marquee 26s linear infinite;
+}
+
+.kinora-marquee-reverse {
+  animation-direction: reverse;
+  animation-duration: 32s;
+}
+
+.kinora-marquee-paused {
+  animation-play-state: paused;
+}
+
+.kinora-border-beam {
+  position: relative;
+  background: conic-gradient(
+    from var(--border-angle),
+    var(--border-subtle) 0deg,
+    var(--card-hover-border) 80deg,
+    var(--accent) 130deg,
+    var(--border-subtle) 200deg,
+    var(--border-subtle) 360deg
+  );
+  animation: rotate-border 7s linear infinite;
+}
+
+@keyframes kinora-sonar {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+.kinora-sonar-ring {
+  animation: kinora-sonar 1.9s ease-out infinite;
+}
+
+@keyframes kinora-ripple {
+  from {
+    width: 6px;
+    height: 6px;
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    width: 6px;
+    height: 6px;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(11);
+  }
+}
+
+.kinora-tap-ripple {
+  background: radial-gradient(circle, var(--card-hover-glow-strong), transparent 72%);
+  border: 1px solid var(--card-hover-border);
+  animation: kinora-ripple 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes kinora-gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.gradient-mesh-text {
+  background: linear-gradient(100deg, #ff6600, #fb923c, #f59e0b, #ff6600);
+  background-size: 240% 240%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: kinora-gradient-shift 6s ease infinite;
+}
+
+[data-theme="light"] .gradient-mesh-text {
+  background: linear-gradient(100deg, #7c3aed, #8b5cf6, #ff6600, #7c3aed);
+  background-size: 240% 240%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
