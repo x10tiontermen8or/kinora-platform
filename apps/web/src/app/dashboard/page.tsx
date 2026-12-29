@@ -22,6 +22,7 @@ import { ScoreRing, SpotlightCard } from "@/components/MotionPrimitives";
 import { BentoDashboardGrid } from "@/components/BentoDashboardGrid";
 import { MiniExchangeMap } from "@/components/MiniExchangeMap";
 import { NextBestActionRail } from "@/components/NextBestActionRail";
+import { PulseMetricCard } from "@/components/PulseMetricCard";
 import { SafeWidgetBoundary } from "@/components/SafeWidgetBoundary";
 import { TimeMoodBanner } from "@/components/TimeMoodBanner";
 import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
@@ -73,10 +74,10 @@ export default function DashboardPage() {
   ];
 
   const kpis = [
-    { label: t("dash.kpiCredits"), value: `${balance} cr`, icon: Coins },
-    { label: t("dash.kpiSwaps"), value: `${activeSwaps}`, icon: Repeat2 },
-    { label: t("dash.kpiTasks"), value: `${openTasks}`, icon: Layers },
-    { label: t("dash.kpiProof"), value: `${CURRENT_USER.reputation.completedCount}`, icon: Award },
+    { label: t("dash.kpiCredits"), num: balance, suffix: " cr", icon: Coins, live: true },
+    { label: t("dash.kpiSwaps"), num: activeSwaps, suffix: "", icon: Repeat2, live: activeSwaps > 0 },
+    { label: t("dash.kpiTasks"), num: openTasks, suffix: "", icon: Layers, live: false },
+    { label: t("dash.kpiProof"), num: CURRENT_USER.reputation.completedCount, suffix: "", icon: Award, live: false },
   ];
 
   return (
@@ -199,7 +200,6 @@ export default function DashboardPage() {
       {/* 3. Compact KPI Row */}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((k, idx) => {
-          const Icon = k.icon;
           return (
             <motion.div
               key={k.label}
@@ -208,17 +208,13 @@ export default function DashboardPage() {
               whileHover={{ y: -2 }}
               transition={{ duration: 0.32, delay: 0.16 + idx * 0.05, ease: KINORA_EASE }}
             >
-              <SpotlightCard className="p-4 h-full">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-medium" style={{ color: "var(--text-secondary)" }}>
-                    {k.label}
-                  </span>
-                  <Icon className="h-3.5 w-3.5" style={{ color: "var(--accent-text)" }} />
-                </div>
-                <p className="text-2xl font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>
-                  {k.value}
-                </p>
-              </SpotlightCard>
+              <PulseMetricCard
+                label={k.label}
+                value={k.num}
+                suffix={k.suffix}
+                icon={k.icon}
+                live={k.live}
+              />
             </motion.div>
           );
         })}
