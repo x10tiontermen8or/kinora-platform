@@ -196,6 +196,21 @@ export default function AdminPage() {
     await load();
   };
 
+  const runJobDispatch = async () => {
+    setBusyId("dispatch");
+    try {
+      const res = await fetch("/api/v1/cron/dispatch", { method: "POST" });
+      const json = (await res.json().catch(() => ({}))) as { processed?: number; emailMode?: string; error?: string };
+      if (!res.ok) {
+        toast(json.error ?? "Could not dispatch job queue.", "error");
+        return;
+      }
+      toast(`Dispatched ${json.processed ?? 0} job(s) (${json.emailMode ?? "DRY_RUN_LOGGED"}).`, "success");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const runIntegrityChecks = async () => {
     if (!supabase) return;
     setBusyId("integrity");
@@ -321,16 +336,28 @@ export default function AdminPage() {
                 <h2 className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
                   Ledger Reconciliation &amp; Integrity
                 </h2>
-                <button
-                  type="button"
-                  disabled={busyId === "integrity"}
-                  onClick={() => void runIntegrityChecks()}
-                  className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
-                  style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
-                >
-                  <RefreshCw className={`h-3 w-3 ${busyId === "integrity" ? "animate-spin" : ""}`} />
-                  Run Invariant + Sybil Scan
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === "dispatch"}
+                    onClick={() => void runJobDispatch()}
+                    className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold cursor-pointer disabled:opacity-50 hover:bg-[var(--bg-hover)]"
+                    style={{ borderColor: "var(--border-default)", color: "var(--text-primary)" }}
+                  >
+                    <RefreshCw className={`h-3 w-3 ${busyId === "dispatch" ? "animate-spin" : ""}`} />
+                    Dispatch Digest Queue
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === "integrity"}
+                    onClick={() => void runIntegrityChecks()}
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                    style={{ backgroundColor: "var(--btn-primary-bg)", color: "var(--btn-primary-text)" }}
+                  >
+                    <RefreshCw className={`h-3 w-3 ${busyId === "integrity" ? "animate-spin" : ""}`} />
+                    Run Invariant + Sybil Scan
+                  </button>
+                </div>
               </div>
               {reconRuns.length === 0 ? (
                 <p className="py-6 text-center text-xs" style={{ color: "var(--text-muted)" }}>
