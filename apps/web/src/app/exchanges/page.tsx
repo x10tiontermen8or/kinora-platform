@@ -10,6 +10,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
 import { DisputeModal } from "@/components/DisputeModal";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
+import { ResizableSplitPane } from "@/components/ResizableSplitPane";
 import { ReviewAndSafetyModal } from "@/components/ReviewAndSafetyModal";
 import { useToast } from "@/components/ToastProvider";
 import { ErrorBanner } from "@/components/ui";
@@ -322,8 +323,10 @@ export default function ExchangesPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-start">
-        <div className="space-y-4 xl:col-span-7">
+      <ResizableSplitPane
+        initialRatio={58}
+        left={
+        <div className="space-y-4">
           {visible.map((ex, i) => {
             const myParticipant = ex.participants.find(
               (p) => p.userId === (user?.id ?? "u-gaurav") || p.userId === "u-gaurav",
@@ -510,13 +513,13 @@ export default function ExchangesPage() {
           );
         })}
         </div>
-
-        {/* #1 Linear-style Sticky Master–Detail Inspector (desktop xl+) */}
-        {(() => {
+        }
+        right={
+        (() => {
           const active = visible.find((v) => v.id === inspectedId) ?? visible[0];
           if (!active) return null;
           return (
-            <aside className="hidden xl:block xl:col-span-5 sticky top-20">
+            <aside className="hidden lg:block sticky top-20">
               <div className="surface-card rounded-2xl p-6 space-y-5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -601,8 +604,9 @@ export default function ExchangesPage() {
               </div>
             </aside>
           );
-        })()}
-      </div>
+        })()
+        }
+      />
 
       <ReviewAndSafetyModal
         open={Boolean(safetyModal)}
