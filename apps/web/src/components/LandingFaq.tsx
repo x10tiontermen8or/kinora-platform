@@ -1,9 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown } from "lucide-react";
-import { KINORA_EASE } from "@/lib/motion";
+import React from "react";
+import { Accordion3DFold } from "@/components/Accordion3DFold";
 
 const FAQS = [
   {
@@ -25,8 +23,6 @@ const FAQS = [
 ];
 
 export function LandingFaq() {
-  const [openIdx, setOpenIdx] = useState<number | null>(0);
-
   return (
     <section id="faq" className="mx-auto max-w-4xl px-4 py-20">
       <div className="mb-8 text-center">
@@ -44,54 +40,7 @@ export function LandingFaq() {
         </h2>
       </div>
 
-      <div className="space-y-2.5">
-        {FAQS.map((item, idx) => {
-          const open = openIdx === idx;
-          return (
-            <div
-              key={item.q}
-              className="surface-card overflow-hidden rounded-2xl border"
-              style={{ borderColor: open ? "var(--accent)" : "var(--border-subtle)" }}
-            >
-              <button
-                type="button"
-                onClick={() => setOpenIdx(open ? null : idx)}
-                aria-expanded={open}
-                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
-              >
-                <span className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>
-                  {item.q}
-                </span>
-                <ChevronDown
-                  className="h-4 w-4 shrink-0 transition-transform duration-200"
-                  style={{
-                    color: "var(--text-muted)",
-                    transform: open ? "rotate(180deg)" : "rotate(0deg)",
-                  }}
-                />
-              </button>
-              <AnimatePresence initial={false}>
-                {open && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.24, ease: KINORA_EASE }}
-                    className="overflow-hidden"
-                  >
-                    <p
-                      className="px-5 pb-4 text-xs leading-relaxed"
-                      style={{ color: "var(--text-secondary)" }}
-                    >
-                      {item.a}
-                    </p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
-      </div>
+      <Accordion3DFold items={FAQS} defaultOpenIndex={0} />
     </section>
   );
 }
