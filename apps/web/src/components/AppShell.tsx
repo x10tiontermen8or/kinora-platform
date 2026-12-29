@@ -26,6 +26,7 @@ import { GlobalPeekDrawer } from "./GlobalPeekDrawer";
 import { useI18n } from "./I18nProvider";
 import { KineticCursorGlow } from "./KineticCursorGlow";
 import { LiquidBottomDock } from "./LiquidBottomDock";
+import { MagneticDockRail } from "./MagneticDockRail";
 import { Navbar } from "./Navbar";
 import { OfflineBanner } from "./OfflineBanner";
 import { OnboardingTour } from "./OnboardingTour";
@@ -254,6 +255,8 @@ export function AppShell({
 
       {/* Liquid Glass Floating Mobile Navigation Dock */}
       <LiquidBottomDock items={BOTTOM_ITEMS} pathname={pathname} labelFor={labelFor} />
+      {/* Desktop Magnetic Icon Dock */}
+      <MagneticDockRail />
     </div>
   );
 }
