@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -24,6 +24,8 @@ export default function PublicPortfolioPage() {
   const username = (params?.username ?? "gaurav").toLowerCase();
   const [shareOpen, setShareOpen] = useState(false);
   const [viewMode, setViewMode] = useState<PortfolioViewMode>("visitor");
+  const [origin, setOrigin] = useState("https://kinora.app");
+  useEffect(() => { setOrigin(window.location.origin); }, []);
 
   const profile = useMemo(() => {
     const all = [CURRENT_USER, ...CANDIDATE_PROFILES];
@@ -39,8 +41,7 @@ export default function PublicPortfolioPage() {
     { label: "Collaboration", value: rep.collaboration, color: "bg-fuchsia-400" },
   ];
 
-  const shareUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/u/${profile.username}` : `https://kinora.app/u/${profile.username}`;
+  const shareUrl = `${origin}/u/${profile.username}`;
 
   return (
     <AppShell

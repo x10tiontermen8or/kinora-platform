@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Calendar, Share2, TrendingUp } from "lucide-react";
 import { ShareModal } from "./ShareModal";
 
@@ -16,10 +16,9 @@ export function WeeklyDigestCard({
   reliability: number;
 }) {
   const [shareOpen, setShareOpen] = useState(false);
-  const url =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/u/${username}`
-      : `https://kinora.app/u/${username}`;
+  const [origin, setOrigin] = useState("https://kinora.app");
+  useEffect(() => { setOrigin(window.location.origin); }, []);
+  const url = `${origin}/u/${username}`;
 
   return (
     <section className="surface-card rounded-2xl p-5">
