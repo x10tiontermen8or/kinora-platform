@@ -9,6 +9,7 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { useI18n } from "@/components/I18nProvider";
 import { DisputeModal } from "@/components/DisputeModal";
+import { OrigamiDrawer3D } from "@/components/OrigamiDrawer3D";
 import { EASE_LUXURY, SpotlightCard } from "@/components/MotionPrimitives";
 import { ResizableSplitPane } from "@/components/ResizableSplitPane";
 import { ReviewAndSafetyModal } from "@/components/ReviewAndSafetyModal";
@@ -520,7 +521,8 @@ export default function ExchangesPage() {
           if (!active) return null;
           return (
             <aside className="hidden lg:block sticky top-20">
-              <div className="surface-card rounded-2xl p-6 space-y-5">
+              <OrigamiDrawer3D key={active.id}>
+              <div className="surface-card depth-card-3d rounded-2xl p-6 space-y-5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--accent-text)" }}>
@@ -602,6 +604,7 @@ export default function ExchangesPage() {
                   </button>
                 </div>
               </div>
+              </OrigamiDrawer3D>
             </aside>
           );
         })()

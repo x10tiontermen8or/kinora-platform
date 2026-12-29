@@ -5,6 +5,7 @@ import { Building2, CheckCircle2, Clock, Database, Loader2, Lock } from "lucide-
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import { CardSkeleton } from "@/components/Skeletons";
+import { OrigamiDrawer3D } from "@/components/OrigamiDrawer3D";
 import { Badge, Button, ErrorBanner } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
 import { createClient } from "@/lib/supabase/client";
@@ -169,12 +170,12 @@ export default function WorkspacesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 mb-8">
-          {hubs.map((h) => {
+          {hubs.map((h, idx) => {
             const joined = joinedIds.has(h.id);
             return (
+              <OrigamiDrawer3D key={h.id} delay={idx * 0.05}>
               <div
-                key={h.id}
-                className="surface-card rounded-2xl p-5 flex items-center justify-between gap-4"
+                className="surface-card depth-card-3d rounded-2xl p-5 flex items-center justify-between gap-4"
               >
                 <div>
                   <Badge>{h.kind}</Badge>
@@ -199,6 +200,7 @@ export default function WorkspacesPage() {
                   )}
                 </Button>
               </div>
+              </OrigamiDrawer3D>
             );
           })}
         </div>
