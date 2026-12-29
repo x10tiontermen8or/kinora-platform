@@ -32,6 +32,7 @@ import { SmartFilterBar } from "@/components/SmartFilterBar";
 import { TimezoneOverlapBar } from "@/components/TimezoneOverlapBar";
 
 const SkillConstellation = dynamic(() => import("@/components/SkillConstellation").then((m) => m.SkillConstellation), { ssr: false });
+const OrbitSphere3D = dynamic(() => import("@/components/OrbitSphere3D").then((m) => m.OrbitSphere3D), { ssr: false });
 const SkillGraphCanvas = dynamic(() => import("@/components/SkillGraphCanvas").then((m) => m.SkillGraphCanvas), { ssr: false });
 const SkillUniverseCanvas = dynamic(() => import("@/components/SkillUniverseCanvas").then((m) => m.SkillUniverseCanvas), { ssr: false });
 const SwipeDiscoverDeck = dynamic(() => import("@/components/SwipeDiscoverDeck").then((m) => m.SwipeDiscoverDeck), { ssr: false });
@@ -240,6 +241,14 @@ export default function DiscoverPage() {
         />
       ) : viewMode === "graph" ? (
         <div className="space-y-5">
+          <SafeWidgetBoundary fallbackTitle="3D Skill Globe unavailable">
+            <OrbitSphere3D
+              onSelectSkill={(skill) => {
+                setQuery(skill);
+                setViewMode("grid");
+              }}
+            />
+          </SafeWidgetBoundary>
           <SafeWidgetBoundary fallbackTitle="Skill Universe canvas unavailable">
             <SkillUniverseCanvas />
           </SafeWidgetBoundary>
